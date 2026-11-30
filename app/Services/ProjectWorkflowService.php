@@ -49,7 +49,7 @@ class ProjectWorkflowService
             $plan = ProjectPlan::where('project_id', $projectId)->latest('plan_id')->first();
 
             $rows = $baseline
-                ? BaselineMatrixRow::where('baseline_id', $baseline->baseline_id)->orderBy('row_id')->get()
+                ? BaselineMatrixRow::where('baseline_id', $baseline->baseline_id)->orderBy('created_at')->orderBy('row_id')->get()
                 : collect();
 
             $uiHelpers = $this->readUiHelpers();
@@ -224,7 +224,6 @@ class ProjectWorkflowService
                         'version' => 1,
                         'baseline_date' => $nowDate,
                         'status' => 'DRAFT',
-                        'simulator_mode' => 1,
                         'is_complete' => false,
                         'created_by' => $actorId,
                     ]);
@@ -263,7 +262,7 @@ class ProjectWorkflowService
                     }
                 }
 
-                $rows = BaselineMatrixRow::where('baseline_id', $baseline->baseline_id)->orderBy('row_id')->get();
+                $rows = BaselineMatrixRow::where('baseline_id', $baseline->baseline_id)->orderBy('created_at')->orderBy('row_id')->get();
                 $check = $this->isComplete($baseline, $rows);
                 $baseline->update(['is_complete' => $check['complete']]);
                 $baseline->refresh();
@@ -310,82 +309,87 @@ class ProjectWorkflowService
     public function approveBaseline(string $projectId, array $context = []): array
     {
         try {
-            $latest = Baseline::where('project_id', $projectId)->orderByDesc('version')->first();
+            $result = DB::transaction(function () use ($projectId, $context) {
+                $latest = Baseline::where('project_id', $projectId)
+                    ->orderByDesc('version')
+                    ->lockForUpdate()
+                    ->first();
 
-            if (! $latest) {
-                $this->recordAudit($context, [
-                    'action' => 'APPROVE_BASELINE',
-                    'entity_id' => null,
-                    'project_id' => $projectId,
-                    'result' => 'DITOLAK',
-                    'reason' => 'BASELINE_INCOMPLETE',
-                    'before' => null,
-                    'after' => null,
-                ]);
+                if (! $latest) {
+                    $this->recordAudit($context, [
+                        'action' => 'APPROVE_BASELINE',
+                        'entity_id' => null,
+                        'project_id' => $projectId,
+                        'result' => 'DITOLAK',
+                        'reason' => 'BASELINE_INCOMPLETE',
+                        'before' => null,
+                        'after' => null,
+                    ]);
 
-                return [
-                    'ok' => false,
-                    'status' => 422,
-                    'payload' => [
-                        'code' => 'BASELINE_INCOMPLETE',
-                        'message' => 'Baseline belum lengkap.',
-                        'missingMatrices' => self::MATRIX_TYPES,
-                    ],
-                ];
-            }
+                    return [
+                        'ok' => false,
+                        'status' => 422,
+                        'payload' => [
+                            'code' => 'BASELINE_INCOMPLETE',
+                            'message' => 'Baseline belum lengkap.',
+                            'missingMatrices' => self::MATRIX_TYPES,
+                        ],
+                    ];
+                }
 
-            $rows = BaselineMatrixRow::where('baseline_id', $latest->baseline_id)->orderBy('row_id')->get();
-            $before = $this->auditLogger->snapshot($latest, $this->countsFromCollection($rows));
+                $rows = BaselineMatrixRow::where('baseline_id', $latest->baseline_id)
+                    ->orderBy('created_at')
+                    ->orderBy('row_id')
+                    ->get();
+                $before = $this->auditLogger->snapshot($latest, $this->countsFromCollection($rows));
 
-            if ($latest->status === 'APPROVED') {
-                $this->recordAudit($context, [
-                    'action' => 'APPROVE_BASELINE',
-                    'entity_id' => (string) $latest->baseline_id,
-                    'project_id' => $projectId,
-                    'result' => 'DITOLAK',
-                    'reason' => 'BASELINE_ALREADY_APPROVED',
-                    'before' => $before,
-                    'after' => $before,
-                ]);
+                if ($latest->status === 'APPROVED') {
+                    $this->recordAudit($context, [
+                        'action' => 'APPROVE_BASELINE',
+                        'entity_id' => (string) $latest->baseline_id,
+                        'project_id' => $projectId,
+                        'result' => 'DITOLAK',
+                        'reason' => 'BASELINE_ALREADY_APPROVED',
+                        'before' => $before,
+                        'after' => $before,
+                    ]);
 
-                return [
-                    'ok' => false,
-                    'status' => 409,
-                    'payload' => [
-                        'code' => 'BASELINE_ALREADY_APPROVED',
-                        'message' => 'Baseline versi '.$latest->version.' sudah disetujui sebelumnya.',
-                        'baselineId' => (string) $latest->baseline_id,
-                        'version' => (int) $latest->version,
-                    ],
-                ];
-            }
+                    return [
+                        'ok' => false,
+                        'status' => 409,
+                        'payload' => [
+                            'code' => 'BASELINE_ALREADY_APPROVED',
+                            'message' => 'Baseline versi '.$latest->version.' sudah disetujui sebelumnya.',
+                            'baselineId' => (string) $latest->baseline_id,
+                            'version' => (int) $latest->version,
+                        ],
+                    ];
+                }
 
-            $check = $this->isComplete($latest, $rows);
-            if (! $check['complete']) {
-                $this->recordAudit($context, [
-                    'action' => 'APPROVE_BASELINE',
-                    'entity_id' => (string) $latest->baseline_id,
-                    'project_id' => $projectId,
-                    'result' => 'DITOLAK',
-                    'reason' => 'BASELINE_INCOMPLETE',
-                    'before' => $before,
-                    'after' => $before,
-                ]);
+                $check = $this->isComplete($latest, $rows);
+                if (! $check['complete']) {
+                    $this->recordAudit($context, [
+                        'action' => 'APPROVE_BASELINE',
+                        'entity_id' => (string) $latest->baseline_id,
+                        'project_id' => $projectId,
+                        'result' => 'DITOLAK',
+                        'reason' => 'BASELINE_INCOMPLETE',
+                        'before' => $before,
+                        'after' => $before,
+                    ]);
 
-                return [
-                    'ok' => false,
-                    'status' => 422,
-                    'payload' => [
-                        'code' => 'BASELINE_INCOMPLETE',
-                        'message' => 'Baseline belum lengkap.',
-                        'missingMatrices' => $check['missing'],
-                    ],
-                ];
-            }
+                    return [
+                        'ok' => false,
+                        'status' => 422,
+                        'payload' => [
+                            'code' => 'BASELINE_INCOMPLETE',
+                            'message' => 'Baseline belum lengkap.',
+                            'missingMatrices' => $check['missing'],
+                        ],
+                    ];
+                }
 
-            $actorId = (string) ($context['actor_id'] ?? self::DEFAULT_PM_USER_ID);
-
-            $approved = DB::transaction(function () use ($latest, $rows, $projectId, $actorId, $context, $before) {
+                $actorId = (string) ($context['actor_id'] ?? self::DEFAULT_PM_USER_ID);
                 $now = Carbon::now('Asia/Jakarta');
 
                 $latest->update([
@@ -396,15 +400,16 @@ class ProjectWorkflowService
                 ]);
                 $latest->refresh();
 
-                // Sinkronkan baseline_items untuk konsumen E-5 (planning-references).
-                // Catatan BUG-02: enum baseline_items.type saat ini hanya SCOPE dan TIMELINE (tanpa DELIVERABLE).
+                // Sinkronkan baseline_items (SCOPE, DELIVERABLE, TIMELINE) untuk konsumen E-5.
                 BaselineItem::where('baseline_id', $latest->baseline_id)->delete();
+                $typeMap = [
+                    'scope' => 'SCOPE',
+                    'deliverable' => 'DELIVERABLE',
+                    'timeline' => 'TIMELINE',
+                ];
                 foreach ($rows as $row) {
-                    if ($row->matrix_type === 'scope') {
-                        $itemType = 'SCOPE';
-                    } elseif ($row->matrix_type === 'timeline') {
-                        $itemType = 'TIMELINE';
-                    } else {
+                    $itemType = $typeMap[$row->matrix_type] ?? null;
+                    if (! $itemType) {
                         continue;
                     }
 
@@ -432,16 +437,24 @@ class ProjectWorkflowService
                     'after' => $after,
                 ]);
 
-                return $latest;
+                return [
+                    'ok' => true,
+                    'baseline' => $latest,
+                    'rows' => $rows,
+                ];
             });
 
-            $formatted = $this->formatBaseline($approved, $rows);
+            if (! $result['ok']) {
+                return $result;
+            }
+
+            $formatted = $this->formatBaseline($result['baseline'], $result['rows']);
 
             return [
                 'ok' => true,
                 'status' => 200,
                 'payload' => [
-                    'message' => 'Baseline versi '.$approved->version.' disetujui oleh '.$formatted['approvedBy'].' pada '.$formatted['approvedAt'].'.',
+                    'message' => 'Baseline versi '.$result['baseline']->version.' disetujui oleh '.$formatted['approvedBy'].' pada '.$formatted['approvedAt'].'.',
                     'baseline' => $formatted,
                 ],
             ];
@@ -464,41 +477,66 @@ class ProjectWorkflowService
     public function createRevision(string $projectId, array $context = []): array
     {
         try {
-            $latest = Baseline::where('project_id', $projectId)->orderByDesc('version')->first();
+            $result = DB::transaction(function () use ($projectId, $context) {
+                $latest = Baseline::where('project_id', $projectId)
+                    ->orderByDesc('version')
+                    ->lockForUpdate()
+                    ->first();
 
-            if ($latest && $latest->status === 'DRAFT') {
-                $before = $this->auditLogger->snapshot($latest, $this->matrixCounts($latest->baseline_id));
-                $this->recordAudit($context, [
-                    'action' => 'CREATE_BASELINE_REVISION',
-                    'entity_id' => (string) $latest->baseline_id,
-                    'project_id' => $projectId,
-                    'result' => 'DITOLAK',
-                    'reason' => 'BASELINE_DRAFT_EXISTS',
-                    'before' => $before,
-                    'after' => $before,
-                ]);
+                if (! $latest) {
+                    $this->recordAudit($context, [
+                        'action' => 'CREATE_BASELINE_REVISION',
+                        'entity_id' => null,
+                        'project_id' => $projectId,
+                        'result' => 'DITOLAK',
+                        'reason' => 'BASELINE_NOT_FOUND',
+                        'before' => null,
+                        'after' => null,
+                    ]);
 
-                return [
-                    'ok' => false,
-                    'status' => 409,
-                    'payload' => [
-                        'code' => 'BASELINE_DRAFT_EXISTS',
-                        'message' => 'Baseline versi '.$latest->version.' masih berstatus DRAFT. Selesaikan atau setujui draf tersebut terlebih dahulu.',
-                        'baselineId' => (string) $latest->baseline_id,
-                        'version' => (int) $latest->version,
-                    ],
-                ];
-            }
+                    return [
+                        'ok' => false,
+                        'status' => 422,
+                        'payload' => [
+                            'code' => 'BASELINE_NOT_FOUND',
+                            'message' => 'Belum ada baseline yang disetujui untuk dibuatkan revisi.',
+                        ],
+                    ];
+                }
 
-            $actorId = (string) ($context['actor_id'] ?? self::DEFAULT_PM_USER_ID);
-            $sourceRows = $latest
-                ? BaselineMatrixRow::where('baseline_id', $latest->baseline_id)->orderBy('row_id')->get()
-                : collect();
-            $before = $latest ? $this->auditLogger->snapshot($latest, $this->countsFromCollection($sourceRows)) : null;
+                if ($latest->status === 'DRAFT') {
+                    $before = $this->auditLogger->snapshot($latest, $this->matrixCounts($latest->baseline_id));
+                    $this->recordAudit($context, [
+                        'action' => 'CREATE_BASELINE_REVISION',
+                        'entity_id' => (string) $latest->baseline_id,
+                        'project_id' => $projectId,
+                        'result' => 'DITOLAK',
+                        'reason' => 'BASELINE_DRAFT_EXISTS',
+                        'before' => $before,
+                        'after' => $before,
+                    ]);
 
-            $created = DB::transaction(function () use ($projectId, $latest, $sourceRows, $actorId, $context, $before) {
-                $nextVersion = $latest ? ((int) $latest->version + 1) : 1;
-                $analysisId = $latest?->analysis_id ?? InitialAnalysis::where('project_id', $projectId)->value('analysis_id');
+                    return [
+                        'ok' => false,
+                        'status' => 409,
+                        'payload' => [
+                            'code' => 'BASELINE_DRAFT_EXISTS',
+                            'message' => 'Baseline versi '.$latest->version.' masih berstatus DRAFT. Selesaikan atau setujui draf tersebut terlebih dahulu.',
+                            'baselineId' => (string) $latest->baseline_id,
+                            'version' => (int) $latest->version,
+                        ],
+                    ];
+                }
+
+                $actorId = (string) ($context['actor_id'] ?? self::DEFAULT_PM_USER_ID);
+                $sourceRows = BaselineMatrixRow::where('baseline_id', $latest->baseline_id)
+                    ->orderBy('created_at')
+                    ->orderBy('row_id')
+                    ->get();
+                $before = $this->auditLogger->snapshot($latest, $this->countsFromCollection($sourceRows));
+
+                $nextVersion = (int) $latest->version + 1;
+                $analysisId = $latest->analysis_id ?? InitialAnalysis::where('project_id', $projectId)->value('analysis_id');
 
                 $newBaseline = Baseline::create([
                     'project_id' => $projectId,
@@ -508,7 +546,6 @@ class ProjectWorkflowService
                     'status' => 'DRAFT',
                     'approved_by' => null,
                     'approved_at' => null,
-                    'simulator_mode' => 1,
                     'is_complete' => false,
                     'created_by' => $actorId,
                 ]);
@@ -526,7 +563,10 @@ class ProjectWorkflowService
                     ]);
                 }
 
-                $newRows = BaselineMatrixRow::where('baseline_id', $newBaseline->baseline_id)->orderBy('row_id')->get();
+                $newRows = BaselineMatrixRow::where('baseline_id', $newBaseline->baseline_id)
+                    ->orderBy('created_at')
+                    ->orderBy('row_id')
+                    ->get();
                 $check = $this->isComplete($newBaseline, $newRows);
                 $newBaseline->update(['is_complete' => $check['complete']]);
                 $newBaseline->refresh();
@@ -542,17 +582,22 @@ class ProjectWorkflowService
                 ]);
 
                 return [
+                    'ok' => true,
                     'baseline' => $newBaseline,
                     'rows' => $newRows,
                 ];
             });
 
+            if (! $result['ok']) {
+                return $result;
+            }
+
             return [
                 'ok' => true,
                 'status' => 201,
                 'payload' => [
-                    'message' => 'Revisi baseline versi '.$created['baseline']->version.' berhasil dibuat.',
-                    'baseline' => $this->formatBaseline($created['baseline'], $created['rows']),
+                    'message' => 'Revisi baseline versi '.$result['baseline']->version.' berhasil dibuat.',
+                    'baseline' => $this->formatBaseline($result['baseline'], $result['rows']),
                 ],
             ];
         } catch (\Throwable $e) {
@@ -619,9 +664,9 @@ class ProjectWorkflowService
     {
         $this->auditLogger->record(array_merge([
             'actor_id' => $context['actor_id'] ?? self::DEFAULT_PM_USER_ID,
-            'actor_role' => $context['actor_role'] ?? 'MOCK',
+            'actor_role' => $context['actor_role'] ?? (string) config('services.auth.mock_role', 'PM'),
             'entity_type' => 'baseline',
-            'correlation_id' => $context['correlation_id'] ?? Str::uuid7()->toString(),
+            'correlation_id' => ((string) ($context['correlation_id'] ?? '')) ?: Str::uuid7()->toString(),
             'request_method' => $context['request_method'] ?? 'POST',
             'request_path' => $context['request_path'] ?? '/',
         ], $overrides));
@@ -911,16 +956,15 @@ class ProjectWorkflowService
         $baseline = Baseline::where('project_id', $projectId)
             ->where('status', 'APPROVED')
             ->orderByDesc('version')
-            ->first()
-            ?? Baseline::where('project_id', $projectId)->orderByDesc('version')->first();
+            ->first();
 
         if (! $baseline) {
             return [
                 'ok' => false,
                 'status' => 422,
                 'payload' => [
-                    'code' => 'BASELINE_NOT_FOUND',
-                    'message' => 'Belum ada baseline dan Deliverable Matrix untuk diestimasi.',
+                    'code' => 'BASELINE_NOT_APPROVED',
+                    'message' => 'Estimasi hanya dapat dibuat dari baseline yang sudah disetujui.',
                 ],
             ];
         }
