@@ -18,7 +18,7 @@
         </h1>
         <p class="text-[13.5px] text-nimbus-slate leading-relaxed mt-1.5">
             Halaman baca saja untuk melihat data yang sudah disimpan pada alur analisis awal, baseline, dan tanggal rencana.
-            Sumber: state tampilan (storage/app/workflow_state.json); data proyek dari D-1 bila D1_MODE=real.
+            Sumber: basis data MySQL (tabel projects, initial_analyses, baselines, project_plans); data proyek dari D-1 bila D1_MODE=real.
         </p>
     </div>
 
@@ -183,6 +183,6 @@
     </section>
 
     <p class="text-[12px] text-nimbus-muted mt-6">
-        Halaman ini membaca state tampilan. API kontrak antarkelompok (execution-readiness dan planning-references) masih membaca data seed dan belum mengikuti state ini.
+        Halaman ini dan API kontrak antarkelompok (execution-readiness dan planning-references) membaca sumber data tunggal dari basis data MySQL.
     </p>
 @endsection
