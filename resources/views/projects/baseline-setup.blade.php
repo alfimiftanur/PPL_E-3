@@ -362,7 +362,7 @@
                 const res = await fetch(`/api/v1/projects/${PROJECT_ID}/baselines`, {
                     method: 'POST',
                     headers: {
-                        'Authorization': 'Bearer mock-token',
+                        ...window.e3AuthHeaders(),
                         'Content-Type': 'application/json',
                         'Accept': 'application/json',
                     },
@@ -386,7 +386,7 @@
                 const res = await fetch(`/api/v1/projects/${PROJECT_ID}/baselines`, {
                     method: 'POST',
                     headers: {
-                        'Authorization': 'Bearer mock-token',
+                        ...window.e3AuthHeaders(),
                         'Content-Type': 'application/json',
                         'Accept': 'application/json',
                     },

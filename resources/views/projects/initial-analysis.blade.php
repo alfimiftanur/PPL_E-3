@@ -255,7 +255,7 @@
         const PROJECT_ID = @json($state['project']['projectId'] ?? '01924b1e-7f32-7a81-9b12-45e8a1234567');
         const API_BASE = `/api/v1/projects/${PROJECT_ID}`;
         const HEADERS = {
-            'Authorization': 'Bearer mock-token',
+            ...window.e3AuthHeaders(),
             'Content-Type': 'application/json',
             'Accept': 'application/json',
         };
