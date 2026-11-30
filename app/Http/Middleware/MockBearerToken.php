@@ -2,50 +2,52 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\F1JwtVerifier;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Middleware untuk validasi Bearer Token.
+ * Middleware untuk validasi Bearer Token maupun sesi login F-1.
  * Mendukung mode mock (string token tiruan) dan mode real (verifikasi JWT HS256 milik F-1 beserta hak akses peran).
+ * Pada mode real, request dari browser yang sudah login lewat form E-3 boleh tanpa header Bearer:
+ * JWT diambil dari sesi, dan request yang mengubah data wajib membawa X-CSRF-TOKEN.
  */
 class MockBearerToken
 {
-    private const ALLOWED_ROLES = ['PM', 'ADMIN', 'COO', 'CTO'];
+    public function __construct(private readonly F1JwtVerifier $verifier)
+    {
+    }
 
     public function handle(Request $request, Closure $next): Response
     {
         $given = (string) $request->bearerToken();
+        $realMode = config('services.f1.mode') === 'real';
+
+        // Mode nyata, tanpa header Bearer: pakai JWT dari sesi login E-3 (bila ada)
+        if ($realMode && $given === '' && $request->hasSession() && $request->session()->has('f1.jwt')) {
+            return $this->handleSession($request, $next);
+        }
 
         if ($given === '') {
-            return response()->json([
-                'code' => 'UNAUTHENTICATED',
-                'message' => 'Token tidak ada atau tidak valid.',
-            ], 401);
+            return $this->unauthenticated('Token tidak ada atau tidak valid.');
         }
 
         // Mode nyata: validasi signature JWT HS256 dari F-1
-        if (config('services.f1.mode') === 'real') {
-            $payload = $this->verifyJwt($given, (string) config('services.f1.jwt_secret'));
+        if ($realMode) {
+            $payload = $this->verifier->verify($given);
 
             if ($payload === null) {
-                return response()->json([
-                    'code' => 'UNAUTHENTICATED',
-                    'message' => 'Token JWT F-1 tidak valid atau telah kedaluwarsa.',
-                ], 401);
+                return $this->unauthenticated('Token JWT F-1 tidak valid atau telah kedaluwarsa.');
             }
 
             $role = (string) ($payload['roleCode'] ?? '');
-            if (! in_array($role, self::ALLOWED_ROLES, true)) {
-                return response()->json([
-                    'code' => 'FORBIDDEN',
-                    'message' => 'Peran pengguna ('.$role.') tidak memiliki hak akses ke modul perencanaan proyek.',
-                ], 403);
+            if (! F1JwtVerifier::roleAllowed($role)) {
+                return $this->forbidden($role);
             }
 
-            // Simpan data akun pada request agar dapat diakses controller bila diperlukan
             $request->attributes->set('f1_account', $payload);
+            $request->attributes->set('auth_source', 'bearer');
 
             return $next($request);
         }
@@ -53,62 +55,60 @@ class MockBearerToken
         // Mode tiruan (mock): cocokkan dengan konfigurasi mock_token
         $expected = (string) config('services.auth.mock_token');
         if (! hash_equals($expected, $given)) {
-            return response()->json([
-                'code' => 'UNAUTHENTICATED',
-                'message' => 'Token tidak ada atau tidak valid.',
-            ], 401);
+            return $this->unauthenticated('Token tidak ada atau tidak valid.');
         }
 
         return $next($request);
     }
 
-    /**
-     * Memverifikasi token JWT HS256 dan masa berlakunya.
-     * @return array<string, mixed>|null Payload jika valid, null jika tidak valid.
-     */
-    private function verifyJwt(string $token, string $secret): ?array
+    private function handleSession(Request $request, Closure $next): Response
     {
-        $parts = explode('.', $token);
-        if (count($parts) !== 3) {
-            return null;
+        $payload = $this->verifier->verify((string) $request->session()->get('f1.jwt'));
+
+        if ($payload === null) {
+            $request->session()->forget('f1');
+
+            return response()->json([
+                'code' => 'SESSION_EXPIRED',
+                'message' => 'Sesi Anda berakhir. Silakan masuk kembali.',
+            ], 401);
         }
 
-        [$headerB64, $payloadB64, $sigB64] = $parts;
-
-        $expectedSig = hash_hmac('sha256', "{$headerB64}.{$payloadB64}", $secret, true);
-        $providedSig = $this->base64UrlDecode($sigB64);
-
-        if ($providedSig === null || ! hash_equals($expectedSig, $providedSig)) {
-            return null;
+        $role = (string) ($payload['roleCode'] ?? '');
+        if (! F1JwtVerifier::roleAllowed($role)) {
+            return $this->forbidden($role);
         }
 
-        $payloadJson = $this->base64UrlDecode($payloadB64);
-        if ($payloadJson === null) {
-            return null;
+        // Autentikasi lewat cookie sesi wajib dilindungi CSRF untuk request yang mengubah data
+        if (! in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true)) {
+            $csrf = (string) $request->header('X-CSRF-TOKEN', '');
+            if ($csrf === '' || ! hash_equals((string) $request->session()->token(), $csrf)) {
+                return response()->json([
+                    'code' => 'CSRF_TOKEN_MISMATCH',
+                    'message' => 'Token CSRF tidak ada atau tidak cocok. Muat ulang halaman.',
+                ], 419);
+            }
         }
 
-        $payload = json_decode($payloadJson, true);
-        if (! is_array($payload)) {
-            return null;
-        }
+        $request->attributes->set('f1_account', $payload);
+        $request->attributes->set('auth_source', 'session');
 
-        // Periksa waktu kedaluwarsa (exp)
-        if (isset($payload['exp']) && is_numeric($payload['exp']) && $payload['exp'] < time()) {
-            return null;
-        }
-
-        return $payload;
+        return $next($request);
     }
 
-    private function base64UrlDecode(string $input): ?string
+    private function unauthenticated(string $message): Response
     {
-        $remainder = strlen($input) % 4;
-        if ($remainder > 0) {
-            $input .= str_repeat('=', 4 - $remainder);
-        }
+        return response()->json([
+            'code' => 'UNAUTHENTICATED',
+            'message' => $message,
+        ], 401);
+    }
 
-        $decoded = base64_decode(strtr($input, '-_', '+/'), true);
-
-        return $decoded !== false ? $decoded : null;
+    private function forbidden(string $role): Response
+    {
+        return response()->json([
+            'code' => 'FORBIDDEN',
+            'message' => 'Peran pengguna ('.$role.') tidak memiliki hak akses ke modul perencanaan proyek.',
+        ], 403);
     }
 }
