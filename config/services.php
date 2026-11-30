@@ -35,6 +35,12 @@ return [
         ],
     ],
 
+    // Pengaturan modul E-3: fallback JSON (nonaktif secara bawaan) & versi layanan
+    'e3' => [
+        'json_fallback' => filter_var(env('E3_JSON_FALLBACK', false), FILTER_VALIDATE_BOOLEAN),
+        'version' => env('E3_VERSION', '0.4.0'),
+    ],
+
     // Mock token configuration for bearer token authentication.
     'auth' => [
         'mock_token' => env('MOCK_TOKEN', 'mock-token'),
@@ -52,6 +58,7 @@ return [
     'f1' => [
         'mode' => env('F1_MODE', 'mock'),
         'base_url' => env('F1_BASE_URL', 'http://localhost:4100'),
+        'timeout' => (int) env('F1_TIMEOUT', 5),
         'jwt_secret' => env('F1_JWT_SECRET', 'ganti-dengan-rahasia-acak-minimal-32-karakter'),
     ],
 
