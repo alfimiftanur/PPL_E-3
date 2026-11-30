@@ -22,14 +22,12 @@ class Baseline extends Model
         'status',
         'approved_by',
         'approved_at',
-        'simulator_mode',
         'is_complete',
         'created_by',
     ];
 
     protected $casts = [
         'version' => 'integer',
-        'simulator_mode' => 'integer',
         'is_complete' => 'boolean',
         'baseline_date' => 'date:Y-m-d',
         'approved_at' => 'datetime',

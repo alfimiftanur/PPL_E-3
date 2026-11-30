@@ -96,7 +96,6 @@ class DatabaseSeeder extends Seeder
                     'status' => $b['status'] ?? 'DRAFT',
                     'approved_by' => $isApproved ? self::SEED_PM_USER_ID : null,
                     'approved_at' => ! empty($b['approvedAt']) ? Carbon::parse($b['approvedAt']) : null,
-                    'simulator_mode' => $isApproved ? 3 : 1,
                     'is_complete' => $isApproved,
                     'created_by' => self::SEED_PM_USER_ID,
                 ]

@@ -17,7 +17,6 @@ return new class extends Migration
             $table->string('status', 32)->default('DRAFT');
             $table->uuid('approved_by')->nullable();
             $table->timestamp('approved_at')->nullable();
-            $table->unsignedTinyInteger('simulator_mode')->default(1);
             $table->boolean('is_complete')->default(true);
             $table->uuid('created_by')->nullable();
             $table->timestamps();

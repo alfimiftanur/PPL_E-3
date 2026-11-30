@@ -13,7 +13,7 @@ return new class extends Migration
             $table->uuid('baseline_id');
             $table->uuid('project_id');
             $table->string('name', 255);
-            $table->enum('type', ['SCOPE', 'TIMELINE'])->default('SCOPE');
+            $table->enum('type', ['SCOPE', 'DELIVERABLE', 'TIMELINE'])->default('SCOPE');
             $table->timestamps();
 
             $table->foreign('baseline_id')->references('baseline_id')->on('baselines')->onDelete('cascade');
