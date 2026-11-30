@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ?? 'PT Anaheim Nimbus Universal | Nimbus Core ERP' }}</title>
 
     <!-- Google Fonts: Plus Jakarta Sans, Inter & JetBrains Mono -->
@@ -12,6 +13,23 @@
 
     <!-- Vite Compiled Global Tailwind CSS & JS -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+    <!-- Header autentikasi untuk fetch ke API E-3.
+         F1_MODE=real: memakai sesi server dan X-CSRF-TOKEN tanpa Bearer token di JavaScript.
+         F1_MODE=mock: memakai token tiruan seperti sebelumnya. -->
+    <script>
+        window.E3_AUTH = {
+            csrf: @json(csrf_token()),
+            mockToken: @json(config('services.f1.mode') === 'real' ? null : config('services.auth.mock_token')),
+        };
+        window.e3AuthHeaders = function () {
+            const headers = { 'X-CSRF-TOKEN': window.E3_AUTH.csrf };
+            if (window.E3_AUTH.mockToken) {
+                headers['Authorization'] = 'Bearer ' + window.E3_AUTH.mockToken;
+            }
+            return headers;
+        };
+    </script>
 </head>
 <body class="min-h-screen flex bg-nimbus-bg text-nimbus-ink font-sans selection:bg-nimbus-primary selection:text-white overflow-x-hidden">
 
@@ -49,14 +67,6 @@
 
             <!-- Navigation Items -->
             <nav class="p-3 space-y-1">
-                <!-- Project Portfolio -->
-                <a href="{{ route('projects.initial-analysis') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] font-medium text-[#334155] hover:bg-slate-100/80 transition-colors">
-                    <svg class="w-4 h-4 text-[#475569] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
-                    </svg>
-                    <span>Portofolio Proyek</span>
-                </a>
-
                 <!-- Initial Analysis -->
                 @php $isInitialAnalysis = ($activeMenu ?? '') === 'initial-analysis'; @endphp
                 <a href="{{ route('projects.initial-analysis') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isInitialAnalysis ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
@@ -79,7 +89,7 @@
                     <span>Penyusunan Baseline</span>
                 </a>
 
-                <!-- Planned Date -->
+                <!-- Planned Date & Project Plan -->
                 @php $isPlannedDate = ($activeMenu ?? '') === 'planned-date'; @endphp
                 <a href="{{ route('projects.planned-date') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isPlannedDate ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
                     <svg class="w-4 h-4 {{ $isPlannedDate ? 'text-white' : 'text-[#475569]' }} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -102,45 +112,59 @@
                     <span>Tinjau &amp; Persetujuan</span>
                 </a>
 
-                <!-- Ringkasan Data -->
-                @php $isOverview = ($activeMenu ?? '') === 'overview'; @endphp
-                <a href="{{ route('projects.overview') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isOverview ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
-                    <svg class="w-4 h-4 {{ $isOverview ? 'text-white' : 'text-[#475569]' }} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/>
-                        <path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>
+                <!-- Technical Plan -->
+                @php $isTechnicalPlan = ($activeMenu ?? '') === 'technical-plan'; @endphp
+                <a href="{{ route('projects.technical-plan') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isTechnicalPlan ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
+                    <svg class="w-4 h-4 {{ $isTechnicalPlan ? 'text-white' : 'text-[#475569]' }} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/>
+                        <polyline points="12 6 12 12 16 14"/>
                     </svg>
-                    <span>Ringkasan Data</span>
+                    <span>Technical Plan</span>
                 </a>
 
-                <!-- Resource & RACI -->
-                <a href="#resource-raci" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] font-medium text-[#334155] hover:bg-slate-100/80 transition-colors">
-                    <svg class="w-4 h-4 text-[#475569] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <!-- Resource Matrix -->
+                @php $isResourceMatrix = ($activeMenu ?? '') === 'resource-matrix'; @endphp
+                <a href="{{ route('projects.resource-matrix') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isResourceMatrix ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
+                    <svg class="w-4 h-4 {{ $isResourceMatrix ? 'text-white' : 'text-[#475569]' }} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
                         <circle cx="9" cy="7" r="4"/>
                         <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
                         <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
                     </svg>
-                    <span>Resource &amp; RACI</span>
+                    <span>Resource Matrix</span>
                 </a>
 
-                <!-- Risk Matrix -->
-                <a href="#risk-matrix" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] font-medium text-[#334155] hover:bg-slate-100/80 transition-colors">
-                    <svg class="w-4 h-4 text-[#475569] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
-                        <line x1="12" y1="9" x2="12" y2="13"/>
-                        <line x1="12" y1="17" x2="12.01" y2="17"/>
+                <!-- Matriks RACI -->
+                @php $isRaciMatrix = ($activeMenu ?? '') === 'raci-matrix'; @endphp
+                <a href="{{ route('projects.raci-matrix') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isRaciMatrix ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
+                    <svg class="w-4 h-4 {{ $isRaciMatrix ? 'text-white' : 'text-[#475569]' }} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="18" height="18" rx="2"/>
+                        <line x1="3" y1="9" x2="21" y2="9"/>
+                        <line x1="9" y1="21" x2="9" y2="9"/>
                     </svg>
-                    <span>Risk Matrix</span>
+                    <span>Matriks RACI</span>
                 </a>
 
-                <!-- Budget & Contract -->
-                <a href="#budget-contract" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] font-medium text-[#334155] hover:bg-slate-100/80 transition-colors">
-                    <svg class="w-4 h-4 text-[#475569] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="8" cy="8" r="6"/>
-                        <path d="M18.09 10.37A6 6 0 1 1 10.34 18"/>
-                        <path d="M7 6h1v4"/>
+                <!-- Agenda Kickoff -->
+                @php $isKickoffAgenda = ($activeMenu ?? '') === 'kickoff-agenda'; @endphp
+                <a href="{{ route('projects.kickoff-agenda') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isKickoffAgenda ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
+                    <svg class="w-4 h-4 {{ $isKickoffAgenda ? 'text-white' : 'text-[#475569]' }} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <line x1="8" y1="13" x2="16" y2="13"/>
+                        <line x1="8" y1="17" x2="13" y2="17"/>
                     </svg>
-                    <span>Budget &amp; Kontrak</span>
+                    <span>Agenda Kickoff</span>
+                </a>
+
+                <!-- MoM Kickoff -->
+                @php $isMomKickoff = ($activeMenu ?? '') === 'mom-kickoff'; @endphp
+                <a href="{{ route('projects.mom-kickoff') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isMomKickoff ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
+                    <svg class="w-4 h-4 {{ $isMomKickoff ? 'text-white' : 'text-[#475569]' }} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 11l3 3L22 4"/>
+                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+                    </svg>
+                    <span>MoM Kickoff</span>
                 </a>
             </nav>
         </div>
@@ -165,9 +189,10 @@
 
                 <span class="hidden sm:inline-flex items-center gap-2 text-[#475569] font-medium shrink-0">
                     <svg class="w-4 h-4 text-[#64748b]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+                        <rect x="3" y="3" width="18" height="18" rx="2"/>
+                        <path d="M9 9h6v6H9z"/>
                     </svg>
-                    <span>Portofolio Proyek</span>
+                    <span>Perencanaan Proyek (E-3)</span>
                 </span>
 
                 <span class="hidden sm:inline text-slate-400 font-normal px-0.5">{{ $breadcrumbSeparator ?? '/' }}</span>
@@ -184,21 +209,39 @@
             </div>
 
             <!-- Right User Profile -->
-            <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
-                <div class="hidden sm:block text-right leading-tight">
-                    <div class="inline-flex items-center gap-1.5 text-[13px] font-bold text-nimbus-ink">
-                        <span>Project Manager</span>
-                        <svg class="w-4 h-4 text-nimbus-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                            <path d="m9 12 2 2 4-4"/>
-                        </svg>
+            @php($f1User = session('f1'))
+            @if ($f1User)
+                <!-- Login lewat form E-3 (F1_MODE=real): identitas dari JWT F-1 -->
+                <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
+                    <div class="hidden sm:block text-right leading-tight">
+                        <div class="text-[13px] font-bold text-nimbus-ink truncate max-w-[200px]">{{ $f1User['name'] ?: $f1User['accountId'] }}</div>
+                        <div class="text-[11px] font-semibold text-[#059669]">{{ $f1User['roleCode'] }}</div>
                     </div>
-                    <div class="text-[11px] font-semibold text-[#059669]">Project Manager</div>
+                    <div class="w-9 h-9 rounded-full bg-nimbus-primary text-white font-display font-bold text-xs flex items-center justify-center ring-2 ring-[#dbeafe]">
+                        {{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($f1User['name'] ?: $f1User['roleCode'], 0, 2)) }}
+                    </div>
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="px-3 py-1.5 rounded-lg border border-nimbus-border text-[12px] font-semibold text-nimbus-slate hover:bg-slate-100 transition-colors">Keluar</button>
+                    </form>
                 </div>
-                <div class="w-9 h-9 rounded-full bg-nimbus-primary text-white font-display font-bold text-xs flex items-center justify-center ring-2 ring-[#dbeafe]">
-                    PM
+            @else
+                <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
+                    <div class="hidden sm:block text-right leading-tight">
+                        <div class="inline-flex items-center gap-1.5 text-[13px] font-bold text-nimbus-ink">
+                            <span>Project Manager</span>
+                            <svg class="w-4 h-4 text-nimbus-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                                <path d="m9 12 2 2 4-4"/>
+                            </svg>
+                        </div>
+                        <div class="text-[11px] font-semibold text-[#059669]">Project Manager</div>
+                    </div>
+                    <div class="w-9 h-9 rounded-full bg-nimbus-primary text-white font-display font-bold text-xs flex items-center justify-center ring-2 ring-[#dbeafe]">
+                        PM
+                    </div>
                 </div>
-            </div>
+            @endif
         </header>
 
         <!-- PAGE CONTENT -->
