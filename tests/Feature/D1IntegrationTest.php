@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Services\ProjectWorkflowService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -10,12 +11,14 @@ use Tests\TestCase;
 /** Halaman Ringkasan Data memanggil D-1 (API 7) pada mode real; Http::fake menggantikan D-1. */
 class D1IntegrationTest extends TestCase
 {
+    use RefreshDatabase;
+
     private const ID = '01924b1e-7f32-7a81-9b12-45e8a1234567';
 
     protected function setUp(): void
     {
         parent::setUp();
-        app(ProjectWorkflowService::class)->resetState();
+        $this->seed();
         config(['services.d1.mode' => 'real', 'services.d1.base_url' => 'http://d1.test/api/v1']);
     }
 
@@ -49,14 +52,14 @@ class D1IntegrationTest extends TestCase
     public function test_d1_404_menampilkan_pesan_dan_state_e3_tidak_berubah(): void
     {
         Http::fake(['d1.test/*' => Http::response(['code' => 'PROJECT_NOT_FOUND'], 404)]);
-        $before = app(ProjectWorkflowService::class)->getState();
+        $before = app(ProjectWorkflowService::class)->getState(self::ID);
 
         $this->get('/projects/overview')
             ->assertOk()
             ->assertSee('Data proyek tidak tersedia dari D-1')
             ->assertSee('PROJECT_NOT_FOUND');
 
-        $this->assertSame($before, app(ProjectWorkflowService::class)->getState());
+        $this->assertSame($before, app(ProjectWorkflowService::class)->getState(self::ID));
     }
 
     public function test_d1_tidak_terjangkau_menampilkan_pesan(): void
