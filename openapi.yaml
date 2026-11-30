@@ -1,23 +1,30 @@
 openapi: 3.0.3
 info:
   title: E-3 Planning and Execution Readiness API
-  version: 0.3.0
+  version: 0.4.0
   description: >
     Kontrak API kelompok E-3 (Analisis, Baseline, dan Perencanaan Proyek), ERP PT. Anaheim Nimbus Universal.
-    Versi 0.3.0 menambahkan daftar rincian item baseline (baselineItems: baselineItemId, name, type: SCOPE/TIMELINE)
-    dan target progres kumulatif rencana (targetProgress: date, progress) pada API-K-E3-02 atas permintaan modul tata kelola E-5.
-    Memuat pula spesifikasi kesiapan eksekusi (E-4, API-K-E3-01), operasi Analisis Awal Proyek (POST & DELETE initial-analysis),
-    dan endpoint Ringkasan State (GET overview). Seluruh contoh adalah data fiktif.
+    Memuat spesifikasi kesiapan eksekusi (E-4, API-K-E3-01), rujukan baseline dan target progres (E-5 dan D-3, API-K-E3-02),
+    operasi Analisis Awal Proyek, alur Baseline (BR-01 kelengkapan matriks, BR-02 penguncian APPROVED dan revisi),
+    jejak audit (audit-logs), dan pelacakan X-Request-Id. Seluruh contoh adalah data fiktif.
+    Change Log:
+    - v0.4.0: Migrasi seluruh ID internal dan referensi akun E-3 (analysisId, baselineId, rowId, estimateId, resourceId, raciId, planId, kickoffId, momId, approvalId, eventId, actorId, dll.) ke UUID v7 (format uuid, menggantikan string angka seperti "1", "101", "201", "301", "401"); basis data MySQL sebagai sumber utama state; penghapusan simulator; aturan kelengkapan matriks BR-01 (422 BASELINE_INCOMPLETE dengan missingMatrices); penguncian baseline APPROVED dan endpoint revisi (409 BASELINE_LOCKED, 409 BASELINE_ALREADY_APPROVED, 409 BASELINE_DRAFT_EXISTS); jejak audit kekal (GET audit-logs) dan header korelasi X-Request-Id. Temuan terbuka (BUG-02): enum baseline_items.type masih SCOPE dan TIMELINE (belum mencakup DELIVERABLE).
+    - v0.3.0: Penambahan baselineItems dan targetProgress pada planning-references untuk modul E-5.
+    - v0.2.0: Penambahan endpoint initial-analysis (POST/DELETE) dan overview.
   contact:
     name: Kelompok E-3
 servers:
   - url: http://localhost:8000
-    description: Server contoh Laravel (php artisan serve, port 8000). Alamat layanan sungguhan belum ada.
+    description: Server contoh Laravel (php artisan serve, port 8000).
   - url: http://localhost:4010
     description: Mock Prism (npx @stoplight/prism-cli mock openapi.yaml -p 4010).
 tags:
   - name: initial-analysis
     description: Pencatatan dan Pengelolaan Analisis Awal Proyek (FTR-K-E3-01, ENT-K-E3-01)
+  - name: baseline
+    description: Penyusunan, Persetujuan (BR-01), Penguncian dan Revisi (BR-02) Baseline Proyek (ENT-K-E3-02)
+  - name: audit-logs
+    description: Jejak Audit Kekal Perubahan Baseline (BUG-05)
   - name: project-overview
     description: Ringkasan State Perencanaan Proyek (/projects/overview)
   - name: execution-readiness
@@ -76,7 +83,7 @@ paths:
                   value:
                     message: Analisis awal tersimpan.
                     initialAnalysis:
-                      analysisId: '1'
+                      analysisId: 01938a2e-5c1b-7d44-9f0a-111111111111
                       projectId: 01924b1e-7f32-7a81-9b12-45e8a1234567
                       projectNeed: Digitalisasi pengelolaan pengadaan dan persediaan barang
                       projectCondition: Pencatatan pengadaan dan stok masih manual; laporan bulanan sering terlambat
@@ -124,7 +131,7 @@ paths:
               example:
                 message: Formulir analisis awal dikosongkan.
                 initialAnalysis:
-                  analysisId: '1'
+                  analysisId: 01938a2e-5c1b-7d44-9f0a-111111111111
                   projectId: 01924b1e-7f32-7a81-9b12-45e8a1234567
                   projectNeed: ''
                   projectCondition: ''
@@ -134,6 +141,254 @@ paths:
                   createdAt: null
                   updatedBy: null
                   updatedAt: null
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/projects/{projectId}/baselines:
+    post:
+      operationId: saveProjectBaseline
+      tags: [baseline]
+      summary: Simpan atau perbarui matriks baseline versi DRAFT aktif
+      description: >
+        Menyimpan perubahan matriks (scope, deliverable, timeline) pada baseline versi DRAFT terbaru.
+        Kunci matriks yang dikirim sebagai array kosong [] akan mengosongkan matriks tersebut;
+        kunci matriks yang tidak dikirim tidak diubah.
+        Menghitung isComplete secara otomatis sesuai BR-01 (ketiga matriks minimal 1 baris dengan module tidak kosong).
+        Bila baseline versi terbaru sudah APPROVED, permintaan ditolak dengan 409 BASELINE_LOCKED.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ProjectIdPath'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BaselineInput'
+      responses:
+        '200':
+          description: Matriks baseline tersimpan pada versi DRAFT aktif.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, baseline]
+                properties:
+                  message:
+                    type: string
+                    example: Baseline versi 1 tersimpan.
+                  baseline:
+                    $ref: '#/components/schemas/BaselineState'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Baseline versi terbaru sudah disetujui (APPROVED) dan terkunci.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaselineConflictError'
+              example:
+                code: BASELINE_LOCKED
+                message: Baseline versi 1 sudah disetujui dan terkunci. Buat revisi untuk mengubah.
+                baselineId: 01938a2e-5c1b-7d44-9f0a-2b6c8e1d4a77
+                version: 1
+
+  /api/v1/projects/{projectId}/baselines/approve:
+    post:
+      operationId: approveProjectBaseline
+      tags: [baseline]
+      summary: Setujui baseline versi DRAFT aktif (BR-01 dan BR-02)
+      description: >
+        Memvalidasi kelengkapan ketiga matriks (BR-01). Bila belum lengkap, ditolak 422 BASELINE_INCOMPLETE.
+        Bila versi terbaru sudah APPROVED, ditolak 409 BASELINE_ALREADY_APPROVED.
+        Saat disetujui, status berubah menjadi APPROVED, approvedBy diisi accountId JWT F-1 (atau mock-user pada mode mock),
+        approvedAt memakai waktu server, dan item baseline untuk E-5 dibentuk ke tabel baseline_items.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ProjectIdPath'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      responses:
+        '200':
+          description: Baseline berhasil disetujui.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, baseline, planningReferences]
+                properties:
+                  message:
+                    type: string
+                  baseline:
+                    $ref: '#/components/schemas/BaselineState'
+                  planningReferences:
+                    $ref: '#/components/schemas/PlanningReferences'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Baseline versi terbaru sudah berstatus APPROVED sebelumnya.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaselineConflictError'
+              example:
+                code: BASELINE_ALREADY_APPROVED
+                message: Baseline versi 1 sudah disetujui sebelumnya.
+                baselineId: 01938a2e-5c1b-7d44-9f0a-2b6c8e1d4a77
+                version: 1
+        '422':
+          description: Baseline belum lengkap (BR-01 tidak terpenuhi).
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaselineIncompleteError'
+              example:
+                code: BASELINE_INCOMPLETE
+                message: Baseline belum lengkap.
+                missingMatrices: [timeline]
+
+  /api/v1/projects/{projectId}/baselines/revisions:
+    post:
+      operationId: createProjectBaselineRevision
+      tags: [baseline]
+      summary: Buat revisi baseline baru versi N+1 berstatus DRAFT (BR-02)
+      description: >
+        Membuat versi baseline baru (N+1) berstatus DRAFT dengan menyalin seluruh baris matriks dari versi APPROVED terbaru.
+        Jika masih ada versi DRAFT aktif yang lebih baru, ditolak dengan 409 BASELINE_DRAFT_EXISTS.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ProjectIdPath'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+      responses:
+        '201':
+          description: Revisi baseline DRAFT baru berhasil dibuat.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, baseline]
+                properties:
+                  message:
+                    type: string
+                    example: Revisi baseline versi 2 berhasil dibuat.
+                  baseline:
+                    $ref: '#/components/schemas/BaselineState'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Sudah terdapat draf baseline aktif yang belum disetujui.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaselineConflictError'
+              example:
+                code: BASELINE_DRAFT_EXISTS
+                message: Baseline versi 2 masih berstatus DRAFT. Selesaikan atau setujui draf tersebut terlebih dahulu.
+                baselineId: 01938a2e-5c1b-7d44-9f0a-2b6c8e1d4a88
+                version: 2
+
+  /api/v1/projects/{projectId}/audit-logs:
+    get:
+      operationId: listProjectAuditLogs
+      tags: [audit-logs]
+      summary: Baca riwayat jejak audit baseline proyek
+      description: >
+        Mengembalikan daftar catatan audit kekal (append-only) untuk proyek terkait,
+        diurutkan berdasarkan occurredAt menurun. Endpoint hanya mendukung metode GET.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ProjectIdPath'
+        - $ref: '#/components/parameters/CorrelationIdHeader'
+        - name: action
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [SAVE_BASELINE, APPROVE_BASELINE, CREATE_BASELINE_REVISION]
+        - name: result
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [BERHASIL, DITOLAK]
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+            minimum: 1
+            maximum: 200
+      responses:
+        '200':
+          description: Daftar jejak audit berhasil dibaca.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditLogListResponse'
         '400':
           $ref: '#/components/responses/InvalidRequest'
         '401':
@@ -221,8 +476,8 @@ paths:
                   summary: MoM selesai (examples/success.json)
                   value:
                     projectId: 01924b1e-7f32-7a81-9b12-45e8a1234567
-                    kickoffId: '101'
-                    momId: '201'
+                    kickoffId: 01938a2e-5c1b-7d44-9f0a-222222222222
+                    momId: 01938a2e-5c1b-7d44-9f0a-333333333333
                     status: COMPLETED
                     completedAt: '2026-10-16T11:00:00+07:00'
                     readyForExecution: true
@@ -230,8 +485,8 @@ paths:
                   summary: MoM belum selesai (examples/success-not-ready.json)
                   value:
                     projectId: 01924b1e-7f32-7a81-9b12-45e8a1234567
-                    kickoffId: '101'
-                    momId: '201'
+                    kickoffId: 01938a2e-5c1b-7d44-9f0a-222222222222
+                    momId: 01938a2e-5c1b-7d44-9f0a-333333333333
                     status: IN_PROGRESS
                     completedAt: null
                     readyForExecution: false
@@ -279,10 +534,10 @@ paths:
                   summary: Baseline APPROVED dan project plan ada (examples/planning-references.json)
                   value:
                     projectId: 01924b1e-7f32-7a81-9b12-45e8a1234567
-                    baselineId: '301'
+                    baselineId: 01938a2e-5c1b-7d44-9f0a-2b6c8e1d4a77
                     baselineVersion: 1
                     approvedAt: '2026-10-14T10:00:00+07:00'
-                    planId: '401'
+                    planId: 01938a2e-5c1b-7d44-9f0a-444444444444
                     baselineItems:
                       - baselineItemId: 01924b1e-7f32-7b01-8c01-111111111111
                         name: Modul Registrasi & Rekam Medis Pasien
@@ -334,8 +589,31 @@ components:
       type: http
       scheme: bearer
       description: >
-        Usulan: Bearer token layanan konsumen (E-4, E-5, D-3) yang divalidasi F-1. Mekanisme final perlu dikonfirmasi F-1.
-        Contoh token mock saja, bukan kredensial riil.
+        Bearer token layanan konsumen (E-4, E-5, D-3) atau pengguna UI yang divalidasi F-1 (HS256) pada mode real,
+        atau MOCK_TOKEN pada mode mock. Peran diizinkan: PM, ADMIN, COO, CTO.
+  parameters:
+    ProjectIdPath:
+      name: projectId
+      in: path
+      required: true
+      description: ID proyek kanonis milik D-1 (string UUID v7).
+      schema:
+        type: string
+        pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+      example: 01924b1e-7f32-7a81-9b12-45e8a1234567
+    CorrelationIdHeader:
+      name: X-Request-Id
+      in: header
+      required: false
+      description: Identifier korelasi permintaan untuk pelacakan audit. Bila kosong, server menghasilkan UUID v7 dan mengembalikannya di header respons.
+      schema:
+        type: string
+        maxLength: 64
+  headers:
+    XRequestId:
+      description: Identifier korelasi permintaan (Correlation ID) dalam bentuk string atau UUID v7.
+      schema:
+        type: string
   schemas:
     InitialAnalysisInput:
       type: object
@@ -356,9 +634,12 @@ components:
       properties:
         analysisId:
           type: string
-          example: '1'
+          format: uuid
+          pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+          example: 01938a2e-5c1b-7d44-9f0a-111111111111
         projectId:
           type: string
+          format: uuid
           description: ID proyek kanonis milik D-1 (ENT-K-E3-01).
           example: 01924b1e-7f32-7a81-9b12-45e8a1234567
         projectNeed:
@@ -407,20 +688,23 @@ components:
       properties:
         projectId:
           type: string
+          format: uuid
           description: ID proyek kanonis D-1, sama dengan path.
           example: 01924b1e-7f32-7a81-9b12-45e8a1234567
         kickoffId:
           type: string
+          format: uuid
           nullable: true
-          pattern: '^[0-9]+$'
-          description: ID kickoff E-3 (ENT-K-E3-07), string angka. Null bila kickoff belum ada.
-          example: '101'
+          pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+          description: ID kickoff E-3 (ENT-K-E3-07), string UUID v7. Null bila kickoff belum ada.
+          example: 01938a2e-5c1b-7d44-9f0a-222222222222
         momId:
           type: string
+          format: uuid
           nullable: true
-          pattern: '^[0-9]+$'
-          description: ID MoM kickoff E-3 (ENT-K-E3-08), string angka. Null bila belum ada MoM.
-          example: '201'
+          pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+          description: ID MoM kickoff E-3 (ENT-K-E3-08), string UUID v7. Null bila belum ada MoM.
+          example: 01938a2e-5c1b-7d44-9f0a-333333333333
         status:
           type: string
           nullable: true
@@ -444,14 +728,16 @@ components:
       properties:
         projectId:
           type: string
+          format: uuid
           description: ID proyek kanonis D-1, sama dengan path.
           example: 01924b1e-7f32-7a81-9b12-45e8a1234567
         baselineId:
           type: string
+          format: uuid
           nullable: true
-          pattern: '^[0-9]+$'
-          description: ID baseline versi disetujui terbaru (ENT-K-E3-02), string angka. Null bila belum ada baseline disetujui.
-          example: '301'
+          pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+          description: ID baseline versi disetujui terbaru (ENT-K-E3-02), string UUID v7. Null bila belum ada baseline disetujui.
+          example: 01938a2e-5c1b-7d44-9f0a-2b6c8e1d4a77
         baselineVersion:
           type: integer
           nullable: true
@@ -466,10 +752,11 @@ components:
           example: '2026-10-14T10:00:00+07:00'
         planId:
           type: string
+          format: uuid
           nullable: true
-          pattern: '^[0-9]+$'
-          description: ID project plan (ENT-K-E3-03), string angka. Null bila project plan belum dibuat.
-          example: '401'
+          pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+          description: ID project plan (ENT-K-E3-03), string UUID v7. Null bila project plan belum dibuat.
+          example: 01938a2e-5c1b-7d44-9f0a-444444444444
         baselineItems:
           type: array
           description: Daftar rincian item scope dan timeline baseline untuk acuan Change Request modul E-5.
@@ -487,6 +774,8 @@ components:
       properties:
         baselineItemId:
           type: string
+          format: uuid
+          pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
           description: ID unik item baseline (string UUID v7).
           example: 01924b1e-7f32-7b01-8c01-111111111111
         name:
@@ -538,13 +827,132 @@ components:
       properties:
         code:
           type: string
-          enum: [UNAUTHENTICATED, FORBIDDEN, PROJECT_NOT_FOUND, INVALID_PROJECT_ID_FORMAT, DEPENDENCY_UNAVAILABLE, VALIDATION_ERROR]
+          enum:
+            - UNAUTHENTICATED
+            - FORBIDDEN
+            - PROJECT_NOT_FOUND
+            - INVALID_PROJECT_ID_FORMAT
+            - DEPENDENCY_UNAVAILABLE
+            - VALIDATION_ERROR
+            - BASELINE_INCOMPLETE
+            - BASELINE_LOCKED
+            - BASELINE_ALREADY_APPROVED
+            - BASELINE_DRAFT_EXISTS
         message:
           type: string
         details:
           type: array
           items:
             type: string
+
+    BaselineMatrixRowInput:
+      type: object
+      required: [module]
+      properties:
+        code:
+          type: string
+          nullable: true
+        module:
+          type: string
+        description:
+          type: string
+          nullable: true
+        startDate:
+          type: string
+          format: date
+          nullable: true
+        endDate:
+          type: string
+          format: date
+          nullable: true
+        picRole:
+          type: string
+          nullable: true
+
+    BaselineInput:
+      type: object
+      properties:
+        matrices:
+          type: object
+          properties:
+            scope:
+              type: array
+              items: {$ref: '#/components/schemas/BaselineMatrixRowInput'}
+            deliverable:
+              type: array
+              items: {$ref: '#/components/schemas/BaselineMatrixRowInput'}
+            timeline:
+              type: array
+              items: {$ref: '#/components/schemas/BaselineMatrixRowInput'}
+
+    BaselineState:
+      type: object
+      properties:
+        baselineId: {type: string, format: uuid, nullable: true}
+        version: {type: integer, nullable: true}
+        versionLabel: {type: string}
+        baselineDate: {type: string, nullable: true}
+        createdAt: {type: string, format: date-time, nullable: true}
+        status: {type: string, enum: [DRAFT, APPROVED]}
+        isComplete: {type: boolean}
+        missingMatrices:
+          type: array
+          items: {type: string, enum: [scope, deliverable, timeline]}
+        approvedBy: {type: string, format: uuid, nullable: true}
+        approvedAt: {type: string, format: date-time, nullable: true}
+        matrices: {type: object}
+
+    BaselineConflictError:
+      type: object
+      required: [code, message, baselineId, version]
+      properties:
+        code:
+          type: string
+          enum: [BASELINE_LOCKED, BASELINE_ALREADY_APPROVED, BASELINE_DRAFT_EXISTS]
+        message: {type: string}
+        baselineId: {type: string, format: uuid}
+        version: {type: integer}
+
+    BaselineIncompleteError:
+      type: object
+      required: [code, message, missingMatrices]
+      properties:
+        code: {type: string, example: BASELINE_INCOMPLETE}
+        message: {type: string, example: Baseline belum lengkap.}
+        missingMatrices:
+          type: array
+          items: {type: string, enum: [scope, deliverable, timeline]}
+
+    AuditLogItem:
+      type: object
+      properties:
+        eventId: {type: string, format: uuid}
+        occurredAt: {type: string, format: date-time}
+        service: {type: string, example: e3-project-baseline}
+        serviceVersion: {type: string, nullable: true}
+        actorId: {type: string, format: uuid}
+        actorRole: {type: string}
+        action: {type: string}
+        entityType: {type: string, example: baseline}
+        entityId: {type: string, format: uuid, nullable: true}
+        projectId: {type: string, format: uuid, nullable: true}
+        result: {type: string, enum: [BERHASIL, DITOLAK]}
+        reason: {type: string, nullable: true}
+        before: {type: object, nullable: true}
+        after: {type: object, nullable: true}
+        correlationId: {type: string}
+        requestMethod: {type: string}
+        requestPath: {type: string}
+
+    AuditLogListResponse:
+      type: object
+      required: [projectId, count, auditLogs]
+      properties:
+        projectId: {type: string}
+        count: {type: integer}
+        auditLogs:
+          type: array
+          items: {$ref: '#/components/schemas/AuditLogItem'}
 
   responses:
     Unauthenticated:

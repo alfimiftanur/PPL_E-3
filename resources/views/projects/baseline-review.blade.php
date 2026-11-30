@@ -1,35 +1,17 @@
 @extends('layouts.app', ['title' => 'Peninjauan dan Persetujuan Baseline Proyek | PT Anaheim Nimbus Universal'])
 
 @section('content')
-    <!-- QA & DEMO STATUS SIMULATOR BAR -->
-    <div class="bg-[#eaf2ff] border border-[#cfe0ff] rounded-xl px-4 sm:px-5 py-3.5 mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div class="flex items-center justify-center lg:justify-start gap-2 text-[11px] font-bold tracking-wider text-[#334155] uppercase text-center lg:text-left">
-            <svg class="w-3.5 h-3.5 text-nimbus-primary shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/><path d="M5.52 16h12.96"/>
-            </svg>
-            <span>SIMULATOR STATUS PENGUJIAN (QA &amp; DEMO)</span>
-        </div>
-
-        <div class="w-full lg:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 bg-white p-1.5 rounded-lg border border-[#dbeafe]">
-            <!-- Mode 1 -->
-            <button type="button" data-mode="1" class="qa-mode-btn w-full sm:flex-1 lg:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-md bg-nimbus-primary text-white text-[11.5px] font-semibold transition-all">
-                <span class="qa-mode-dot w-2 h-2 rounded-full bg-white shrink-0" data-dot-color="bg-emerald-500"></span>
-                <span>Mode 1: Draf Lengkap</span>
-            </button>
-
-            <!-- Mode 2 -->
-            <button type="button" data-mode="2" class="qa-mode-btn w-full sm:flex-1 lg:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-md bg-white hover:bg-slate-50 text-nimbus-ink text-[11.5px] font-semibold transition-all">
-                <span class="qa-mode-dot w-2 h-2 rounded-full bg-red-600 shrink-0" data-dot-color="bg-red-600"></span>
-                <span>Mode 2: Baseline Belum Lengkap</span>
-            </button>
-
-            <!-- Mode 3 -->
-            <button type="button" data-mode="3" class="qa-mode-btn w-full sm:flex-1 lg:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-md bg-white hover:bg-slate-50 text-nimbus-ink text-[11.5px] font-semibold transition-all">
-                <span class="qa-mode-dot w-2 h-2 rounded-full bg-[#0f5275] shrink-0" data-dot-color="bg-[#0f5275]"></span>
-                <span>Mode 3: Baseline Telah Disetujui</span>
-            </button>
-        </div>
-    </div>
+    @php
+        $bState = $state['baseline'] ?? [];
+        $bStatus = $bState['status'] ?? 'DRAFT';
+        $bComplete = ($bState['isComplete'] ?? false) === true;
+        $bMissing = $bState['missingMatrices'] ?? [];
+        $bVersionLabel = $bState['versionLabel'] ?? 'v1.0';
+        $bCreatedAt = $bState['createdAt'] ?? '-';
+        $bApprovedBy = $bState['approvedBy'] ?? null;
+        $bApprovedAt = $bState['approvedAt'] ?? null;
+        $isApproved = $bStatus === 'APPROVED';
+    @endphp
 
     <!-- PAGE HEADER & EXPORT BUTTONS -->
     <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -76,11 +58,11 @@
             </div>
             <div class="mt-2">
                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-md bg-[#e8f0fe] text-nimbus-ink font-display font-extrabold text-[14px]">
-                    v1.0
+                    {{ $bVersionLabel }}
                 </span>
             </div>
             <div class="font-mono text-[11px] text-nimbus-slate mt-2.5">
-                2026-10-08 14:15:00 WIB
+                {{ $bCreatedAt }}
             </div>
         </div>
 
@@ -94,13 +76,25 @@
                 </svg>
             </div>
             <div class="mt-2" id="docStatusBadgeWrap">
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#e0e7ff] text-[#3730a3] text-[11px] font-bold">
-                    <span class="w-1.5 h-1.5 rounded-full bg-[#4338ca]"></span>
-                    <span>Draf Baseline</span>
-                </span>
+                @if ($isApproved)
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#d1fae5] text-[#047857] text-[11px] font-bold">
+                        <span class="w-1.5 h-1.5 rounded-full bg-[#059669]"></span>
+                        <span>{{ $bState['statusLabel'] ?? 'Disetujui (APPROVED)' }}</span>
+                    </span>
+                @elseif ($bComplete)
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#e0e7ff] text-[#3730a3] text-[11px] font-bold">
+                        <span class="w-1.5 h-1.5 rounded-full bg-[#4338ca]"></span>
+                        <span>{{ $bState['statusLabel'] ?? 'Draf Baseline' }}</span>
+                    </span>
+                @else
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#fef3c7] text-[#b45309] text-[11px] font-bold">
+                        <span class="w-1.5 h-1.5 rounded-full bg-[#d97706]"></span>
+                        <span>{{ $bState['statusLabel'] ?? 'Draf Belum Lengkap' }}</span>
+                    </span>
+                @endif
             </div>
             <div id="docStatusSub" class="text-[11.5px] text-nimbus-slate mt-2.5">
-                Belum difinalisasi
+                {{ $bState['statusSub'] ?? 'Belum difinalisasi' }}
             </div>
         </div>
 
@@ -113,13 +107,20 @@
                 </svg>
             </div>
             <div class="mt-2" id="completenessBadgeWrap">
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#e0ebff] text-nimbus-primary text-[11px] font-bold">
-                    <span class="w-1.5 h-1.5 rounded-full bg-nimbus-primary"></span>
-                    <span>Lengkap (3/3 Matriks)</span>
-                </span>
+                @if ($bComplete)
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#e0ebff] text-nimbus-primary text-[11px] font-bold">
+                        <span class="w-1.5 h-1.5 rounded-full bg-nimbus-primary"></span>
+                        <span>{{ $bState['completenessLabel'] ?? 'Lengkap (3/3 Matriks)' }}</span>
+                    </span>
+                @else
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#fee2e2] text-[#dc2626] text-[11px] font-bold">
+                        <span class="w-1.5 h-1.5 rounded-full bg-[#dc2626]"></span>
+                        <span>{{ $bState['completenessLabel'] ?? 'Belum Lengkap' }}</span>
+                    </span>
+                @endif
             </div>
             <div id="completenessSub" class="text-[11.5px] text-nimbus-slate mt-2.5">
-                Scope, Deliverables, Timeline
+                {{ $bState['completenessSub'] ?? 'Scope, Deliverables, Timeline' }}
             </div>
         </div>
 
@@ -380,30 +381,66 @@
             </div>
 
             <div id="approvalHistoryPanel" class="mt-5 flex-1 bg-[#f0f4fa] border border-[#e2e8f0] rounded-xl p-6 flex flex-col items-center justify-center text-center">
-                <!-- Ikon Clipboard Jam SVG -->
-                <div class="w-12 h-12 rounded-xl bg-[#e2e8f0]/70 text-[#64748b] flex items-center justify-center">
-                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
-                        <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
-                        <circle cx="12" cy="14" r="4"/>
-                        <path d="M12 12v2l1 1"/>
-                    </svg>
-                </div>
-
-                <h3 class="text-[14px] font-display font-bold text-nimbus-ink mt-4">
-                    Belum Ada Persetujuan
-                </h3>
-                <p class="text-[11.5px] text-nimbus-slate leading-relaxed mt-1.5 max-w-[260px]">
-                    Baseline saat ini berada dalam tahap pratinjau draf internal. Menunggu tindakan otorisasi oleh Project Manager.
-                </p>
-
-                <div class="mt-5 w-full bg-white border border-[#e2e8f0] rounded-lg px-4 py-2.5 flex items-center justify-center gap-2.5">
-                    <span class="w-2 h-2 rounded-full bg-[#334155] shrink-0"></span>
-                    <span class="font-mono text-[11px] font-medium text-nimbus-ink leading-snug">
-                        Status Sesi: Menunggu Konfirmasi
-                    </span>
-                </div>
+                @if ($isApproved)
+                    <div class="w-12 h-12 rounded-xl bg-[#d1fae5] text-[#059669] flex items-center justify-center">
+                        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-[14px] font-display font-bold text-nimbus-ink mt-4">
+                        Baseline Disetujui
+                    </h3>
+                    <p class="text-[11.5px] text-nimbus-slate leading-relaxed mt-1.5 max-w-[260px]">
+                        Baseline {{ $bVersionLabel }} disetujui oleh <strong>{{ $bApprovedBy ?? '-' }}</strong> pada <span class="font-mono">{{ $bApprovedAt ?? '-' }}</span>.
+                    </p>
+                    <div class="mt-5 w-full bg-white border border-[#a7f3d0] rounded-lg px-4 py-2.5 flex items-center justify-center gap-2.5">
+                        <span class="w-2 h-2 rounded-full bg-[#059669] shrink-0"></span>
+                        <span class="font-mono text-[11px] font-semibold text-[#047857] leading-snug">
+                            Status Sesi: Terotorisasi Resmi
+                        </span>
+                    </div>
+                @elseif (! $bComplete)
+                    <div class="w-12 h-12 rounded-xl bg-[#fee2e2] text-[#dc2626] flex items-center justify-center">
+                        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-[14px] font-display font-bold text-nimbus-ink mt-4">
+                        Baseline Belum Lengkap
+                    </h3>
+                    <p class="text-[11.5px] text-nimbus-slate leading-relaxed mt-1.5 max-w-[260px]">
+                        Persetujuan ditolak sampai seluruh matriks (scope, deliverable, timeline) terisi minimal 1 baris.
+                    </p>
+                    <div class="mt-5 w-full bg-white border border-[#fecaca] rounded-lg px-4 py-2.5 flex items-center justify-center gap-2.5">
+                        <span class="w-2 h-2 rounded-full bg-red-600 shrink-0"></span>
+                        <span class="font-mono text-[11px] font-medium text-red-700 leading-snug">
+                            Belum Lengkap ({{ implode(', ', $bMissing) }})
+                        </span>
+                    </div>
+                @else
+                    <div class="w-12 h-12 rounded-xl bg-[#e2e8f0]/70 text-[#64748b] flex items-center justify-center">
+                        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+                            <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
+                            <circle cx="12" cy="14" r="4"/>
+                            <path d="M12 12v2l1 1"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-[14px] font-display font-bold text-nimbus-ink mt-4">
+                        Belum Ada Persetujuan
+                    </h3>
+                    <p class="text-[11.5px] text-nimbus-slate leading-relaxed mt-1.5 max-w-[260px]">
+                        Baseline {{ $bVersionLabel }} berada dalam tahap draf lengkap dan siap disetujui oleh Project Manager.
+                    </p>
+                    <div class="mt-5 w-full bg-white border border-[#e2e8f0] rounded-lg px-4 py-2.5 flex items-center justify-center gap-2.5">
+                        <span class="w-2 h-2 rounded-full bg-[#334155] shrink-0"></span>
+                        <span class="font-mono text-[11px] font-medium text-nimbus-ink leading-snug">
+                            Status Sesi: Menunggu Konfirmasi
+                        </span>
+                    </div>
+                @endif
             </div>
+            <p id="reviewFeedback" class="hidden mt-3 text-[12px] font-semibold px-3 py-2 rounded-lg"></p>
         </aside>
     </div>
 
@@ -418,14 +455,20 @@
         </a>
 
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
-            <button type="button" id="btnApproveBaseline" class="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-nimbus-primary hover:bg-nimbus-primaryHover text-white text-[12.5px] font-bold shadow-xs transition-all">
+            @if ($isApproved)
+                <button type="button" id="btnCreateRevision" class="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#e8f0fe] hover:bg-[#dbeafe] text-nimbus-primary text-[12.5px] font-bold transition-all">
+                    <span>Buat Revisi Baru</span>
+                </button>
+            @endif
+
+            <button type="button" id="btnApproveBaseline" @disabled($isApproved) class="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-[12.5px] font-bold transition-all {{ $isApproved ? 'bg-slate-200 text-slate-500 cursor-not-allowed' : 'bg-nimbus-primary hover:bg-nimbus-primaryHover text-white shadow-xs' }}">
                 <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                     <polyline points="20 6 9 17 4 12"/>
                 </svg>
                 <span>Setujui Baseline</span>
             </button>
 
-            <a id="btnNextProjectPlan" href="{{ route('projects.planned-date') }}" class="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#e8eef7] text-[#64748b] text-[12.5px] font-bold transition-all">
+            <a id="btnNextProjectPlan" href="{{ route('projects.planned-date') }}" class="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-[12.5px] font-bold transition-all {{ $isApproved ? 'bg-nimbus-primary hover:bg-nimbus-primaryHover text-white shadow-xs' : 'bg-[#e8eef7] text-[#64748b]' }}">
                 <span>Lanjut ke Project Plan</span>
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="5" y1="12" x2="19" y2="12"/>
@@ -439,103 +482,49 @@
 @push('scripts')
 <script>
     (function () {
-        const modeBtns = document.querySelectorAll('.qa-mode-btn');
         const docStatusBadgeWrap = document.getElementById('docStatusBadgeWrap');
         const docStatusSub = document.getElementById('docStatusSub');
         const completenessBadgeWrap = document.getElementById('completenessBadgeWrap');
         const completenessSub = document.getElementById('completenessSub');
         const approvalHistoryPanel = document.getElementById('approvalHistoryPanel');
+        const reviewFeedback = document.getElementById('reviewFeedback');
         const btnApprove = document.getElementById('btnApproveBaseline');
+        const btnCreateRevision = document.getElementById('btnCreateRevision');
         const btnNext = document.getElementById('btnNextProjectPlan');
+        const PROJECT_ID = @json($state['project']['projectId'] ?? '01924b1e-7f32-7a81-9b12-45e8a1234567');
 
-        function applyMode(mode) {
-            modeBtns.forEach((b) => {
-                const isActive = b.getAttribute('data-mode') === String(mode);
-                const dot = b.querySelector('.qa-mode-dot');
-                const inactiveDotColor = dot ? dot.getAttribute('data-dot-color') : 'bg-nimbus-primary';
-                if (isActive) {
-                    b.className = 'qa-mode-btn w-full sm:flex-1 lg:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-md bg-nimbus-primary text-white text-[11.5px] font-semibold transition-all';
-                    if (dot) dot.className = 'qa-mode-dot w-2 h-2 rounded-full bg-white shrink-0';
-                } else {
-                    b.className = 'qa-mode-btn w-full sm:flex-1 lg:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 rounded-md bg-white hover:bg-slate-50 text-nimbus-ink text-[11.5px] font-semibold transition-all';
-                    if (dot) dot.className = `qa-mode-dot w-2 h-2 rounded-full ${inactiveDotColor} shrink-0`;
-                }
-            });
+        function showFeedback(text, isError) {
+            if (!reviewFeedback) return;
+            reviewFeedback.textContent = text;
+            reviewFeedback.className = isError
+                ? 'mt-3 text-[12px] font-semibold px-3 py-2 rounded-lg bg-[#fee2e2] text-[#b91c1c]'
+                : 'mt-3 text-[12px] font-semibold px-3 py-2 rounded-lg bg-[#d1fae5] text-[#047857]';
+        }
 
-            if (mode === 1) {
-                docStatusBadgeWrap.innerHTML = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#e0e7ff] text-[#3730a3] text-[11px] font-bold"><span class="w-1.5 h-1.5 rounded-full bg-[#4338ca]"></span><span>Draf Baseline</span></span>`;
-                docStatusSub.textContent = 'Belum difinalisasi';
-                completenessBadgeWrap.innerHTML = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#e0ebff] text-nimbus-primary text-[11px] font-bold"><span class="w-1.5 h-1.5 rounded-full bg-nimbus-primary"></span><span>Lengkap (3/3 Matriks)</span></span>`;
-                completenessSub.textContent = 'Scope, Deliverables, Timeline';
+        function renderApprovedState(baseline) {
+            docStatusBadgeWrap.innerHTML = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#d1fae5] text-[#047857] text-[11px] font-bold"><span class="w-1.5 h-1.5 rounded-full bg-[#059669]"></span><span>Disetujui (APPROVED)</span></span>`;
+            docStatusSub.textContent = 'Acuan resmi terkunci';
+            completenessBadgeWrap.innerHTML = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#e0ebff] text-nimbus-primary text-[11px] font-bold"><span class="w-1.5 h-1.5 rounded-full bg-nimbus-primary"></span><span>Lengkap (3/3 Matriks)</span></span>`;
+            completenessSub.textContent = 'Scope, Deliverables, Timeline';
 
-                approvalHistoryPanel.innerHTML = `
-                    <div class="w-12 h-12 rounded-xl bg-[#e2e8f0]/70 text-[#64748b] flex items-center justify-center">
-                        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
-                            <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
-                            <circle cx="12" cy="14" r="4"/><path d="M12 12v2l1 1"/>
-                        </svg>
-                    </div>
-                    <h3 class="text-[14px] font-display font-bold text-nimbus-ink mt-4">Belum Ada Persetujuan</h3>
-                    <p class="text-[11.5px] text-nimbus-slate leading-relaxed mt-1.5 max-w-[260px]">
-                        Baseline saat ini berada dalam tahap pratinjau draf internal. Menunggu tindakan otorisasi oleh Project Manager.
-                    </p>
-                    <div class="mt-5 w-full bg-white border border-[#e2e8f0] rounded-lg px-4 py-2.5 flex items-center justify-center gap-2.5">
-                        <span class="w-2 h-2 rounded-full bg-[#334155] shrink-0"></span>
-                        <span class="font-mono text-[11px] font-medium text-nimbus-ink leading-snug">Status Sesi: Menunggu Konfirmasi</span>
-                    </div>
-                `;
-                btnApprove.disabled = false;
-                btnApprove.className = 'w-full sm:w-auto justify-center inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-nimbus-primary hover:bg-nimbus-primaryHover text-white text-[12.5px] font-bold shadow-xs transition-all';
-                btnNext.className = 'w-full sm:w-auto justify-center inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#e8eef7] text-[#64748b] text-[12.5px] font-bold transition-all';
-            } else if (mode === 2) {
-                docStatusBadgeWrap.innerHTML = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#fef3c7] text-[#b45309] text-[11px] font-bold"><span class="w-1.5 h-1.5 rounded-full bg-[#d97706]"></span><span>Draf Belum Lengkap</span></span>`;
-                docStatusSub.textContent = 'Menunggu kelengkapan matriks';
-                completenessBadgeWrap.innerHTML = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#fee2e2] text-[#dc2626] text-[11px] font-bold"><span class="w-1.5 h-1.5 rounded-full bg-[#dc2626]"></span><span>Belum Lengkap (2/3 Matriks)</span></span>`;
-                completenessSub.textContent = 'Timeline Matrix belum diisi';
-
-                approvalHistoryPanel.innerHTML = `
-                    <div class="w-12 h-12 rounded-xl bg-[#fee2e2] text-[#dc2626] flex items-center justify-center">
-                        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-                        </svg>
-                    </div>
-                    <h3 class="text-[14px] font-display font-bold text-nimbus-ink mt-4">Baseline Belum Lengkap</h3>
-                    <p class="text-[11.5px] text-nimbus-slate leading-relaxed mt-1.5 max-w-[260px]">
-                        Persetujuan tidak dapat dilakukan karena Timeline Matrix belum diisi.
-                    </p>
-                    <div class="mt-5 w-full bg-white border border-[#fecaca] rounded-lg px-4 py-2.5 flex items-center justify-center gap-2.5">
-                        <span class="w-2 h-2 rounded-full bg-red-600 shrink-0"></span>
-                        <span class="font-mono text-[11px] font-medium text-red-700 leading-snug">Otorisasi Dikunci</span>
-                    </div>
-                `;
-                btnApprove.disabled = true;
-                btnApprove.className = 'w-full sm:w-auto justify-center inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-slate-200 text-slate-400 cursor-not-allowed text-[12.5px] font-bold transition-all';
-            } else if (mode === 3) {
-                docStatusBadgeWrap.innerHTML = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#d1fae5] text-[#047857] text-[11px] font-bold"><span class="w-1.5 h-1.5 rounded-full bg-[#059669]"></span><span>Disetujui (APPROVED)</span></span>`;
-                docStatusSub.textContent = 'Acuan resmi terkunci';
-                completenessBadgeWrap.innerHTML = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#e0ebff] text-nimbus-primary text-[11px] font-bold"><span class="w-1.5 h-1.5 rounded-full bg-nimbus-primary"></span><span>Lengkap (3/3 Matriks)</span></span>`;
-                completenessSub.textContent = 'Scope, Deliverables, Timeline';
-
-                approvalHistoryPanel.innerHTML = `
-                    <div class="w-12 h-12 rounded-xl bg-[#d1fae5] text-[#059669] flex items-center justify-center">
-                        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>
-                        </svg>
-                    </div>
-                    <h3 class="text-[14px] font-display font-bold text-nimbus-ink mt-4">Baseline Disetujui</h3>
-                    <p class="text-[11.5px] text-nimbus-slate leading-relaxed mt-1.5 max-w-[260px]">
-                        Baseline v1.0 disetujui oleh <strong>Project Manager (01924b1e-7f32-7c40-8a01-9c0010100101)</strong> pada <span class="font-mono">2026-10-14 10:00:00 WIB</span>.
-                    </p>
-                    <div class="mt-5 w-full bg-white border border-[#a7f3d0] rounded-lg px-4 py-2.5 flex items-center justify-center gap-2.5">
-                        <span class="w-2 h-2 rounded-full bg-[#059669] shrink-0"></span>
-                        <span class="font-mono text-[11px] font-semibold text-[#047857] leading-snug">Status Sesi: Terotorisasi Resmi</span>
-                    </div>
-                `;
-                btnApprove.disabled = true;
-                btnApprove.className = 'w-full sm:w-auto justify-center inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-slate-200 text-slate-500 cursor-not-allowed text-[12.5px] font-bold transition-all';
-                btnNext.className = 'w-full sm:w-auto justify-center inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-nimbus-primary hover:bg-nimbus-primaryHover text-white text-[12.5px] font-bold shadow-xs transition-all';
-            }
+            approvalHistoryPanel.innerHTML = `
+                <div class="w-12 h-12 rounded-xl bg-[#d1fae5] text-[#059669] flex items-center justify-center">
+                    <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>
+                    </svg>
+                </div>
+                <h3 class="text-[14px] font-display font-bold text-nimbus-ink mt-4">Baseline Disetujui</h3>
+                <p class="text-[11.5px] text-nimbus-slate leading-relaxed mt-1.5 max-w-[260px]">
+                    Baseline ${baseline.versionLabel || 'v1.0'} disetujui oleh <strong>${baseline.approvedBy || '-'}</strong> pada <span class="font-mono">${baseline.approvedAt || '-'}</span>.
+                </p>
+                <div class="mt-5 w-full bg-white border border-[#a7f3d0] rounded-lg px-4 py-2.5 flex items-center justify-center gap-2.5">
+                    <span class="w-2 h-2 rounded-full bg-[#059669] shrink-0"></span>
+                    <span class="font-mono text-[11px] font-semibold text-[#047857] leading-snug">Status Sesi: Terotorisasi Resmi</span>
+                </div>
+            `;
+            btnApprove.disabled = true;
+            btnApprove.className = 'w-full sm:w-auto justify-center inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-slate-200 text-slate-500 cursor-not-allowed text-[12.5px] font-bold transition-all';
+            btnNext.className = 'w-full sm:w-auto justify-center inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-nimbus-primary hover:bg-nimbus-primaryHover text-white text-[12.5px] font-bold shadow-xs transition-all';
         }
 
         // Review Matrix Tab Switching
@@ -561,43 +550,53 @@
             });
         });
 
-        modeBtns.forEach((btn) => {
-            btn.addEventListener('click', async () => {
-                const mode = parseInt(btn.getAttribute('data-mode'), 10);
-                const PROJECT_ID = @json($state['project']['projectId'] ?? '01924b1e-7f32-7a81-9b12-45e8a1234567');
-                try {
-                    await fetch(`/api/v1/projects/${PROJECT_ID}/baselines/simulator-mode`, {
-                        method: 'POST',
-                        headers: {
-                            'Authorization': 'Bearer mock-token',
-                            'Content-Type': 'application/json',
-                            'Accept': 'application/json',
-                        },
-                        body: JSON.stringify({ mode }),
-                    });
-                } catch (e) {}
-                applyMode(mode);
-            });
-        });
-
         btnApprove.addEventListener('click', async () => {
-            const PROJECT_ID = @json($state['project']['projectId'] ?? '01924b1e-7f32-7a81-9b12-45e8a1234567');
             try {
                 const res = await fetch(`/api/v1/projects/${PROJECT_ID}/baselines/approve`, {
                     method: 'POST',
                     headers: {
-                        'Authorization': 'Bearer mock-token',
+                        ...window.e3AuthHeaders(),
                         'Content-Type': 'application/json',
                         'Accept': 'application/json',
                     },
                 });
-                if (res.ok) {
-                    applyMode(3);
+                const payload = await res.json();
+                if (res.ok && payload.baseline) {
+                    renderApprovedState(payload.baseline);
+                    showFeedback(payload.message || 'Baseline disetujui.', false);
+                } else {
+                    const missing = Array.isArray(payload.missingMatrices) && payload.missingMatrices.length
+                        ? ` (${payload.missingMatrices.join(', ')})`
+                        : '';
+                    showFeedback((payload.message || 'Persetujuan baseline ditolak.') + missing, true);
                 }
             } catch (e) {
-                applyMode(3);
+                showFeedback('Gagal menghubungi server persetujuan baseline.', true);
             }
         });
+
+        if (btnCreateRevision) {
+            btnCreateRevision.addEventListener('click', async () => {
+                try {
+                    const res = await fetch(`/api/v1/projects/${PROJECT_ID}/baselines/revisions`, {
+                        method: 'POST',
+                        headers: {
+                            ...window.e3AuthHeaders(),
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                        },
+                    });
+                    const payload = await res.json();
+                    if (res.ok) {
+                        window.location.reload();
+                    } else {
+                        showFeedback(payload.message || 'Gagal membuat revisi baseline.', true);
+                    }
+                } catch (e) {
+                    showFeedback('Gagal menghubungi server revisi baseline.', true);
+                }
+            });
+        }
 
         const btnExportJson = document.getElementById('btnExportJson');
         if (btnExportJson) {
@@ -606,10 +605,10 @@
                 try {
                     const [planRes, execRes] = await Promise.all([
                         fetch(`/api/v1/projects/${PROJECT_ID}/planning-references`, {
-                            headers: { 'Authorization': 'Bearer mock-token', 'Accept': 'application/json' },
+                            headers: { ...window.e3AuthHeaders(), 'Accept': 'application/json' },
                         }),
                         fetch(`/api/v1/projects/${PROJECT_ID}/execution-readiness`, {
-                            headers: { 'Authorization': 'Bearer mock-token', 'Accept': 'application/json' },
+                            headers: { ...window.e3AuthHeaders(), 'Accept': 'application/json' },
                         }),
                     ]);
                     const exportData = {

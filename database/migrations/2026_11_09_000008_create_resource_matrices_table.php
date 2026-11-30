@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('resource_matrices', function (Blueprint $table) {
-            $table->id('resource_id');
+            $table->uuid('resource_id')->primary();
             $table->uuid('project_id');
             $table->string('role', 64);
             $table->string('person_name', 255);
@@ -19,7 +19,7 @@ return new class extends Migration
             $table->unsignedInteger('allocation_percent')->default(100);
             $table->date('start_date');
             $table->date('end_date');
-            $table->string('updated_by', 64)->nullable();
+            $table->uuid('updated_by')->nullable();
             $table->timestamps();
 
             $table->foreign('project_id')->references('project_id')->on('projects')->onDelete('cascade');

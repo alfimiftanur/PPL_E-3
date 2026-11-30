@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('raci_templates', function (Blueprint $table) {
-            $table->id('raci_id');
+            $table->uuid('raci_id')->primary();
             $table->unsignedInteger('process_no');
             $table->string('process_name', 255);
             $table->string('role_code', 32);
