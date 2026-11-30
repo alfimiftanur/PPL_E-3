@@ -9,9 +9,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('baseline_matrix_rows', function (Blueprint $table) {
-            $table->id('row_id');
-            $table->unsignedBigInteger('baseline_id');
-            $table->string('baseline_item_id', 64)->nullable();
+            $table->uuid('row_id')->primary();
+            $table->uuid('baseline_id');
+            $table->string('item_code', 64)->nullable();
             $table->string('matrix_type', 32); // scope, deliverable, timeline
             $table->string('module', 255);
             $table->text('description')->nullable();
