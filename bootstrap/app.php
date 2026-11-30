@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\CorrelationId;
 use App\Http\Middleware\EnsureF1Session;
+use App\Http\Middleware\EnsurePermission;
 use App\Http\Middleware\MockBearerToken;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -20,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'mock.token' => MockBearerToken::class,
             'correlation.id' => CorrelationId::class,
             'f1.session' => EnsureF1Session::class,
+            'perm' => EnsurePermission::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

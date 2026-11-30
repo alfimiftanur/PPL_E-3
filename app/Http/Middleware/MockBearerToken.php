@@ -47,16 +47,25 @@ class MockBearerToken
             }
 
             $request->attributes->set('f1_account', $payload);
+            $request->attributes->set('actor_role', $role);
             $request->attributes->set('auth_source', 'bearer');
 
             return $next($request);
         }
 
-        // Mode tiruan (mock): cocokkan dengan konfigurasi mock_token
+        // Mode tiruan (mock): cocokkan dengan konfigurasi mock_token dan terapkan MOCK_ROLE
         $expected = (string) config('services.auth.mock_token');
         if (! hash_equals($expected, $given)) {
             return $this->unauthenticated('Token tidak ada atau tidak valid.');
         }
+
+        $mockRole = (string) config('services.auth.mock_role', 'PM');
+        if (! F1JwtVerifier::roleAllowed($mockRole)) {
+            return $this->forbidden($mockRole);
+        }
+
+        $request->attributes->set('actor_role', $mockRole);
+        $request->attributes->set('auth_source', 'mock');
 
         return $next($request);
     }
@@ -91,6 +100,7 @@ class MockBearerToken
         }
 
         $request->attributes->set('f1_account', $payload);
+        $request->attributes->set('actor_role', $role);
         $request->attributes->set('auth_source', 'session');
 
         return $next($request);

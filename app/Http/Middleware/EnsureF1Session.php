@@ -20,6 +20,8 @@ class EnsureF1Session
     public function handle(Request $request, Closure $next): Response
     {
         if (config('services.f1.mode') !== 'real') {
+            $request->attributes->set('actor_role', (string) config('services.auth.mock_role', 'PM'));
+
             return $next($request);
         }
 
@@ -36,13 +38,17 @@ class EnsureF1Session
                 : $redirect;
         }
 
-        if (! F1JwtVerifier::roleAllowed((string) ($payload['roleCode'] ?? ''))) {
+        $role = (string) ($payload['roleCode'] ?? '');
+        if (! F1JwtVerifier::roleAllowed($role)) {
             $request->session()->forget('f1');
 
             return redirect()->route('login')->withErrors([
                 'login' => 'Peran Anda tidak memiliki akses ke modul ini.',
             ]);
         }
+
+        $request->attributes->set('f1_account', $payload);
+        $request->attributes->set('actor_role', $role);
 
         return $next($request);
     }

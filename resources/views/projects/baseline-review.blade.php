@@ -455,18 +455,22 @@
         </a>
 
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
-            @if ($isApproved)
+            @if ($isApproved && ($canCreateRevision ?? true))
                 <button type="button" id="btnCreateRevision" class="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#e8f0fe] hover:bg-[#dbeafe] text-nimbus-primary text-[12.5px] font-bold transition-all">
                     <span>Buat Revisi Baru</span>
                 </button>
             @endif
 
+            @if ($canWrite ?? true)
             <button type="button" id="btnApproveBaseline" @disabled($isApproved) class="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-[12.5px] font-bold transition-all {{ $isApproved ? 'bg-slate-200 text-slate-500 cursor-not-allowed' : 'bg-nimbus-primary hover:bg-nimbus-primaryHover text-white shadow-xs' }}">
                 <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                     <polyline points="20 6 9 17 4 12"/>
                 </svg>
                 <span>Setujui Baseline</span>
             </button>
+            @else
+            <span class="text-[12px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg">Mode baca saja</span>
+            @endif
 
             <a id="btnNextProjectPlan" href="{{ route('projects.planned-date') }}" class="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-[12.5px] font-bold transition-all {{ $isApproved ? 'bg-nimbus-primary hover:bg-nimbus-primaryHover text-white shadow-xs' : 'bg-[#e8eef7] text-[#64748b]' }}">
                 <span>Lanjut ke Project Plan</span>
@@ -550,7 +554,7 @@
             });
         });
 
-        btnApprove.addEventListener('click', async () => {
+        btnApprove?.addEventListener('click', async () => {
             try {
                 const res = await fetch(`/api/v1/projects/${PROJECT_ID}/baselines/approve`, {
                     method: 'POST',

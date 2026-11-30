@@ -41,9 +41,10 @@ return [
         'version' => env('E3_VERSION', '0.4.0'),
     ],
 
-    // Mock token configuration for bearer token authentication.
+    // Mock token & role configuration for bearer token authentication.
     'auth' => [
         'mock_token' => env('MOCK_TOKEN', 'mock-token'),
+        'mock_role' => env('MOCK_ROLE', 'PM'),
     ],
 
     // Integrasi D-1 (API 7, API-K01-07). mode: mock (data/ui_seed.json) atau real (panggil D-1).
