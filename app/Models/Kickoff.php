@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasUuidV7;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Kickoff extends Model
 {
+    use HasUuidV7;
+
     protected $table = 'kickoffs';
     protected $primaryKey = 'kickoff_id';
 
