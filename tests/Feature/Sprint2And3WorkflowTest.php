@@ -77,6 +77,7 @@ class Sprint2And3WorkflowTest extends TestCase
 
     public function test_technical_plan_validates_and_saves_hour_estimates(): void
     {
+        config(['services.auth.mock_role' => 'TL']);
         $row = BaselineMatrixRow::where('matrix_type', 'deliverable')->firstOrFail();
 
         // Nilai <= 0 ditolak 422

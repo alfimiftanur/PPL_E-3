@@ -7,7 +7,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
-class AuthLoginRegisterTest extends TestCase
+class AuthLoginTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -107,13 +107,13 @@ class AuthLoginRegisterTest extends TestCase
 
     public function test_login_rejects_disallowed_role_bad_password_and_rate_limits(): void
     {
-        $empJwt = $this->createJwt(['accountId' => 'acc-emp', 'roleCode' => 'EMPLOYEE']);
+        $guestJwt = $this->createJwt(['accountId' => '01924b1e-7f32-7c40-8a01-9c0010100177', 'roleCode' => 'GUEST']);
 
         Http::fake([
             'f1.test/auth/login' => Http::sequence()
                 ->push([
-                    'accessToken' => $empJwt,
-                    'account' => ['accountId' => 'acc-emp', 'name' => 'Dwi', 'roleCode' => 'EMPLOYEE'],
+                    'accessToken' => $guestJwt,
+                    'account' => ['accountId' => '01924b1e-7f32-7c40-8a01-9c0010100177', 'name' => 'Tamu', 'roleCode' => 'GUEST'],
                 ], 200)
                 ->push(['code' => 'INVALID_CREDENTIALS'], 401)
                 ->push(['code' => 'INVALID_CREDENTIALS'], 401)
@@ -122,9 +122,9 @@ class AuthLoginRegisterTest extends TestCase
                 ->push(['code' => 'INVALID_CREDENTIALS'], 401),
         ]);
 
-        // EMPLOYEE role rejected
+        // Unknown role rejected
         $this->from('/login')->post('/login', [
-            'emailOrUsername' => 'dwi.saputra',
+            'emailOrUsername' => 'tamu',
             'password' => 'Password123!',
         ])->assertRedirect('/login')->assertSessionHasErrors('login');
 
