@@ -60,6 +60,7 @@
 
             <!-- Action Buttons -->
             <div class="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
+                @if ($canWrite ?? true)
                 <button type="button" id="btnSaveDate" class="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-nimbus-primary hover:bg-nimbus-primaryHover text-white text-[13px] font-semibold shadow-xs transition-colors">
                     <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
@@ -76,6 +77,9 @@
                     </svg>
                     <span>Reset / Hitung Ulang</span>
                 </button>
+                @else
+                <span class="text-[12px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg">Mode baca saja</span>
+                @endif
             </div>
 
             <!-- Timestamp Footer -->
@@ -228,9 +232,13 @@
 
                     <div class="mt-5 pt-4 border-t border-[#f1f5f9] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <span class="text-[11.5px] text-nimbus-muted">Keempat bagian wajib diisi lengkap. Berpindah tab tidak menghapus isian.</span>
+                        @if ($canWrite ?? true)
                         <button type="button" id="btnSaveProjectPlanDetail" class="px-5 py-2.5 rounded-lg bg-nimbus-primary hover:bg-nimbus-primaryHover text-white text-[12.5px] font-bold shadow-xs transition-colors">
                             Simpan Project Plan
                         </button>
+                        @else
+                        <span class="text-[12px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg">Mode baca saja</span>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -308,7 +316,7 @@
         const presets = @json($state['plannedDatePresets'] ?? []);
         let presetIndex = 0;
 
-        btnSave.addEventListener('click', () => saveDateViaApi(input.value));
+        btnSave?.addEventListener('click', () => saveDateViaApi(input.value));
         input.addEventListener('change', () => saveDateViaApi(input.value));
 
         btnReset.addEventListener('click', () => {
