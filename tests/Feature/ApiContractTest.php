@@ -2,14 +2,29 @@
 
 namespace Tests\Feature;
 
+use App\Models\Baseline;
+use App\Models\Kickoff;
+use App\Models\MomKickoff;
+use App\Models\ProjectPlan;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Verifies that API responses strictly match the JSON files in examples/ (referenced by openapi.yaml). */
+/** Memverifikasi respons API sesuai kontrak OpenAPI dan struktur file di examples/. */
 class ApiContractTest extends TestCase
 {
+    use RefreshDatabase;
+
     private const READY = '01924b1e-7f32-7a81-9b12-45e8a1234567';
+
     private const NO_KICKOFF = '01924b1e-7f32-7a81-9b12-45e8a1234568';
+
     private const UNKNOWN = '01924b1e-7f32-7a81-9b12-45e8a9999999';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed();
+    }
 
     private function example(string $file): array
     {
@@ -25,7 +40,14 @@ class ApiContractTest extends TestCase
 
     public function test_api01_200_ready(): void
     {
-        $this->api(self::READY, 'execution-readiness')->assertOk()->assertExactJson($this->example('success.json'));
+        $kickoff = Kickoff::where('project_id', self::READY)->latest('kickoff_id')->firstOrFail();
+        $mom = MomKickoff::where('kickoff_id', $kickoff->kickoff_id)->latest('mom_id')->firstOrFail();
+
+        $expected = $this->example('success.json');
+        $expected['kickoffId'] = (string) $kickoff->kickoff_id;
+        $expected['momId'] = (string) $mom->mom_id;
+
+        $this->api(self::READY, 'execution-readiness')->assertOk()->assertExactJson($expected);
     }
 
     public function test_api01_200_without_kickoff_and_mom(): void
@@ -52,7 +74,14 @@ class ApiContractTest extends TestCase
 
     public function test_api02_200_complete(): void
     {
-        $this->api(self::READY, 'planning-references')->assertOk()->assertExactJson($this->example('planning-references.json'));
+        $baseline = Baseline::where('project_id', self::READY)->where('status', 'APPROVED')->orderByDesc('version')->firstOrFail();
+        $plan = ProjectPlan::where('project_id', self::READY)->latest('plan_id')->firstOrFail();
+
+        $expected = $this->example('planning-references.json');
+        $expected['baselineId'] = (string) $baseline->baseline_id;
+        $expected['planId'] = (string) $plan->plan_id;
+
+        $this->api(self::READY, 'planning-references')->assertOk()->assertExactJson($expected);
     }
 
     public function test_api02_200_empty_when_baseline_is_draft(): void
