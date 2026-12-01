@@ -9,12 +9,12 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('mom_kickoffs', function (Blueprint $table) {
-            $table->id('mom_id');
-            $table->unsignedBigInteger('kickoff_id');
+            $table->uuid('mom_id')->primary();
+            $table->uuid('kickoff_id');
             $table->string('mom_attachment', 255)->nullable();
             $table->string('status', 32)->default('IN_PROGRESS'); // IN_PROGRESS, COMPLETED
             $table->timestamp('completed_at')->nullable();
-            $table->string('recorded_by', 64)->nullable();
+            $table->uuid('recorded_by')->nullable();
             $table->timestamps();
 
             $table->foreign('kickoff_id')->references('kickoff_id')->on('kickoffs')->onDelete('cascade');

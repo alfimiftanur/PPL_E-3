@@ -19,6 +19,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        if ($this->app->environment('production') && config('services.f1.mode') === 'mock') {
+            throw new \RuntimeException('F1_MODE=mock tidak diizinkan pada lingkungan production.');
+        }
     }
 }

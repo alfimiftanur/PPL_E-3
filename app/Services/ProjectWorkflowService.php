@@ -3,223 +3,617 @@
 namespace App\Services;
 
 use App\Models\Baseline;
+use App\Models\BaselineItem;
 use App\Models\BaselineMatrixRow;
 use App\Models\InitialAnalysis;
+use App\Models\Kickoff;
+use App\Models\KickoffApproval;
+use App\Models\MomKickoff;
+use App\Models\Project;
 use App\Models\ProjectPlan;
+use App\Models\RaciTemplate;
+use App\Models\ResourceMatrix;
+use App\Models\TechnicalPlan;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 /**
- * Manages project planning state for the web UI and internal workflow.
- * Synchronizes state with MySQL database tables while maintaining runtime JSON cache.
+ * Mengelola state alur kerja perencanaan proyek langsung dari basis data MySQL.
+ * Menegakkan aturan kelengkapan matriks (BR-01), penguncian baseline APPROVED (BR-02),
+ * dan pencatatan jejak audit (audit_logs).
  */
 class ProjectWorkflowService
 {
     public const DEFAULT_PROJECT_ID = '01924b1e-7f32-7a81-9b12-45e8a1234567';
+
     public const DEFAULT_PM_USER_ID = '01924b1e-7f32-7c40-8a01-9c0010100101';
 
-    private string $seedPath;
-    private string $runtimePath;
+    public const MATRIX_TYPES = ['scope', 'deliverable', 'timeline'];
 
-    public function __construct()
+    private string $seedPath;
+
+    public function __construct(private readonly AuditLogger $auditLogger)
     {
         $this->seedPath = base_path('data/ui_seed.json');
-        $this->runtimePath = storage_path('app/workflow_state.json');
     }
 
-    public function getState(): array
+    public function getState(string $projectId = self::DEFAULT_PROJECT_ID): array
     {
-        if (file_exists($this->runtimePath)) {
-            $decoded = json_decode((string) file_get_contents($this->runtimePath), true);
-            if (is_array($decoded)) {
-                // Minimal normalization for legacy state lacking initialAnalysis.projectId
-                if (isset($decoded['initialAnalysis']) && !isset($decoded['initialAnalysis']['projectId']) && !empty($decoded['project']['projectId'])) {
-                    $decoded['initialAnalysis']['projectId'] = (string) $decoded['project']['projectId'];
-                    $this->persist($decoded);
-                }
+        try {
+            $project = Project::where('project_id', $projectId)->first();
+            $analysis = InitialAnalysis::where('project_id', $projectId)->first();
+            $baseline = Baseline::where('project_id', $projectId)->orderByDesc('version')->first();
+            $plan = ProjectPlan::where('project_id', $projectId)->latest('plan_id')->first();
 
-                return $decoded;
-            }
+            $rows = $baseline
+                ? BaselineMatrixRow::where('baseline_id', $baseline->baseline_id)->orderBy('created_at')->orderBy('row_id')->get()
+                : collect();
+
+            $uiHelpers = $this->readUiHelpers();
+
+            $hasApprovedBaseline = Baseline::where('project_id', $projectId)->where('status', 'APPROVED')->exists();
+
+            return [
+                'project' => $this->formatProject($project, $projectId),
+                'initialAnalysis' => $this->formatInitialAnalysis($analysis, $projectId),
+                'baseline' => $this->formatBaseline($baseline, $rows),
+                'projectPlan' => $this->formatProjectPlan($plan, $hasApprovedBaseline),
+                'initialAnalysisSamples' => $uiHelpers['initialAnalysisSamples'] ?? [],
+                'plannedDatePresets' => $uiHelpers['plannedDatePresets'] ?? [],
+            ];
+        } catch (\Throwable $e) {
+            Log::error('ProjectWorkflowService::getState gagal mengakses basis data: '.$e->getMessage(), [
+                'projectId' => $projectId,
+                'exception' => $e,
+            ]);
+
+            throw $e;
         }
-
-        return $this->resetState();
     }
 
-    public function resetState(): array
-    {
-        $default = json_decode((string) file_get_contents($this->seedPath), true, 512, JSON_THROW_ON_ERROR);
-        $this->persist($default);
-
-        return $default;
-    }
-
-    public function saveInitialAnalysis(string $projectNeed, string $projectCondition): array
-    {
-        $state = $this->getState();
-        $now = Carbon::now('Asia/Jakarta')->format('Y-m-d H:i:s').' WIB';
-
-        // Simpan pertama: createdBy/createdAt diisi.
-        // Ubah (sudah pernah tersimpan): createdBy/createdAt dipertahankan.
-        $existing = $state['initialAnalysis'] ?? [];
-        $isUpdate = ($existing['isSaved'] ?? false) === true;
-        $projectId = (string) ($state['project']['projectId'] ?? self::DEFAULT_PROJECT_ID);
-
-        $state['initialAnalysis'] = [
-            'analysisId' => '1',
-            'projectId' => $projectId,
-            'projectNeed' => $projectNeed,
-            'projectCondition' => $projectCondition,
-            'status' => 'Tersimpan',
-            'isSaved' => true,
-            'createdBy' => $isUpdate
-                ? ($existing['createdBy'] ?? self::DEFAULT_PM_USER_ID)
-                : self::DEFAULT_PM_USER_ID,
-            'createdAt' => $isUpdate
-                ? ($existing['createdAt'] ?? $now)
-                : $now,
-            'updatedBy' => self::DEFAULT_PM_USER_ID,
-            'updatedAt' => $now,
-        ];
-
-        $this->persist($state);
+    public function saveInitialAnalysis(
+        string $projectId,
+        string $projectNeed,
+        string $projectCondition,
+        ?array $actor = null
+    ): array {
+        $actorId = (string) ($actor['id'] ?? self::DEFAULT_PM_USER_ID);
+        $now = Carbon::now('Asia/Jakarta');
 
         try {
-            InitialAnalysis::updateOrCreate(
-                ['project_id' => $projectId],
-                [
+            $existing = InitialAnalysis::where('project_id', $projectId)->first();
+            $isUpdate = $existing !== null && (bool) $existing->is_saved === true;
+
+            if ($existing) {
+                if (! $isUpdate) {
+                    $existing->created_by = $actorId;
+                    $existing->created_at = $now;
+                }
+                $existing->project_need = $projectNeed;
+                $existing->project_condition = $projectCondition;
+                $existing->status = 'Tersimpan';
+                $existing->is_saved = true;
+                $existing->updated_by = $actorId;
+                $existing->updated_at = $now;
+                $existing->save();
+                $analysis = $existing;
+            } else {
+                $analysis = InitialAnalysis::create([
+                    'project_id' => $projectId,
                     'project_need' => $projectNeed,
                     'project_condition' => $projectCondition,
                     'status' => 'Tersimpan',
                     'is_saved' => true,
-                    'created_by' => $state['initialAnalysis']['createdBy'] ?? self::DEFAULT_PM_USER_ID,
-                    'updated_by' => self::DEFAULT_PM_USER_ID,
+                    'created_by' => $actorId,
+                    'updated_by' => $actorId,
+                ]);
+            }
+
+            return $this->formatInitialAnalysis($analysis->fresh(), $projectId);
+        } catch (\Throwable $e) {
+            Log::error('ProjectWorkflowService::saveInitialAnalysis gagal: '.$e->getMessage(), [
+                'projectId' => $projectId,
+                'exception' => $e,
+            ]);
+
+            throw $e;
+        }
+    }
+
+    public function clearInitialAnalysis(string $projectId): array
+    {
+        try {
+            $analysis = InitialAnalysis::updateOrCreate(
+                ['project_id' => $projectId],
+                [
+                    'project_need' => '',
+                    'project_condition' => '',
+                    'status' => 'Belum dicatat',
+                    'is_saved' => false,
+                    'created_by' => null,
+                    'updated_by' => null,
                 ]
             );
-        } catch (\Throwable) {
-            // Silently continue if database is currently offline
-        }
 
-        return $state['initialAnalysis'];
-    }
-
-    public function clearInitialAnalysis(): array
-    {
-        $state = $this->getState();
-        $projectId = (string) ($state['project']['projectId'] ?? self::DEFAULT_PROJECT_ID);
-
-        $state['initialAnalysis'] = [
-            'analysisId' => '1',
-            'projectId' => $projectId,
-            'projectNeed' => '',
-            'projectCondition' => '',
-            'status' => 'Belum dicatat',
-            'isSaved' => false,
-            'createdBy' => null,
-            'createdAt' => null,
-            'updatedBy' => null,
-            'updatedAt' => null,
-        ];
-
-        $this->persist($state);
-
-        try {
-            InitialAnalysis::where('project_id', $projectId)->update([
-                'project_need' => '',
-                'project_condition' => '',
-                'status' => 'Belum dicatat',
-                'is_saved' => false,
-                'created_by' => null,
-                'updated_by' => null,
+            return $this->formatInitialAnalysis($analysis->fresh(), $projectId);
+        } catch (\Throwable $e) {
+            Log::error('ProjectWorkflowService::clearInitialAnalysis gagal: '.$e->getMessage(), [
+                'projectId' => $projectId,
+                'exception' => $e,
             ]);
-        } catch (\Throwable) {
-            // Silently continue if database is currently offline
+
+            throw $e;
         }
-
-        return $state['initialAnalysis'];
-    }
-
-    public function saveBaseline(array $matrices, bool $incrementVersion = true): array
-    {
-        $state = $this->getState();
-        $now = Carbon::now('Asia/Jakarta')->format('Y-m-d H:i:s').' WIB';
-
-        if (! empty($matrices['scope'])) {
-            $state['baseline']['matrices']['scope'] = array_values($matrices['scope']);
-        }
-        if (! empty($matrices['deliverable'])) {
-            $state['baseline']['matrices']['deliverable'] = array_values($matrices['deliverable']);
-        }
-        if (! empty($matrices['timeline'])) {
-            $state['baseline']['matrices']['timeline'] = array_values($matrices['timeline']);
-        }
-
-        if ($incrementVersion) {
-            $version = (int) ($state['baseline']['version'] ?? 1);
-            $state['baseline']['version'] = $version;
-            $state['baseline']['versionLabel'] = 'v'.$version.'.0';
-        }
-
-        $state['baseline']['baselineDate'] = Carbon::now('Asia/Jakarta')->format('Y-m-d');
-        $state['baseline']['createdAt'] = $now;
-        $state['baseline']['status'] = 'DRAFT';
-        $state['baseline']['statusLabel'] = 'Draf Baseline';
-        $state['baseline']['statusSub'] = 'Tersimpan pada server';
-        $state['baseline']['isComplete'] = true;
-        $state['baseline']['simulatorMode'] = 1;
-
-        $this->persist($state);
-
-        try {
-            $projectId = (string) ($state['project']['projectId'] ?? self::DEFAULT_PROJECT_ID);
-            $version = (int) ($state['baseline']['version'] ?? 1);
-
-            $b = Baseline::where('project_id', $projectId)->where('version', $version)->first();
-            if (! $b) {
-                $b = Baseline::create([
-                    'project_id' => $projectId,
-                    'version' => $version,
-                    'baseline_date' => Carbon::now('Asia/Jakarta')->format('Y-m-d'),
-                    'status' => 'DRAFT',
-                    'simulator_mode' => 1,
-                    'is_complete' => true,
-                    'created_by' => self::DEFAULT_PM_USER_ID,
-                ]);
-            } else {
-                $b->update([
-                    'status' => 'DRAFT',
-                    'simulator_mode' => 1,
-                    'is_complete' => true,
-                    'baseline_date' => Carbon::now('Asia/Jakarta')->format('Y-m-d'),
-                ]);
-            }
-
-            BaselineMatrixRow::where('baseline_id', $b->baseline_id)->delete();
-            foreach (['scope', 'deliverable', 'timeline'] as $type) {
-                if (! empty($matrices[$type])) {
-                    foreach ($matrices[$type] as $row) {
-                        BaselineMatrixRow::create([
-                            'baseline_id' => $b->baseline_id,
-                            'baseline_item_id' => $row['code'] ?? null,
-                            'matrix_type' => $type,
-                            'module' => $row['module'] ?? '',
-                            'description' => $row['description'] ?? null,
-                            'start_date' => $row['startDate'] ?? null,
-                            'end_date' => $row['endDate'] ?? null,
-                            'pic_role' => $row['picRole'] ?? 'TL',
-                        ]);
-                    }
-                }
-            }
-        } catch (\Throwable) {
-            // Silently continue if database is currently offline
-        }
-
-        return $state['baseline'];
     }
 
     /**
-     * Calculates H-1 working day (Monday-Friday, skipping Saturday & Sunday) and saves the planned date.
+     * BR-01: Baseline lengkap apabila ketiga matriks (scope, deliverable, timeline)
+     * masing-masing memiliki minimal satu baris dengan kolom module tidak kosong.
+     *
+     * @return array{complete: bool, missing: array<int, string>}
      */
-    public function savePlannedDate(string $rawDate): ?array
+    public function isComplete(Baseline $baseline, ?Collection $rows = null): array
+    {
+        $rows ??= BaselineMatrixRow::where('baseline_id', $baseline->baseline_id)->get();
+
+        $missing = [];
+        foreach (self::MATRIX_TYPES as $type) {
+            $hasValidRow = $rows->contains(
+                fn (BaselineMatrixRow $row) => $row->matrix_type === $type && trim((string) $row->module) !== ''
+            );
+            if (! $hasValidRow) {
+                $missing[] = $type;
+            }
+        }
+
+        return [
+            'complete' => empty($missing),
+            'missing' => $missing,
+        ];
+    }
+
+    /**
+     * Menyimpan atau memperbarui baris matriks pada baseline berstatus DRAFT.
+     * Menolak dengan 409 BASELINE_LOCKED jika versi terbaru sudah APPROVED.
+     *
+     * @return array{ok: bool, status: int, payload: array<string, mixed>}
+     */
+    public function saveBaseline(string $projectId, array $matrices, array $context = []): array
+    {
+        try {
+            $latest = Baseline::where('project_id', $projectId)->orderByDesc('version')->first();
+
+            if ($latest && $latest->status === 'APPROVED') {
+                $before = $this->auditLogger->snapshot($latest, $this->matrixCounts($latest->baseline_id));
+                $this->recordAudit($context, [
+                    'action' => 'SAVE_BASELINE',
+                    'entity_id' => (string) $latest->baseline_id,
+                    'project_id' => $projectId,
+                    'result' => 'DITOLAK',
+                    'reason' => 'BASELINE_LOCKED',
+                    'before' => $before,
+                    'after' => $before,
+                ]);
+
+                return [
+                    'ok' => false,
+                    'status' => 409,
+                    'payload' => [
+                        'code' => 'BASELINE_LOCKED',
+                        'message' => 'Baseline versi '.$latest->version.' sudah disetujui dan terkunci. Buat revisi untuk mengubah.',
+                        'baselineId' => (string) $latest->baseline_id,
+                        'version' => (int) $latest->version,
+                    ],
+                ];
+            }
+
+            $actorId = (string) ($context['actor_id'] ?? self::DEFAULT_PM_USER_ID);
+            $before = $latest ? $this->auditLogger->snapshot($latest, $this->matrixCounts($latest->baseline_id)) : null;
+
+            $saved = DB::transaction(function () use ($projectId, $matrices, $latest, $actorId, $context, $before) {
+                $nowDate = Carbon::now('Asia/Jakarta')->format('Y-m-d');
+
+                if (! $latest) {
+                    $analysisId = InitialAnalysis::where('project_id', $projectId)->value('analysis_id');
+                    $baseline = Baseline::create([
+                        'project_id' => $projectId,
+                        'analysis_id' => $analysisId,
+                        'version' => 1,
+                        'baseline_date' => $nowDate,
+                        'status' => 'DRAFT',
+                        'is_complete' => false,
+                        'created_by' => $actorId,
+                    ]);
+                } else {
+                    $baseline = $latest;
+                    $baseline->update([
+                        'baseline_date' => $nowDate,
+                        'status' => 'DRAFT',
+                    ]);
+                }
+
+                foreach (self::MATRIX_TYPES as $type) {
+                    if (! array_key_exists($type, $matrices)) {
+                        continue;
+                    }
+
+                    BaselineMatrixRow::where('baseline_id', $baseline->baseline_id)
+                        ->where('matrix_type', $type)
+                        ->delete();
+
+                    $rowsInput = is_array($matrices[$type]) ? $matrices[$type] : [];
+                    foreach ($rowsInput as $row) {
+                        if (! is_array($row)) {
+                            continue;
+                        }
+                        BaselineMatrixRow::create([
+                            'baseline_id' => $baseline->baseline_id,
+                            'item_code' => $row['code'] ?? ($row['baselineItemId'] ?? null),
+                            'matrix_type' => $type,
+                            'module' => (string) ($row['module'] ?? ''),
+                            'description' => $row['description'] ?? null,
+                            'start_date' => $row['startDate'] ?? null,
+                            'end_date' => $row['endDate'] ?? null,
+                            'pic_role' => (string) ($row['picRole'] ?? 'TL'),
+                        ]);
+                    }
+                }
+
+                $rows = BaselineMatrixRow::where('baseline_id', $baseline->baseline_id)->orderBy('created_at')->orderBy('row_id')->get();
+                $check = $this->isComplete($baseline, $rows);
+                $baseline->update(['is_complete' => $check['complete']]);
+                $baseline->refresh();
+
+                $after = $this->auditLogger->snapshot($baseline, $this->countsFromCollection($rows));
+                $this->recordAudit($context, [
+                    'action' => 'SAVE_BASELINE',
+                    'entity_id' => (string) $baseline->baseline_id,
+                    'project_id' => $projectId,
+                    'result' => 'BERHASIL',
+                    'before' => $before,
+                    'after' => $after,
+                ]);
+
+                return [
+                    'baseline' => $baseline,
+                    'rows' => $rows,
+                ];
+            });
+
+            return [
+                'ok' => true,
+                'status' => 200,
+                'payload' => [
+                    'message' => 'Baseline versi '.$saved['baseline']->version.' tersimpan.',
+                    'baseline' => $this->formatBaseline($saved['baseline'], $saved['rows']),
+                ],
+            ];
+        } catch (\Throwable $e) {
+            Log::error('ProjectWorkflowService::saveBaseline gagal: '.$e->getMessage(), [
+                'projectId' => $projectId,
+                'exception' => $e,
+            ]);
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Menyetujui baseline versi terbaru apabila berstatus DRAFT dan memenuhi BR-01 (3/3 matriks).
+     *
+     * @return array{ok: bool, status: int, payload: array<string, mixed>}
+     */
+    public function approveBaseline(string $projectId, array $context = []): array
+    {
+        try {
+            $result = DB::transaction(function () use ($projectId, $context) {
+                $latest = Baseline::where('project_id', $projectId)
+                    ->orderByDesc('version')
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $latest) {
+                    $this->recordAudit($context, [
+                        'action' => 'APPROVE_BASELINE',
+                        'entity_id' => null,
+                        'project_id' => $projectId,
+                        'result' => 'DITOLAK',
+                        'reason' => 'BASELINE_INCOMPLETE',
+                        'before' => null,
+                        'after' => null,
+                    ]);
+
+                    return [
+                        'ok' => false,
+                        'status' => 422,
+                        'payload' => [
+                            'code' => 'BASELINE_INCOMPLETE',
+                            'message' => 'Baseline belum lengkap.',
+                            'missingMatrices' => self::MATRIX_TYPES,
+                        ],
+                    ];
+                }
+
+                $rows = BaselineMatrixRow::where('baseline_id', $latest->baseline_id)
+                    ->orderBy('created_at')
+                    ->orderBy('row_id')
+                    ->get();
+                $before = $this->auditLogger->snapshot($latest, $this->countsFromCollection($rows));
+
+                if ($latest->status === 'APPROVED') {
+                    $this->recordAudit($context, [
+                        'action' => 'APPROVE_BASELINE',
+                        'entity_id' => (string) $latest->baseline_id,
+                        'project_id' => $projectId,
+                        'result' => 'DITOLAK',
+                        'reason' => 'BASELINE_ALREADY_APPROVED',
+                        'before' => $before,
+                        'after' => $before,
+                    ]);
+
+                    return [
+                        'ok' => false,
+                        'status' => 409,
+                        'payload' => [
+                            'code' => 'BASELINE_ALREADY_APPROVED',
+                            'message' => 'Baseline versi '.$latest->version.' sudah disetujui sebelumnya.',
+                            'baselineId' => (string) $latest->baseline_id,
+                            'version' => (int) $latest->version,
+                        ],
+                    ];
+                }
+
+                $check = $this->isComplete($latest, $rows);
+                if (! $check['complete']) {
+                    $this->recordAudit($context, [
+                        'action' => 'APPROVE_BASELINE',
+                        'entity_id' => (string) $latest->baseline_id,
+                        'project_id' => $projectId,
+                        'result' => 'DITOLAK',
+                        'reason' => 'BASELINE_INCOMPLETE',
+                        'before' => $before,
+                        'after' => $before,
+                    ]);
+
+                    return [
+                        'ok' => false,
+                        'status' => 422,
+                        'payload' => [
+                            'code' => 'BASELINE_INCOMPLETE',
+                            'message' => 'Baseline belum lengkap.',
+                            'missingMatrices' => $check['missing'],
+                        ],
+                    ];
+                }
+
+                $actorId = (string) ($context['actor_id'] ?? self::DEFAULT_PM_USER_ID);
+                $now = Carbon::now('Asia/Jakarta');
+
+                $latest->update([
+                    'status' => 'APPROVED',
+                    'is_complete' => true,
+                    'approved_by' => $actorId,
+                    'approved_at' => $now,
+                ]);
+                $latest->refresh();
+
+                // Sinkronkan baseline_items (SCOPE, DELIVERABLE, TIMELINE) untuk konsumen E-5.
+                BaselineItem::where('baseline_id', $latest->baseline_id)->delete();
+                $typeMap = [
+                    'scope' => 'SCOPE',
+                    'deliverable' => 'DELIVERABLE',
+                    'timeline' => 'TIMELINE',
+                ];
+                foreach ($rows as $row) {
+                    $itemType = $typeMap[$row->matrix_type] ?? null;
+                    if (! $itemType) {
+                        continue;
+                    }
+
+                    $name = trim((string) $row->module);
+                    if ($name === '') {
+                        continue;
+                    }
+
+                    BaselineItem::create([
+                        'baseline_item_id' => Str::uuid7()->toString(),
+                        'baseline_id' => $latest->baseline_id,
+                        'project_id' => $projectId,
+                        'name' => $name,
+                        'type' => $itemType,
+                    ]);
+                }
+
+                $after = $this->auditLogger->snapshot($latest, $this->countsFromCollection($rows));
+                $this->recordAudit($context, [
+                    'action' => 'APPROVE_BASELINE',
+                    'entity_id' => (string) $latest->baseline_id,
+                    'project_id' => $projectId,
+                    'result' => 'BERHASIL',
+                    'before' => $before,
+                    'after' => $after,
+                ]);
+
+                return [
+                    'ok' => true,
+                    'baseline' => $latest,
+                    'rows' => $rows,
+                ];
+            });
+
+            if (! $result['ok']) {
+                return $result;
+            }
+
+            $formatted = $this->formatBaseline($result['baseline'], $result['rows']);
+
+            return [
+                'ok' => true,
+                'status' => 200,
+                'payload' => [
+                    'message' => 'Baseline versi '.$result['baseline']->version.' disetujui oleh '.$formatted['approvedBy'].' pada '.$formatted['approvedAt'].'.',
+                    'baseline' => $formatted,
+                ],
+            ];
+        } catch (\Throwable $e) {
+            Log::error('ProjectWorkflowService::approveBaseline gagal: '.$e->getMessage(), [
+                'projectId' => $projectId,
+                'exception' => $e,
+            ]);
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Membuat revisi baseline baru (versi N+1 berstatus DRAFT) dengan menyalin baris matriks
+     * dari versi APPROVED terbaru. Menolak 409 jika sudah ada versi DRAFT terbaru.
+     *
+     * @return array{ok: bool, status: int, payload: array<string, mixed>}
+     */
+    public function createRevision(string $projectId, array $context = []): array
+    {
+        try {
+            $result = DB::transaction(function () use ($projectId, $context) {
+                $latest = Baseline::where('project_id', $projectId)
+                    ->orderByDesc('version')
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $latest) {
+                    $this->recordAudit($context, [
+                        'action' => 'CREATE_BASELINE_REVISION',
+                        'entity_id' => null,
+                        'project_id' => $projectId,
+                        'result' => 'DITOLAK',
+                        'reason' => 'BASELINE_NOT_FOUND',
+                        'before' => null,
+                        'after' => null,
+                    ]);
+
+                    return [
+                        'ok' => false,
+                        'status' => 422,
+                        'payload' => [
+                            'code' => 'BASELINE_NOT_FOUND',
+                            'message' => 'Belum ada baseline yang disetujui untuk dibuatkan revisi.',
+                        ],
+                    ];
+                }
+
+                if ($latest->status === 'DRAFT') {
+                    $before = $this->auditLogger->snapshot($latest, $this->matrixCounts($latest->baseline_id));
+                    $this->recordAudit($context, [
+                        'action' => 'CREATE_BASELINE_REVISION',
+                        'entity_id' => (string) $latest->baseline_id,
+                        'project_id' => $projectId,
+                        'result' => 'DITOLAK',
+                        'reason' => 'BASELINE_DRAFT_EXISTS',
+                        'before' => $before,
+                        'after' => $before,
+                    ]);
+
+                    return [
+                        'ok' => false,
+                        'status' => 409,
+                        'payload' => [
+                            'code' => 'BASELINE_DRAFT_EXISTS',
+                            'message' => 'Baseline versi '.$latest->version.' masih berstatus DRAFT. Selesaikan atau setujui draf tersebut terlebih dahulu.',
+                            'baselineId' => (string) $latest->baseline_id,
+                            'version' => (int) $latest->version,
+                        ],
+                    ];
+                }
+
+                $actorId = (string) ($context['actor_id'] ?? self::DEFAULT_PM_USER_ID);
+                $sourceRows = BaselineMatrixRow::where('baseline_id', $latest->baseline_id)
+                    ->orderBy('created_at')
+                    ->orderBy('row_id')
+                    ->get();
+                $before = $this->auditLogger->snapshot($latest, $this->countsFromCollection($sourceRows));
+
+                $nextVersion = (int) $latest->version + 1;
+                $analysisId = $latest->analysis_id ?? InitialAnalysis::where('project_id', $projectId)->value('analysis_id');
+
+                $newBaseline = Baseline::create([
+                    'project_id' => $projectId,
+                    'analysis_id' => $analysisId,
+                    'version' => $nextVersion,
+                    'baseline_date' => Carbon::now('Asia/Jakarta')->format('Y-m-d'),
+                    'status' => 'DRAFT',
+                    'approved_by' => null,
+                    'approved_at' => null,
+                    'is_complete' => false,
+                    'created_by' => $actorId,
+                ]);
+
+                foreach ($sourceRows as $row) {
+                    BaselineMatrixRow::create([
+                        'baseline_id' => $newBaseline->baseline_id,
+                        'item_code' => $row->item_code,
+                        'matrix_type' => $row->matrix_type,
+                        'module' => $row->module,
+                        'description' => $row->description,
+                        'start_date' => $row->start_date?->format('Y-m-d'),
+                        'end_date' => $row->end_date?->format('Y-m-d'),
+                        'pic_role' => $row->pic_role,
+                    ]);
+                }
+
+                $newRows = BaselineMatrixRow::where('baseline_id', $newBaseline->baseline_id)
+                    ->orderBy('created_at')
+                    ->orderBy('row_id')
+                    ->get();
+                $check = $this->isComplete($newBaseline, $newRows);
+                $newBaseline->update(['is_complete' => $check['complete']]);
+                $newBaseline->refresh();
+
+                $after = $this->auditLogger->snapshot($newBaseline, $this->countsFromCollection($newRows));
+                $this->recordAudit($context, [
+                    'action' => 'CREATE_BASELINE_REVISION',
+                    'entity_id' => (string) $newBaseline->baseline_id,
+                    'project_id' => $projectId,
+                    'result' => 'BERHASIL',
+                    'before' => $before,
+                    'after' => $after,
+                ]);
+
+                return [
+                    'ok' => true,
+                    'baseline' => $newBaseline,
+                    'rows' => $newRows,
+                ];
+            });
+
+            if (! $result['ok']) {
+                return $result;
+            }
+
+            return [
+                'ok' => true,
+                'status' => 201,
+                'payload' => [
+                    'message' => 'Revisi baseline versi '.$result['baseline']->version.' berhasil dibuat.',
+                    'baseline' => $this->formatBaseline($result['baseline'], $result['rows']),
+                ],
+            ];
+        } catch (\Throwable $e) {
+            Log::error('ProjectWorkflowService::createRevision gagal: '.$e->getMessage(), [
+                'projectId' => $projectId,
+                'exception' => $e,
+            ]);
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Menghitung hari kerja H-1 (Senin-Jumat, melewati Sabtu & Minggu) dan menyimpan ke MySQL.
+     */
+    public function savePlannedDate(string $projectId, string $rawDate, ?array $actor = null): ?array
     {
         $parsed = $this->parseDate($rawDate);
         if (! $parsed) {
@@ -229,6 +623,819 @@ class ProjectWorkflowService
         $h1 = $parsed->copy()->subDay();
         while ($h1->isWeekend()) {
             $h1->subDay();
+        }
+
+        $actorId = (string) ($actor['id'] ?? self::DEFAULT_PM_USER_ID);
+
+        try {
+            $latestBaseline = Baseline::where('project_id', $projectId)->orderByDesc('version')->first();
+            $existing = ProjectPlan::where('project_id', $projectId)->latest('plan_id')->first();
+
+            if ($existing) {
+                $existing->update([
+                    'planned_date' => $parsed->format('Y-m-d'),
+                    'due_date_h1' => $h1->format('Y-m-d'),
+                    'baseline_id' => $existing->baseline_id ?? $latestBaseline?->baseline_id,
+                    'updated_by' => $actorId,
+                ]);
+                $plan = $existing->fresh();
+            } else {
+                $plan = ProjectPlan::create([
+                    'project_id' => $projectId,
+                    'planned_date' => $parsed->format('Y-m-d'),
+                    'due_date_h1' => $h1->format('Y-m-d'),
+                    'baseline_id' => $latestBaseline?->baseline_id,
+                    'updated_by' => $actorId,
+                ]);
+            }
+
+            return $this->formatProjectPlan($plan);
+        } catch (\Throwable $e) {
+            Log::error('ProjectWorkflowService::savePlannedDate gagal: '.$e->getMessage(), [
+                'projectId' => $projectId,
+                'exception' => $e,
+            ]);
+
+            throw $e;
+        }
+    }
+
+    private function recordAudit(array $context, array $overrides): void
+    {
+        $this->auditLogger->record(array_merge([
+            'actor_id' => $context['actor_id'] ?? self::DEFAULT_PM_USER_ID,
+            'actor_role' => $context['actor_role'] ?? (string) config('services.auth.mock_role', 'PM'),
+            'entity_type' => 'baseline',
+            'correlation_id' => ((string) ($context['correlation_id'] ?? '')) ?: Str::uuid7()->toString(),
+            'request_method' => $context['request_method'] ?? 'POST',
+            'request_path' => $context['request_path'] ?? '/',
+        ], $overrides));
+    }
+
+    private function matrixCounts(string $baselineId): array
+    {
+        $rows = BaselineMatrixRow::where('baseline_id', $baselineId)->get();
+
+        return $this->countsFromCollection($rows);
+    }
+
+    private function countsFromCollection(Collection $rows): array
+    {
+        $counts = ['scope' => 0, 'deliverable' => 0, 'timeline' => 0];
+        foreach ($rows as $row) {
+            if (array_key_exists($row->matrix_type, $counts)) {
+                $counts[$row->matrix_type]++;
+            }
+        }
+
+        return $counts;
+    }
+
+    private function formatProject(?Project $project, string $projectId): array
+    {
+        return [
+            'projectId' => $project?->project_id ?? $projectId,
+            'canonicalCode' => $project?->canonical_code,
+            'projectName' => $project?->project_name ?? 'Proyek Tidak Ditemukan',
+            'clientName' => $project?->client_name ?? '-',
+            'clientDivision' => $project?->client_division,
+            'intakeStatus' => $project?->intake_status ?? 'diterima PM',
+            'handoverDate' => $project?->handover_date?->format('Y-m-d'),
+            'pmName' => $project?->pm_name ?? 'Project Manager',
+            'pmEmployeeId' => $project?->pm_employee_id,
+            'pmUserId' => $project?->pm_user_id,
+        ];
+    }
+
+    private function formatInitialAnalysis(?InitialAnalysis $analysis, string $projectId): array
+    {
+        $isSaved = $analysis !== null && (bool) $analysis->is_saved === true;
+
+        return [
+            'analysisId' => $analysis ? (string) $analysis->analysis_id : null,
+            'projectId' => $analysis?->project_id ?? $projectId,
+            'projectNeed' => $analysis?->project_need ?? '',
+            'projectCondition' => $analysis?->project_condition ?? '',
+            'status' => $analysis?->status ?? 'Belum dicatat',
+            'isSaved' => $isSaved,
+            'createdBy' => $isSaved ? $analysis->created_by : null,
+            'createdAt' => $isSaved && $analysis->created_at
+                ? $analysis->created_at->setTimezone('Asia/Jakarta')->format('Y-m-d\TH:i:sP')
+                : null,
+            'updatedBy' => $isSaved ? $analysis->updated_by : null,
+            'updatedAt' => $isSaved && $analysis->updated_at
+                ? $analysis->updated_at->setTimezone('Asia/Jakarta')->format('Y-m-d\TH:i:sP')
+                : null,
+        ];
+    }
+
+    private function formatBaseline(?Baseline $baseline, ?Collection $rows = null): array
+    {
+        $matrices = ['scope' => [], 'deliverable' => [], 'timeline' => []];
+
+        if ($rows) {
+            foreach ($rows as $row) {
+                $type = $row->matrix_type;
+                if (! array_key_exists($type, $matrices)) {
+                    continue;
+                }
+                $matrices[$type][] = [
+                    'rowId' => (string) $row->row_id,
+                    'code' => $row->item_code,
+                    'module' => $row->module,
+                    'description' => $row->description,
+                    'startDate' => $row->start_date?->format('Y-m-d'),
+                    'endDate' => $row->end_date?->format('Y-m-d'),
+                    'picRole' => $row->pic_role,
+                ];
+            }
+        }
+
+        if (! $baseline) {
+            return [
+                'baselineId' => null,
+                'version' => null,
+                'versionLabel' => 'Belum Ada',
+                'baselineDate' => null,
+                'createdAt' => null,
+                'status' => 'DRAFT',
+                'statusLabel' => 'Belum Ada Baseline',
+                'statusSub' => 'Belum disimpan ke basis data',
+                'isComplete' => false,
+                'missingMatrices' => self::MATRIX_TYPES,
+                'completenessLabel' => 'Belum Lengkap (0/3 Matriks)',
+                'completenessSub' => 'Scope, Deliverable, Timeline belum diisi',
+                'approvedBy' => null,
+                'approvedAt' => null,
+                'matrices' => $matrices,
+            ];
+        }
+
+        $check = $this->isComplete($baseline, $rows);
+        $isComplete = $check['complete'];
+        $filledCount = 3 - count($check['missing']);
+        $status = $baseline->status ?? 'DRAFT';
+
+        return [
+            'baselineId' => (string) $baseline->baseline_id,
+            'version' => (int) $baseline->version,
+            'versionLabel' => 'v'.$baseline->version.'.0',
+            'baselineDate' => $baseline->baseline_date?->format('Y-m-d'),
+            'createdAt' => $baseline->created_at
+                ? $baseline->created_at->setTimezone('Asia/Jakarta')->format('Y-m-d\TH:i:sP')
+                : null,
+            'status' => $status,
+            'statusLabel' => $status === 'APPROVED'
+                ? 'Disetujui (APPROVED)'
+                : ($isComplete ? 'Draf Baseline' : 'Draf Belum Lengkap'),
+            'statusSub' => $status === 'APPROVED'
+                ? 'Acuan resmi terkunci'
+                : ($isComplete ? 'Siap ditinjau untuk persetujuan' : 'Menunggu kelengkapan matriks'),
+            'isComplete' => $isComplete,
+            'missingMatrices' => $check['missing'],
+            'completenessLabel' => $isComplete
+                ? 'Lengkap (3/3 Matriks)'
+                : 'Belum Lengkap ('.$filledCount.'/3 Matriks)',
+            'completenessSub' => $isComplete
+                ? 'Scope, Deliverables, Timeline'
+                : 'Belum diisi: '.implode(', ', $check['missing']),
+            'approvedBy' => $baseline->approved_by,
+            'approvedAt' => $baseline->approved_at
+                ? $baseline->approved_at->setTimezone('Asia/Jakarta')->format('Y-m-d\TH:i:sP')
+                : null,
+            'matrices' => $matrices,
+        ];
+    }
+
+    /**
+     * Menyimpan 4 bagian detail Project Plan (FTR-K-E3-05) setelah baseline disetujui.
+     *
+     * @return array{ok: bool, status: int, payload: array<string, mixed>}
+     */
+    public function saveProjectPlanDetail(string $projectId, array $sections, ?array $actor = null): array
+    {
+        $approvedBaseline = Baseline::where('project_id', $projectId)
+            ->where('status', 'APPROVED')
+            ->orderByDesc('version')
+            ->first();
+
+        if (! $approvedBaseline) {
+            return [
+                'ok' => false,
+                'status' => 422,
+                'payload' => [
+                    'code' => 'BASELINE_NOT_APPROVED',
+                    'message' => 'Baseline belum disetujui. Setujui baseline sebelum mengisi Project Plan.',
+                ],
+            ];
+        }
+
+        $scope = trim((string) ($sections['scopeSection'] ?? ''));
+        $deliverable = trim((string) ($sections['deliverableSection'] ?? ''));
+        $timeline = trim((string) ($sections['timelineSection'] ?? ''));
+        $roadmap = trim((string) ($sections['roadmapSection'] ?? ''));
+
+        $errors = [];
+        if ($scope === '') {
+            $errors['scopeSection'] = 'Scope pada Project Plan wajib diisi.';
+        }
+        if ($deliverable === '') {
+            $errors['deliverableSection'] = 'Deliverable pada Project Plan wajib diisi.';
+        }
+        if ($timeline === '') {
+            $errors['timelineSection'] = 'Timeline pada Project Plan wajib diisi.';
+        }
+        if ($roadmap === '') {
+            $errors['roadmapSection'] = 'Roadmap pada Project Plan wajib diisi.';
+        }
+
+        if (! empty($errors)) {
+            $firstError = reset($errors);
+
+            return [
+                'ok' => false,
+                'status' => 422,
+                'payload' => [
+                    'code' => 'VALIDATION_ERROR',
+                    'message' => 'Project plan belum lengkap: '.$firstError,
+                    'errors' => $errors,
+                ],
+            ];
+        }
+
+        $actorId = (string) ($actor['id'] ?? self::DEFAULT_PM_USER_ID);
+        $existing = ProjectPlan::where('project_id', $projectId)->latest('plan_id')->first();
+
+        if ($existing) {
+            $existing->update([
+                'baseline_id' => $approvedBaseline->baseline_id,
+                'scope_section' => $scope,
+                'deliverable_section' => $deliverable,
+                'timeline_section' => $timeline,
+                'roadmap_section' => $roadmap,
+                'updated_by' => $actorId,
+            ]);
+            $plan = $existing->fresh();
+        } else {
+            $plan = ProjectPlan::create([
+                'project_id' => $projectId,
+                'baseline_id' => $approvedBaseline->baseline_id,
+                'scope_section' => $scope,
+                'deliverable_section' => $deliverable,
+                'timeline_section' => $timeline,
+                'roadmap_section' => $roadmap,
+                'updated_by' => $actorId,
+            ]);
+        }
+
+        return [
+            'ok' => true,
+            'status' => 200,
+            'payload' => [
+                'message' => 'Project plan tersimpan.',
+                'projectPlan' => $this->formatProjectPlan($plan, true),
+            ],
+        ];
+    }
+
+    public function getTechnicalPlanState(string $projectId): array
+    {
+        $baseline = Baseline::where('project_id', $projectId)
+            ->where('status', 'APPROVED')
+            ->orderByDesc('version')
+            ->first()
+            ?? Baseline::where('project_id', $projectId)->orderByDesc('version')->first();
+
+        if (! $baseline) {
+            return [
+                'baselineId' => null,
+                'baselineVersion' => null,
+                'baselineStatus' => null,
+                'items' => [],
+            ];
+        }
+
+        $deliverables = BaselineMatrixRow::where('baseline_id', $baseline->baseline_id)
+            ->where('matrix_type', 'deliverable')
+            ->orderBy('row_id')
+            ->get();
+
+        $estimates = TechnicalPlan::where('baseline_id', $baseline->baseline_id)
+            ->get()
+            ->keyBy('row_id');
+
+        $items = $deliverables->map(function (BaselineMatrixRow $row) use ($estimates) {
+            $est = $estimates->get($row->row_id);
+
+            return [
+                'rowId' => (string) $row->row_id,
+                'code' => $row->item_code,
+                'module' => $row->module,
+                'description' => $row->description,
+                'picRole' => $row->pic_role,
+                'estimateHours' => $est ? (float) $est->estimate_hours : null,
+                'estimatedBy' => $est?->estimated_by,
+            ];
+        })->values()->all();
+
+        return [
+            'baselineId' => (string) $baseline->baseline_id,
+            'baselineVersion' => (int) $baseline->version,
+            'baselineStatus' => $baseline->status,
+            'items' => $items,
+        ];
+    }
+
+    /**
+     * Menyimpan estimasi jam kerja TL per baris Deliverable Matrix (UI-K-E3-05 / FTR-K-E3-06).
+     *
+     * @return array{ok: bool, status: int, payload: array<string, mixed>}
+     */
+    public function saveTechnicalPlan(string $projectId, array $estimates, ?array $actor = null): array
+    {
+        $baseline = Baseline::where('project_id', $projectId)
+            ->where('status', 'APPROVED')
+            ->orderByDesc('version')
+            ->first();
+
+        if (! $baseline) {
+            return [
+                'ok' => false,
+                'status' => 422,
+                'payload' => [
+                    'code' => 'BASELINE_NOT_APPROVED',
+                    'message' => 'Estimasi hanya dapat dibuat dari baseline yang sudah disetujui.',
+                ],
+            ];
+        }
+
+        if (empty($estimates)) {
+            return [
+                'ok' => false,
+                'status' => 422,
+                'payload' => [
+                    'code' => 'INVALID_ESTIMATE',
+                    'message' => 'Estimasi tidak valid.',
+                ],
+            ];
+        }
+
+        $validRowIds = BaselineMatrixRow::where('baseline_id', $baseline->baseline_id)
+            ->where('matrix_type', 'deliverable')
+            ->pluck('row_id')
+            ->map(fn ($id) => (string) $id)
+            ->all();
+
+        $normalized = [];
+        foreach ($estimates as $item) {
+            if (! is_array($item)) {
+                return ['ok' => false, 'status' => 422, 'payload' => ['code' => 'INVALID_ESTIMATE', 'message' => 'Estimasi tidak valid.']];
+            }
+            $rowId = (string) ($item['rowId'] ?? '');
+            $hoursRaw = $item['estimateHours'] ?? null;
+            if (! in_array($rowId, $validRowIds, true) || ! is_numeric($hoursRaw) || (float) $hoursRaw <= 0) {
+                return [
+                    'ok' => false,
+                    'status' => 422,
+                    'payload' => [
+                        'code' => 'INVALID_ESTIMATE',
+                        'message' => 'Estimasi tidak valid. Setiap pekerjaan wajib bernilai angka lebih dari 0 jam.',
+                    ],
+                ];
+            }
+            $normalized[] = ['row_id' => $rowId, 'estimate_hours' => round((float) $hoursRaw, 2)];
+        }
+
+        $actorId = (string) ($actor['id'] ?? self::DEFAULT_PM_USER_ID);
+
+        DB::transaction(function () use ($baseline, $normalized, $actorId): void {
+            foreach ($normalized as $entry) {
+                TechnicalPlan::updateOrCreate(
+                    ['baseline_id' => $baseline->baseline_id, 'row_id' => $entry['row_id']],
+                    ['estimate_hours' => $entry['estimate_hours'], 'estimated_by' => $actorId]
+                );
+            }
+        });
+
+        return [
+            'ok' => true,
+            'status' => 200,
+            'payload' => [
+                'message' => 'Estimasi tersimpan.',
+                'technicalPlan' => $this->getTechnicalPlanState($projectId),
+            ],
+        ];
+    }
+
+    public function getResourceMatrixState(string $projectId): array
+    {
+        $rows = ResourceMatrix::where('project_id', $projectId)
+            ->orderBy('resource_id')
+            ->get()
+            ->map(fn (ResourceMatrix $r) => [
+                'resourceId' => (string) $r->resource_id,
+                'role' => $r->role,
+                'personName' => $r->person_name,
+                'isDummy' => (bool) $r->is_dummy,
+                'module' => $r->module,
+                'allocationPercent' => (int) $r->allocation_percent,
+                'startDate' => $r->start_date?->format('Y-m-d'),
+                'endDate' => $r->end_date?->format('Y-m-d'),
+            ])
+            ->values()
+            ->all();
+
+        return [
+            'rows' => $rows,
+        ];
+    }
+
+    /**
+     * Menyimpan alokasi resource matrix memakai data dummy (UI-K-E3-06 / FTR-K-E3-07).
+     *
+     * @return array{ok: bool, status: int, payload: array<string, mixed>}
+     */
+    public function saveResourceMatrix(string $projectId, array $rows, ?array $actor = null): array
+    {
+        if (empty($rows)) {
+            return [
+                'ok' => false,
+                'status' => 422,
+                'payload' => [
+                    'code' => 'INVALID_RESOURCE_MATRIX',
+                    'message' => 'Resource matrix minimal harus memiliki satu baris.',
+                ],
+            ];
+        }
+
+        $prepared = [];
+        foreach (array_values($rows) as $idx => $row) {
+            $line = $idx + 1;
+            $role = trim((string) ($row['role'] ?? ''));
+            $personName = trim((string) ($row['personName'] ?? ''));
+            $module = trim((string) ($row['module'] ?? ''));
+            $alloc = $row['allocationPercent'] ?? null;
+            $startRaw = trim((string) ($row['startDate'] ?? ''));
+            $endRaw = trim((string) ($row['endDate'] ?? ''));
+
+            if ($role === '' || $personName === '' || $module === '') {
+                return [
+                    'ok' => false,
+                    'status' => 422,
+                    'payload' => [
+                        'code' => 'INVALID_RESOURCE_MATRIX',
+                        'message' => "Baris {$line}: Role, Name, dan Module wajib diisi.",
+                    ],
+                ];
+            }
+
+            if (! is_numeric($alloc) || (int) $alloc < 1 || (int) $alloc > 100) {
+                return [
+                    'ok' => false,
+                    'status' => 422,
+                    'payload' => [
+                        'code' => 'INVALID_RESOURCE_MATRIX',
+                        'message' => "Baris {$line}: Alokasi harus berupa angka antara 1 sampai 100 persen.",
+                    ],
+                ];
+            }
+
+            $startDate = $this->parseDate($startRaw);
+            $endDate = $this->parseDate($endRaw);
+            if (! $startDate || ! $endDate) {
+                return [
+                    'ok' => false,
+                    'status' => 422,
+                    'payload' => [
+                        'code' => 'INVALID_RESOURCE_MATRIX',
+                        'message' => "Baris {$line}: Tanggal Start dan End wajib valid (YYYY-MM-DD).",
+                    ],
+                ];
+            }
+
+            if ($endDate->lt($startDate)) {
+                return [
+                    'ok' => false,
+                    'status' => 422,
+                    'payload' => [
+                        'code' => 'INVALID_RESOURCE_MATRIX',
+                        'message' => "Baris {$line}: End tidak boleh lebih awal dari Start.",
+                    ],
+                ];
+            }
+
+            $prepared[] = [
+                'project_id' => $projectId,
+                'role' => $role,
+                'person_name' => $personName,
+                'is_dummy' => true,
+                'module' => $module,
+                'allocation_percent' => (int) $alloc,
+                'start_date' => $startDate->format('Y-m-d'),
+                'end_date' => $endDate->format('Y-m-d'),
+            ];
+        }
+
+        $actorId = (string) ($actor['id'] ?? self::DEFAULT_PM_USER_ID);
+
+        DB::transaction(function () use ($projectId, $prepared, $actorId): void {
+            ResourceMatrix::where('project_id', $projectId)->delete();
+            foreach ($prepared as $item) {
+                ResourceMatrix::create(array_merge($item, ['updated_by' => $actorId]));
+            }
+        });
+
+        return [
+            'ok' => true,
+            'status' => 200,
+            'payload' => [
+                'message' => 'Resource matrix tersimpan.',
+                'resourceMatrix' => $this->getResourceMatrixState($projectId),
+            ],
+        ];
+    }
+
+    public function getRaciMatrixState(): array
+    {
+        $roles = ['AM', 'PMO', 'PM', 'TL', 'Developer', 'TW', 'User'];
+        $rows = RaciTemplate::orderBy('process_no')->get()->groupBy('process_no');
+
+        $processes = [];
+        foreach ($rows as $processNo => $entries) {
+            $first = $entries->first();
+            $roleMap = array_fill_keys($roles, '-');
+            foreach ($entries as $entry) {
+                if (array_key_exists($entry->role_code, $roleMap)) {
+                    $roleMap[$entry->role_code] = $entry->raci_value;
+                }
+            }
+            $processes[] = [
+                'processNo' => (int) $processNo,
+                'processName' => $first?->process_name ?? 'Aktivitas',
+                'roles' => $roleMap,
+            ];
+        }
+
+        return [
+            'roles' => $roles,
+            'processes' => $processes,
+        ];
+    }
+
+    public function getKickoffState(string $projectId): array
+    {
+        $plan = ProjectPlan::where('project_id', $projectId)->latest('plan_id')->first();
+        $kickoff = Kickoff::where('project_id', $projectId)->latest('kickoff_id')->first();
+        $mom = $kickoff ? MomKickoff::where('kickoff_id', $kickoff->kickoff_id)->latest('mom_id')->first() : null;
+
+        $agendaItems = $this->parseAgenda($kickoff?->agenda);
+        $materialPoints = $this->parseMaterialPoints($kickoff?->material);
+
+        $approvals = $mom
+            ? KickoffApproval::where('mom_id', $mom->mom_id)->orderBy('approval_id')->get()->map(fn (KickoffApproval $a) => [
+                'approvalId' => (string) $a->approval_id,
+                'participantName' => $a->participant_name,
+                'participantRole' => $a->participant_role,
+                'isApproved' => (bool) $a->is_approved,
+                'approvedAt' => $a->approved_at?->setTimezone('Asia/Jakarta')->format('Y-m-d\TH:i:sP'),
+            ])->values()->all()
+            : [
+                ['approvalId' => null, 'participantName' => 'Perwakilan Klien (dummy)', 'participantRole' => 'Client Representative', 'isApproved' => false, 'approvedAt' => null],
+                ['approvalId' => null, 'participantName' => 'Project Manager', 'participantRole' => 'PM', 'isApproved' => false, 'approvedAt' => null],
+                ['approvalId' => null, 'participantName' => 'Tech Lead', 'participantRole' => 'TL', 'isApproved' => false, 'approvedAt' => null],
+                ['approvalId' => null, 'participantName' => 'Perwakilan Divisi Keuangan (dummy)', 'participantRole' => 'Finance Division', 'isApproved' => false, 'approvedAt' => null],
+            ];
+
+        return [
+            'hasProjectPlan' => $plan !== null,
+            'hasKickoff' => $kickoff !== null,
+            'kickoffId' => $kickoff ? (string) $kickoff->kickoff_id : null,
+            'agendaItems' => $agendaItems,
+            'materialPoints' => $materialPoints,
+            'momId' => $mom ? (string) $mom->mom_id : null,
+            'momAttachment' => $mom?->mom_attachment ?? '',
+            'status' => $mom?->status ?? 'IN_PROGRESS',
+            'completedAt' => $mom?->completed_at?->setTimezone('Asia/Jakarta')->format('Y-m-d\TH:i:sP'),
+            'readyForExecution' => $mom !== null && $mom->status === 'COMPLETED',
+            'approvals' => $approvals,
+        ];
+    }
+
+    /**
+     * Menyimpan agenda kickoff dan materi 10 poin SOP Level 1 (UI-K-E3-08 / FTR-K-E3-09).
+     *
+     * @return array{ok: bool, status: int, payload: array<string, mixed>}
+     */
+    public function saveKickoffAgenda(string $projectId, array $agendaItems, array $materialPoints, ?array $actor = null): array
+    {
+        $plan = ProjectPlan::where('project_id', $projectId)->latest('plan_id')->first();
+        if (! $plan) {
+            return [
+                'ok' => false,
+                'status' => 422,
+                'payload' => [
+                    'code' => 'PROJECT_PLAN_REQUIRED',
+                    'message' => 'Project plan belum tersimpan. Simpan project plan sebelum menyusun kickoff.',
+                ],
+            ];
+        }
+
+        $cleanAgenda = [];
+        foreach ($agendaItems as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+            $topic = trim((string) ($item['topic'] ?? ''));
+            $presenter = trim((string) ($item['presenter'] ?? 'PM'));
+            if ($topic !== '') {
+                $cleanAgenda[] = ['topic' => $topic, 'presenter' => $presenter !== '' ? $presenter : 'PM'];
+            }
+        }
+
+        if (empty($cleanAgenda)) {
+            return [
+                'ok' => false,
+                'status' => 422,
+                'payload' => [
+                    'code' => 'VALIDATION_ERROR',
+                    'message' => 'Agenda belum diisi. Tambahkan minimal satu topik agenda.',
+                ],
+            ];
+        }
+
+        $defaultTitles = $this->defaultMaterialTitles();
+        $cleanPoints = [];
+        for ($i = 1; $i <= 10; $i++) {
+            $inputPoint = $materialPoints[$i - 1] ?? [];
+            $title = trim((string) ($inputPoint['title'] ?? $defaultTitles[$i - 1]));
+            $filled = (bool) ($inputPoint['filled'] ?? false);
+            $notes = trim((string) ($inputPoint['notes'] ?? ''));
+            $cleanPoints[] = [
+                'pointNo' => $i,
+                'title' => $title,
+                'filled' => $filled || $notes !== '',
+                'notes' => $notes,
+            ];
+        }
+
+        $actorId = (string) ($actor['id'] ?? self::DEFAULT_PM_USER_ID);
+        $existing = Kickoff::where('project_id', $projectId)->latest('kickoff_id')->first();
+        $agendaJson = json_encode($cleanAgenda, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $materialJson = json_encode($cleanPoints, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+        if ($existing) {
+            $existing->update([
+                'plan_id' => $plan->plan_id,
+                'agenda' => $agendaJson,
+                'material' => $materialJson,
+                'created_by' => $existing->created_by ?? $actorId,
+            ]);
+        } else {
+            Kickoff::create([
+                'project_id' => $projectId,
+                'plan_id' => $plan->plan_id,
+                'agenda' => $agendaJson,
+                'material' => $materialJson,
+                'created_by' => $actorId,
+            ]);
+        }
+
+        return [
+            'ok' => true,
+            'status' => 200,
+            'payload' => [
+                'message' => 'Agenda dan materi tersimpan.',
+                'kickoff' => $this->getKickoffState($projectId),
+            ],
+        ];
+    }
+
+    /**
+     * Menyimpan lampiran MoM, persetujuan stakeholder, dan menetapkan status kickoff selesai (UI-K-E3-09 / FTR-K-E3-10).
+     *
+     * @return array{ok: bool, status: int, payload: array<string, mixed>}
+     */
+    public function saveMomKickoff(
+        string $projectId,
+        string $momAttachment,
+        array $approvals,
+        bool $completeKickoff,
+        ?array $actor = null
+    ): array {
+        $kickoff = Kickoff::where('project_id', $projectId)->latest('kickoff_id')->first();
+        if (! $kickoff) {
+            return [
+                'ok' => false,
+                'status' => 422,
+                'payload' => [
+                    'code' => 'KICKOFF_REQUIRED',
+                    'message' => 'Agenda dan materi kickoff belum tersimpan.',
+                ],
+            ];
+        }
+
+        $cleanAttachment = trim($momAttachment);
+        if ($cleanAttachment === '') {
+            return [
+                'ok' => false,
+                'status' => 422,
+                'payload' => [
+                    'code' => 'MOM_INCOMPLETE',
+                    'message' => 'MoM belum dilampirkan.',
+                ],
+            ];
+        }
+
+        $cleanApprovals = [];
+        $unapprovedNames = [];
+        foreach ($approvals as $a) {
+            if (! is_array($a)) {
+                continue;
+            }
+            $name = trim((string) ($a['participantName'] ?? ''));
+            if ($name === '') {
+                continue;
+            }
+            $approved = (bool) ($a['isApproved'] ?? false);
+            if (! $approved) {
+                $unapprovedNames[] = $name;
+            }
+            $cleanApprovals[] = [
+                'participant_name' => $name,
+                'participant_role' => trim((string) ($a['participantRole'] ?? '')),
+                'is_approved' => $approved,
+            ];
+        }
+
+        if ($completeKickoff && ! empty($unapprovedNames)) {
+            return [
+                'ok' => false,
+                'status' => 422,
+                'payload' => [
+                    'code' => 'MOM_INCOMPLETE',
+                    'message' => 'Persetujuan stakeholder belum lengkap: '.implode(', ', $unapprovedNames).'.',
+                ],
+            ];
+        }
+
+        $actorId = (string) ($actor['id'] ?? self::DEFAULT_PM_USER_ID);
+        $now = Carbon::now('Asia/Jakarta');
+
+        DB::transaction(function () use ($kickoff, $cleanAttachment, $cleanApprovals, $completeKickoff, $actorId, $now): void {
+            $mom = MomKickoff::updateOrCreate(
+                ['kickoff_id' => $kickoff->kickoff_id],
+                [
+                    'mom_attachment' => $cleanAttachment,
+                    'status' => $completeKickoff ? 'COMPLETED' : 'IN_PROGRESS',
+                    'completed_at' => $completeKickoff ? $now : null,
+                    'recorded_by' => $actorId,
+                ]
+            );
+
+            KickoffApproval::where('mom_id', $mom->mom_id)->delete();
+            foreach ($cleanApprovals as $item) {
+                KickoffApproval::create([
+                    'mom_id' => $mom->mom_id,
+                    'participant_name' => $item['participant_name'],
+                    'participant_role' => $item['participant_role'],
+                    'user_id' => $item['is_approved'] ? $actorId : null,
+                    'is_approved' => $item['is_approved'],
+                    'approved_at' => $item['is_approved'] ? $now : null,
+                ]);
+            }
+        });
+
+        return [
+            'ok' => true,
+            'status' => 200,
+            'payload' => [
+                'message' => $completeKickoff
+                    ? 'Kickoff ditetapkan selesai.'
+                    : 'Lampiran MoM dan persetujuan stakeholder tersimpan.',
+                'kickoff' => $this->getKickoffState($projectId),
+            ],
+        ];
+    }
+
+    private function formatProjectPlan(?ProjectPlan $plan, bool $hasApprovedBaseline = false): array
+    {
+        if (! $plan) {
+            return [
+                'planId' => null,
+                'baselineId' => null,
+                'hasApprovedBaseline' => $hasApprovedBaseline,
+                'plannedDateInput' => '',
+                'plannedDate' => null,
+                'dueDateH1' => null,
+                'dueDayName' => null,
+                'cutoffTime' => '23:59:59 WIB',
+                'lastSavedAt' => null,
+                'authorizedBy' => null,
+                'scopeSection' => '',
+                'deliverableSection' => '',
+                'timelineSection' => '',
+                'roadmapSection' => '',
+            ];
         }
 
         $dayNames = [
@@ -241,91 +1448,94 @@ class ProjectWorkflowService
             6 => 'Sabtu',
         ];
 
-        $state = $this->getState();
-        $state['projectPlan'] = [
-            'planId' => '401',
-            'plannedDateInput' => $parsed->format('m/d/Y'),
-            'plannedDate' => $parsed->format('Y-m-d'),
-            'dueDateH1' => $h1->format('Y-m-d'),
-            'dueDayName' => $dayNames[$h1->dayOfWeek],
+        $h1 = $plan->due_date_h1;
+
+        return [
+            'planId' => (string) $plan->plan_id,
+            'baselineId' => $plan->baseline_id ? (string) $plan->baseline_id : null,
+            'hasApprovedBaseline' => $hasApprovedBaseline,
+            'plannedDateInput' => $plan->planned_date?->format('m/d/Y') ?? '',
+            'plannedDate' => $plan->planned_date?->format('Y-m-d'),
+            'dueDateH1' => $h1?->format('Y-m-d'),
+            'dueDayName' => $h1 ? $dayNames[$h1->dayOfWeek] : null,
             'cutoffTime' => '23:59:59 WIB',
-            'lastSavedAt' => Carbon::now('Asia/Jakarta')->format('Y-m-d H:i:s').' WIB',
-            'authorizedBy' => 'Project Manager',
+            'lastSavedAt' => $plan->updated_at
+                ? $plan->updated_at->setTimezone('Asia/Jakarta')->format('Y-m-d\TH:i:sP')
+                : null,
+            'authorizedBy' => $plan->updated_by ?? 'Project Manager',
+            'scopeSection' => (string) ($plan->scope_section ?? ''),
+            'deliverableSection' => (string) ($plan->deliverable_section ?? ''),
+            'timelineSection' => (string) ($plan->timeline_section ?? ''),
+            'roadmapSection' => (string) ($plan->roadmap_section ?? ''),
         ];
-
-        $this->persist($state);
-
-        try {
-            $projectId = (string) ($state['project']['projectId'] ?? self::DEFAULT_PROJECT_ID);
-            ProjectPlan::updateOrCreate(
-                ['project_id' => $projectId],
-                [
-                    'planned_date' => $parsed->format('Y-m-d'),
-                    'due_date_h1' => $h1->format('Y-m-d'),
-                    'updated_by' => self::DEFAULT_PM_USER_ID,
-                ]
-            );
-        } catch (\Throwable) {
-            // Silently continue if database is currently offline
-        }
-
-        return $state['projectPlan'];
     }
 
-    public function setSimulatorMode(int $mode): array
+    private function parseAgenda(?string $raw): array
     {
-        $state = $this->getState();
-        $state['baseline']['simulatorMode'] = $mode;
-
-        if ($mode === 1) {
-            $state['baseline']['status'] = 'DRAFT';
-            $state['baseline']['statusLabel'] = 'Draf Baseline';
-            $state['baseline']['statusSub'] = 'Belum difinalisasi';
-            $state['baseline']['isComplete'] = true;
-            $state['baseline']['completenessLabel'] = 'Lengkap (3/3 Matriks)';
-            $state['baseline']['completenessSub'] = 'Scope, Deliverables, Timeline';
-            $state['baseline']['approvedBy'] = null;
-            $state['baseline']['approvedAt'] = null;
-        } elseif ($mode === 2) {
-            $state['baseline']['status'] = 'DRAFT';
-            $state['baseline']['statusLabel'] = 'Draf Belum Lengkap';
-            $state['baseline']['statusSub'] = 'Menunggu kelengkapan matriks';
-            $state['baseline']['isComplete'] = false;
-            $state['baseline']['completenessLabel'] = 'Belum Lengkap (2/3 Matriks)';
-            $state['baseline']['completenessSub'] = 'Timeline Matrix belum diisi';
-            $state['baseline']['approvedBy'] = null;
-            $state['baseline']['approvedAt'] = null;
-        } elseif ($mode === 3) {
-            $now = Carbon::now('Asia/Jakarta')->format('Y-m-d H:i:s').' WIB';
-            $state['baseline']['status'] = 'APPROVED';
-            $state['baseline']['statusLabel'] = 'Disetujui (APPROVED)';
-            $state['baseline']['statusSub'] = 'Acuan resmi terkunci';
-            $state['baseline']['isComplete'] = true;
-            $state['baseline']['completenessLabel'] = 'Lengkap (3/3 Matriks)';
-            $state['baseline']['completenessSub'] = 'Scope, Deliverables, Timeline';
-            $state['baseline']['approvedBy'] = 'Project Manager ('.self::DEFAULT_PM_USER_ID.')';
-            $state['baseline']['approvedAt'] = $state['baseline']['approvedAt'] ?: '2026-10-14 10:00:00 WIB';
-        }
-
-        $this->persist($state);
-
-        try {
-            $projectId = (string) ($state['project']['projectId'] ?? self::DEFAULT_PROJECT_ID);
-            $b = Baseline::where('project_id', $projectId)->orderByDesc('version')->first();
-            if ($b) {
-                $b->update([
-                    'simulator_mode' => $mode,
-                    'status' => $state['baseline']['status'],
-                    'is_complete' => $state['baseline']['isComplete'],
-                    'approved_by' => $state['baseline']['approvedBy'],
-                    'approved_at' => $state['baseline']['status'] === 'APPROVED' ? Carbon::now('Asia/Jakarta') : null,
-                ]);
+        if ($raw) {
+            $decoded = json_decode($raw, true);
+            if (is_array($decoded) && ! empty($decoded)) {
+                return $decoded;
             }
-        } catch (\Throwable) {
-            // Silently continue if database is currently offline
         }
 
-        return $state['baseline'];
+        return [
+            ['topic' => 'Pembukaan dan tujuan proyek', 'presenter' => 'PM'],
+            ['topic' => 'Baseline dan project plan', 'presenter' => 'PM'],
+            ['topic' => 'Arsitektur dan teknologi', 'presenter' => 'TL'],
+            ['topic' => 'Resource dan RACI', 'presenter' => 'PM'],
+            ['topic' => 'Tanya jawab dan penutup', 'presenter' => 'PM'],
+        ];
+    }
+
+    private function parseMaterialPoints(?string $raw): array
+    {
+        if ($raw) {
+            $decoded = json_decode($raw, true);
+            if (is_array($decoded) && count($decoded) === 10) {
+                return $decoded;
+            }
+        }
+
+        $titles = $this->defaultMaterialTitles();
+        $points = [];
+        for ($i = 1; $i <= 10; $i++) {
+            $points[] = [
+                'pointNo' => $i,
+                'title' => $titles[$i - 1],
+                'filled' => $i <= 7,
+                'notes' => $i <= 7 ? 'Materi siap untuk paparan kickoff.' : '',
+            ];
+        }
+
+        return $points;
+    }
+
+    private function defaultMaterialTitles(): array
+    {
+        return [
+            'Latar Belakang & Tujuan Proyek',
+            'Ruang Lingkup Pekerjaan (Scope)',
+            'Daftar Artefak & Deliverable',
+            'Linimasa & Milestone Utama',
+            'Arsitektur & Teknologi Sistem',
+            'Struktur Tim & Resource Matrix',
+            'Pembagian Tanggung Jawab (RACI)',
+            'Prosedur Komunikasi & Eskalasi',
+            'Manajemen Risiko & Mitigasi Awal',
+            'Kriteria Penerimaan & Langkah Eksekusi',
+        ];
+    }
+
+    private function readUiHelpers(): array
+    {
+        if (! file_exists($this->seedPath)) {
+            return [];
+        }
+
+        $decoded = json_decode((string) file_get_contents($this->seedPath), true);
+
+        return is_array($decoded) ? $decoded : [];
     }
 
     private function parseDate(string $raw): ?Carbon
@@ -343,14 +1553,5 @@ class ProjectWorkflowService
         }
 
         return null;
-    }
-
-    private function persist(array $state): void
-    {
-        $dir = dirname($this->runtimePath);
-        if (! is_dir($dir)) {
-            mkdir($dir, 0775, true);
-        }
-        file_put_contents($this->runtimePath, json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
     }
 }

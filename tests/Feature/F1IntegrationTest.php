@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Services\ProjectWorkflowService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
@@ -11,13 +11,16 @@ use Tests\TestCase;
  */
 class F1IntegrationTest extends TestCase
 {
+    use RefreshDatabase;
+
     private const SECRET = 'ganti-dengan-rahasia-acak-minimal-32-karakter';
+
     private const PROJECT_ID = '01924b1e-7f32-7a81-9b12-45e8a1234567';
 
     protected function setUp(): void
     {
         parent::setUp();
-        app(ProjectWorkflowService::class)->resetState();
+        $this->seed();
         config([
             'services.f1.mode' => 'real',
             'services.f1.jwt_secret' => self::SECRET,

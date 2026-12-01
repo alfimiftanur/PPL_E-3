@@ -9,6 +9,21 @@ class PlanningReferencesController extends ProjectEndpoint
 {
     public function __invoke(string $projectId): JsonResponse
     {
-        return $this->guard($projectId) ?? response()->json($this->data->planningReferences($projectId));
+        if ($error = $this->guard($projectId)) {
+            if ($this->data->usedFallback()) {
+                $error->headers->set('X-Data-Source', 'fallback-json');
+            }
+
+            return $error;
+        }
+
+        $payload = $this->data->planningReferences($projectId);
+        $response = response()->json($payload);
+
+        if ($this->data->usedFallback()) {
+            $response->headers->set('X-Data-Source', 'fallback-json');
+        }
+
+        return $response;
     }
 }

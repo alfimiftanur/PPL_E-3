@@ -6,8 +6,10 @@ use App\Services\D1ProjectClient;
 use App\Services\F2SdmClient;
 use App\Services\ProjectData;
 use App\Services\ProjectWorkflowService;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class ProjectWorkflowController extends ProjectEndpoint
@@ -25,72 +27,76 @@ class ProjectWorkflowController extends ProjectEndpoint
     // Web View Actions
     // -------------------------------------------------------------------------
 
-    public function showInitialAnalysis(): View
+    public function showInitialAnalysis(Request $request): View
     {
+        $projectId = $this->resolveWebProjectId($request);
+
         return view('projects.initial-analysis', [
             'activeMenu' => 'initial-analysis',
             'breadcrumb' => 'Analisis Awal',
             'breadcrumbSeparator' => '/',
             'breadcrumbActiveStyle' => 'solid',
-            'state' => $this->workflow->getState(),
+            'state' => $this->workflow->getState($projectId),
+            'canWrite' => $this->hasPermission($request, 'plan.write'),
         ]);
     }
 
-    public function showBaselineSetup(): View
+    public function showBaselineSetup(Request $request): View
     {
+        $projectId = $this->resolveWebProjectId($request);
+
         return view('projects.baseline-setup', [
             'activeMenu' => 'baseline-setup',
             'breadcrumb' => 'Penyusunan Baseline Proyek',
             'breadcrumbSeparator' => '/',
             'breadcrumbActiveStyle' => 'solid',
-            'state' => $this->workflow->getState(),
+            'state' => $this->workflow->getState($projectId),
+            'canWrite' => $this->hasPermission($request, 'plan.write'),
         ]);
     }
 
-    public function showPlannedDate(): View
+    public function showPlannedDate(Request $request): View
     {
+        $projectId = $this->resolveWebProjectId($request);
+
         return view('projects.planned-date', [
             'activeMenu' => 'planned-date',
             'breadcrumb' => 'Penentuan Tanggal Rencana',
             'breadcrumbSeparator' => '>',
             'breadcrumbActiveStyle' => 'soft',
-            'state' => $this->workflow->getState(),
+            'state' => $this->workflow->getState($projectId),
+            'canWrite' => $this->hasPermission($request, 'plan.write'),
         ]);
     }
 
-    public function showBaselineReview(): View
+    public function showBaselineReview(Request $request): View
     {
-        $state = $this->workflow->getState();
-        $projectId = $state['project']['projectId'];
+        $projectId = $this->resolveWebProjectId($request);
 
         return view('projects.baseline-review', [
             'activeMenu' => 'baseline-review',
             'breadcrumb' => 'Peninjauan & Persetujuan Baseline',
             'breadcrumbSeparator' => '>',
             'breadcrumbActiveStyle' => 'soft',
-            'state' => $state,
+            'state' => $this->workflow->getState($projectId),
             'planningReferences' => $this->data->planningReferences($projectId),
             'executionReadiness' => $this->data->executionReadiness($projectId),
+            'canWrite' => $this->hasPermission($request, 'baseline.approve'),
+            'canCreateRevision' => $this->hasPermission($request, 'plan.write'),
         ]);
     }
 
     public function showOverview(Request $request): View
     {
-        $state = $this->workflow->getState();
+        $projectId = $this->resolveWebProjectId($request);
+        $state = $this->workflow->getState($projectId);
         $d1 = null;
         $f2 = null;
 
         if ($this->d1->isReal()) {
-            $projectId = (string) ($state['project']['projectId'] ?? ProjectWorkflowService::DEFAULT_PROJECT_ID);
-
-            // Hanya untuk uji kasus gagal di lingkungan lokal (bukti I-04).
-            if (app()->environment('local') && $request->filled('projectId')) {
-                $projectId = (string) $request->query('projectId');
-            }
-
             $d1 = $this->d1->find($projectId);
 
-            // Tidak disimpan ke workflow_state.json; hanya untuk tampilan ini.
+            // Tidak disimpan permanen; hanya untuk tampilan ringkasan ini.
             $state['project'] = $d1['ok']
                 ? array_merge($state['project'] ?? [], $d1['project'])
                 : ['projectId' => $projectId];
@@ -119,6 +125,80 @@ class ProjectWorkflowController extends ProjectEndpoint
         ]);
     }
 
+    public function showTechnicalPlan(Request $request): View
+    {
+        $projectId = $this->resolveWebProjectId($request);
+
+        return view('projects.technical-plan', [
+            'activeMenu' => 'technical-plan',
+            'breadcrumb' => 'Technical Plan',
+            'breadcrumbSeparator' => '/',
+            'breadcrumbActiveStyle' => 'solid',
+            'state' => $this->workflow->getState($projectId),
+            'technicalPlan' => $this->workflow->getTechnicalPlanState($projectId),
+            'canWrite' => $this->hasPermission($request, 'estimate.write'),
+        ]);
+    }
+
+    public function showResourceMatrix(Request $request): View
+    {
+        $projectId = $this->resolveWebProjectId($request);
+
+        return view('projects.resource-matrix', [
+            'activeMenu' => 'resource-matrix',
+            'breadcrumb' => 'Resource Matrix',
+            'breadcrumbSeparator' => '/',
+            'breadcrumbActiveStyle' => 'solid',
+            'state' => $this->workflow->getState($projectId),
+            'resourceMatrix' => $this->workflow->getResourceMatrixState($projectId),
+            'canWrite' => $this->hasPermission($request, 'resource.write'),
+        ]);
+    }
+
+    public function showRaciMatrix(Request $request): View
+    {
+        $projectId = $this->resolveWebProjectId($request);
+
+        return view('projects.raci-matrix', [
+            'activeMenu' => 'raci-matrix',
+            'breadcrumb' => 'Matriks RACI',
+            'breadcrumbSeparator' => '/',
+            'breadcrumbActiveStyle' => 'solid',
+            'state' => $this->workflow->getState($projectId),
+            'raciMatrix' => $this->workflow->getRaciMatrixState(),
+        ]);
+    }
+
+    public function showKickoffAgenda(Request $request): View
+    {
+        $projectId = $this->resolveWebProjectId($request);
+
+        return view('projects.kickoff-agenda', [
+            'activeMenu' => 'kickoff-agenda',
+            'breadcrumb' => 'Agenda Kickoff',
+            'breadcrumbSeparator' => '/',
+            'breadcrumbActiveStyle' => 'solid',
+            'state' => $this->workflow->getState($projectId),
+            'kickoff' => $this->workflow->getKickoffState($projectId),
+            'canWrite' => $this->hasPermission($request, 'kickoff.write'),
+        ]);
+    }
+
+    public function showMomKickoff(Request $request): View
+    {
+        $projectId = $this->resolveWebProjectId($request);
+
+        return view('projects.mom-kickoff', [
+            'activeMenu' => 'mom-kickoff',
+            'breadcrumb' => 'MoM Kickoff',
+            'breadcrumbSeparator' => '/',
+            'breadcrumbActiveStyle' => 'solid',
+            'state' => $this->workflow->getState($projectId),
+            'kickoff' => $this->workflow->getKickoffState($projectId),
+            'canWrite' => $this->hasPermission($request, 'mom.write'),
+        ]);
+    }
+
     // -------------------------------------------------------------------------
     // REST API Actions (/api/v1/projects/{projectId}/...)
     // -------------------------------------------------------------------------
@@ -130,7 +210,7 @@ class ProjectWorkflowController extends ProjectEndpoint
         }
 
         return response()->json([
-            'state' => $this->workflow->getState(),
+            'state' => $this->workflow->getState($projectId),
             'planningReferences' => $this->data->planningReferences($projectId),
             'executionReadiness' => $this->data->executionReadiness($projectId),
         ]);
@@ -161,7 +241,12 @@ class ProjectWorkflowController extends ProjectEndpoint
             ], 422);
         }
 
-        $analysis = $this->workflow->saveInitialAnalysis($need, $condition);
+        $analysis = $this->workflow->saveInitialAnalysis(
+            $projectId,
+            $need,
+            $condition,
+            $this->resolveActor($request)
+        );
 
         return response()->json([
             'message' => 'Analisis awal tersimpan.',
@@ -177,7 +262,7 @@ class ProjectWorkflowController extends ProjectEndpoint
 
         return response()->json([
             'message' => 'Formulir analisis awal dikosongkan.',
-            'initialAnalysis' => $this->workflow->clearInitialAnalysis(),
+            'initialAnalysis' => $this->workflow->clearInitialAnalysis($projectId),
         ]);
     }
 
@@ -188,14 +273,36 @@ class ProjectWorkflowController extends ProjectEndpoint
         }
 
         $matrices = (array) $request->input('matrices', []);
-        $increment = (bool) $request->input('incrementVersion', true);
+        $result = $this->workflow->saveBaseline($projectId, $matrices, $this->auditContext($request));
 
-        $baseline = $this->workflow->saveBaseline($matrices, $increment);
+        return response()->json($result['payload'], $result['status']);
+    }
 
-        return response()->json([
-            'message' => 'Baseline versi '.$baseline['version'].' tersimpan.',
-            'baseline' => $baseline,
-        ]);
+    public function approveBaseline(Request $request, string $projectId): JsonResponse
+    {
+        if ($error = $this->guard($projectId)) {
+            return $error;
+        }
+
+        $result = $this->workflow->approveBaseline($projectId, $this->auditContext($request));
+        $payload = $result['payload'];
+
+        if ($result['ok']) {
+            $payload['planningReferences'] = $this->data->planningReferences($projectId);
+        }
+
+        return response()->json($payload, $result['status']);
+    }
+
+    public function createBaselineRevision(Request $request, string $projectId): JsonResponse
+    {
+        if ($error = $this->guard($projectId)) {
+            return $error;
+        }
+
+        $result = $this->workflow->createRevision($projectId, $this->auditContext($request));
+
+        return response()->json($result['payload'], $result['status']);
     }
 
     public function storePlannedDate(Request $request, string $projectId): JsonResponse
@@ -205,7 +312,7 @@ class ProjectWorkflowController extends ProjectEndpoint
         }
 
         $rawDate = (string) $request->input('plannedDate', '');
-        $plan = $this->workflow->savePlannedDate($rawDate);
+        $plan = $this->workflow->savePlannedDate($projectId, $rawDate, $this->resolveActor($request));
 
         if (! $plan) {
             return response()->json([
@@ -220,46 +327,141 @@ class ProjectWorkflowController extends ProjectEndpoint
         ]);
     }
 
-    public function approveBaseline(string $projectId): JsonResponse
+    public function storeProjectPlanDetail(Request $request, string $projectId): JsonResponse
     {
         if ($error = $this->guard($projectId)) {
             return $error;
         }
 
-        $state = $this->workflow->getState();
-        if (! ($state['baseline']['isComplete'] ?? true)) {
-            return response()->json([
-                'code' => 'BASELINE_INCOMPLETE',
-                'message' => 'Baseline belum lengkap: Timeline Matrix belum diisi.',
-            ], 422);
-        }
+        $sections = [
+            'scopeSection' => $request->input('scopeSection', ''),
+            'deliverableSection' => $request->input('deliverableSection', ''),
+            'timelineSection' => $request->input('timelineSection', ''),
+            'roadmapSection' => $request->input('roadmapSection', ''),
+        ];
 
-        $baseline = $this->workflow->setSimulatorMode(3);
+        $result = $this->workflow->saveProjectPlanDetail($projectId, $sections, $this->resolveActor($request));
 
-        return response()->json([
-            'message' => 'Baseline disetujui oleh '.$baseline['approvedBy'].' pada '.$baseline['approvedAt'].'.',
-            'baseline' => $baseline,
-            'planningReferences' => $this->data->planningReferences($projectId),
-        ]);
+        return response()->json($result['payload'], $result['status']);
     }
 
-    public function updateSimulatorMode(Request $request, string $projectId): JsonResponse
+    public function storeTechnicalPlan(Request $request, string $projectId): JsonResponse
     {
         if ($error = $this->guard($projectId)) {
             return $error;
         }
 
-        $mode = (int) $request->input('mode', 1);
-        if (! in_array($mode, [1, 2, 3], true)) {
-            $mode = 1;
+        $estimates = (array) $request->input('estimates', []);
+        $result = $this->workflow->saveTechnicalPlan($projectId, $estimates, $this->resolveActor($request));
+
+        return response()->json($result['payload'], $result['status']);
+    }
+
+    public function storeResourceMatrix(Request $request, string $projectId): JsonResponse
+    {
+        if ($error = $this->guard($projectId)) {
+            return $error;
         }
 
-        $baseline = $this->workflow->setSimulatorMode($mode);
+        $rows = (array) $request->input('rows', []);
+        $result = $this->workflow->saveResourceMatrix($projectId, $rows, $this->resolveActor($request));
 
-        return response()->json([
-            'message' => 'Mode simulator diperbarui ke Mode '.$mode.'.',
-            'baseline' => $baseline,
-            'planningReferences' => $this->data->planningReferences($projectId),
-        ]);
+        return response()->json($result['payload'], $result['status']);
+    }
+
+    public function storeKickoffAgenda(Request $request, string $projectId): JsonResponse
+    {
+        if ($error = $this->guard($projectId)) {
+            return $error;
+        }
+
+        $agendaItems = (array) $request->input('agendaItems', []);
+        $materialPoints = (array) $request->input('materialPoints', []);
+        $result = $this->workflow->saveKickoffAgenda($projectId, $agendaItems, $materialPoints, $this->resolveActor($request));
+
+        return response()->json($result['payload'], $result['status']);
+    }
+
+    public function storeMomKickoff(Request $request, string $projectId): JsonResponse
+    {
+        if ($error = $this->guard($projectId)) {
+            return $error;
+        }
+
+        $attachment = (string) $request->input('momAttachment', '');
+        $approvals = (array) $request->input('approvals', []);
+        $complete = (bool) $request->input('completeKickoff', false);
+
+        $result = $this->workflow->saveMomKickoff($projectId, $attachment, $approvals, $complete, $this->resolveActor($request));
+        $payload = $result['payload'];
+        if ($result['ok']) {
+            $payload['executionReadiness'] = $this->data->executionReadiness($projectId);
+        }
+
+        return response()->json($payload, $result['status']);
+    }
+
+    private function hasPermission(Request $request, string $permission): bool
+    {
+        $role = (string) $request->attributes->get('actor_role', config('services.auth.mock_role', 'PM'));
+        $allowed = config('e3_access.permissions', [])[$permission] ?? [];
+
+        return in_array($role, $allowed, true);
+    }
+
+    private function resolveWebProjectId(Request $request): string
+    {
+        $candidate = trim((string) $request->query('projectId', ''));
+        if ($candidate !== '' && ProjectData::isValidId($candidate)) {
+            return $candidate;
+        }
+
+        return ProjectWorkflowService::DEFAULT_PROJECT_ID;
+    }
+
+    /** @return array{id: string, role: string} */
+    private function resolveActor(Request $request): array
+    {
+        if (config('services.f1.mode') === 'real') {
+            $f1 = $request->attributes->get('f1_account');
+            if (is_array($f1)) {
+                $accountId = (string) ($f1['accountId'] ?? '');
+                if (! Str::isUuid($accountId)) {
+                    throw new HttpResponseException(response()->json([
+                        'code' => 'INVALID_TOKEN_CLAIMS',
+                        'message' => 'Klaim accountId pada token F-1 tidak valid (wajib UUID).',
+                    ], 401));
+                }
+
+                return [
+                    'id' => $accountId,
+                    'role' => (string) ($f1['roleCode'] ?? 'UNKNOWN'),
+                ];
+            }
+
+            throw new HttpResponseException(response()->json([
+                'code' => 'UNAUTHENTICATED',
+                'message' => 'Identitas akun F-1 tidak ditemukan pada permintaan.',
+            ], 401));
+        }
+
+        return [
+            'id' => ProjectWorkflowService::DEFAULT_PM_USER_ID,
+            'role' => (string) $request->attributes->get('actor_role', config('services.auth.mock_role', 'PM')),
+        ];
+    }
+
+    /** @return array<string, string> */
+    private function auditContext(Request $request): array
+    {
+        $actor = $this->resolveActor($request);
+
+        return [
+            'actor_id' => $actor['id'],
+            'actor_role' => $actor['role'],
+            'correlation_id' => ((string) $request->attributes->get('correlation_id', '')) ?: Str::uuid7()->toString(),
+            'request_method' => $request->method(),
+            'request_path' => '/'.$request->path(),
+        ];
     }
 }

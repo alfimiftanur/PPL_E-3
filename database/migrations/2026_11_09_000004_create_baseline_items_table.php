@@ -9,11 +9,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('baseline_items', function (Blueprint $table) {
-            $table->string('baseline_item_id', 64)->primary();
-            $table->unsignedBigInteger('baseline_id');
+            $table->uuid('baseline_item_id')->primary();
+            $table->uuid('baseline_id');
             $table->uuid('project_id');
             $table->string('name', 255);
-            $table->enum('type', ['SCOPE', 'TIMELINE'])->default('SCOPE');
+            $table->enum('type', ['SCOPE', 'DELIVERABLE', 'TIMELINE'])->default('SCOPE');
             $table->timestamps();
 
             $table->foreign('baseline_id')->references('baseline_id')->on('baselines')->onDelete('cascade');
