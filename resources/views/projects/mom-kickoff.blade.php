@@ -1,0 +1,196 @@
+@extends('layouts.app', ['title' => 'MoM Kickoff dan Status Siap Eksekusi | PT Anaheim Nimbus Universal'])
+
+@section('content')
+    @php
+        $project = $state['project'] ?? [];
+        $hasKickoff = ($kickoff['hasKickoff'] ?? false) === true;
+        $momAttachment = $kickoff['momAttachment'] ?? '';
+        $isCompleted = ($kickoff['status'] ?? 'IN_PROGRESS') === 'COMPLETED';
+        $approvals = $kickoff['approvals'] ?? [];
+        $approvedCount = collect($approvals)->where('isApproved', true)->count();
+        $totalCount = count($approvals);
+    @endphp
+
+    <div>
+        <h1 class="text-[20px] sm:text-[23px] lg:text-[25px] font-display font-extrabold text-nimbus-ink tracking-tight">
+            MoM Kickoff dan Status Siap Eksekusi
+        </h1>
+        <p class="text-[13px] sm:text-[13.5px] text-nimbus-slate leading-relaxed mt-1.5">
+            Project Manager melampirkan MoM, mencatat persetujuan seluruh stakeholder, lalu menetapkan kickoff selesai (diteruskan ke E-4).
+        </p>
+    </div>
+
+    @if ($isCompleted)
+        <div class="mt-4 rounded-xl border border-[#a7f3d0] bg-[#f0fdf4] px-4 py-3 text-[12.5px] text-[#047857]">
+            <strong>Kickoff ditetapkan selesai.</strong> MoM terlampir, persetujuan seluruh stakeholder tercatat, status siap eksekusi aktif untuk E-4.
+        </div>
+    @elseif ($hasKickoff)
+        <div class="mt-4 rounded-xl border border-[#cfe0ff] bg-[#eef4ff] px-4 py-3 text-[12.5px] text-nimbus-primary">
+            Agenda dan materi kickoff tersimpan. Lengkapi lampiran MoM dan persetujuan stakeholder di bawah.
+        </div>
+    @else
+        <div class="mt-4 rounded-xl border border-[#fecaca] bg-[#fee2e2] px-4 py-3 text-[12.5px] text-[#b91c1c]">
+            Agenda kickoff belum tersimpan. Isi terlebih dahulu pada halaman <a href="{{ route('projects.kickoff-agenda') }}" class="underline font-bold">Agenda Kickoff</a>.
+        </div>
+    @endif
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 mt-5 items-stretch">
+        <!-- LEFT 5 COLS: LAMPIRAN & STATUS -->
+        <section class="lg:col-span-5 bg-white border border-nimbus-border rounded-xl p-5 shadow-card flex flex-col justify-between gap-5">
+            <div>
+                <h2 class="text-[15px] font-display font-bold text-nimbus-ink">Lampiran MoM</h2>
+                <p class="text-[12px] text-nimbus-muted mt-0.5">Wajib dilampirkan (nama berkas / tautan dokumen PDF MoM).</p>
+                <input type="text" id="momAttachmentInput" value="{{ $momAttachment ?: 'MoM_Kickoff_'.$project['canonicalCode'].'.pdf' }}"
+                    placeholder="contoh: MoM_Kickoff_PRJ.pdf"
+                    class="mt-3 w-full rounded-lg border border-[#dce4f0] px-3.5 py-2.5 text-[13px] font-mono text-nimbus-ink focus:outline-none focus:border-nimbus-primary">
+            </div>
+
+            <div class="border-t border-[#f1f5f9] pt-4">
+                <h3 class="text-[13.5px] font-display font-bold text-nimbus-ink mb-2">Status</h3>
+                <div class="flex items-center justify-between text-[12.5px] py-1">
+                    <span class="text-nimbus-slate">Status kickoff:</span>
+                    <span id="momStatusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold {{ $isCompleted ? 'bg-[#d1fae5] text-[#047857]' : 'bg-[#fef3c7] text-[#b45309]' }}">
+                        {{ $isCompleted ? 'Kickoff selesai' : 'Belum selesai' }}
+                    </span>
+                </div>
+                <div class="flex items-center justify-between text-[12.5px] py-1">
+                    <span class="text-nimbus-slate">Siap eksekusi (E-4):</span>
+                    <span id="execReadyBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold {{ $isCompleted ? 'bg-[#d1fae5] text-[#047857]' : 'bg-[#f1f5f9] text-nimbus-slate' }}">
+                        {{ $isCompleted ? 'Siap eksekusi (true)' : 'Belum siap (false)' }}
+                    </span>
+                </div>
+            </div>
+        </section>
+
+        <!-- RIGHT 7 COLS: PERSETUJUAN STAKEHOLDER -->
+        <section class="lg:col-span-7 bg-white border border-nimbus-border rounded-xl p-5 shadow-card">
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-[15px] font-display font-bold text-nimbus-ink">Persetujuan Stakeholder</h2>
+                    <p class="text-[12px] text-nimbus-muted mt-0.5">Seluruh stakeholder wajib menyetujui MoM sebelum kickoff ditetapkan selesai.</p>
+                </div>
+                <span id="approvalProgressLabel" class="font-mono text-[11.5px] font-bold text-nimbus-primary">
+                    {{ $approvedCount }} dari {{ $totalCount }} tercatat
+                </span>
+            </div>
+
+            <div id="stakeholderList" class="mt-4 divide-y divide-[#f1f5f9]">
+                @foreach ($approvals as $ap)
+                <label class="flex items-center justify-between gap-3 py-3 cursor-pointer">
+                    <span class="flex items-center gap-3">
+                        <input type="checkbox" class="ap-check w-4 h-4 rounded text-nimbus-primary"
+                            data-name="{{ $ap['participantName'] }}"
+                            data-role="{{ $ap['participantRole'] }}"
+                            @checked($ap['isApproved'])>
+                        <span>
+                            <span class="block text-[13px] font-semibold text-nimbus-ink">{{ $ap['participantName'] }}</span>
+                            <span class="block text-[11px] text-nimbus-muted">{{ $ap['participantRole'] }}</span>
+                        </span>
+                    </span>
+                    <span class="ap-badge px-2.5 py-0.5 rounded-full text-[11px] font-bold {{ $ap['isApproved'] ? 'bg-[#d1fae5] text-[#047857]' : 'bg-[#fef3c7] text-[#b45309]' }}">
+                        {{ $ap['isApproved'] ? 'Tercatat' : 'Belum' }}
+                    </span>
+                </label>
+                @endforeach
+            </div>
+        </section>
+    </div>
+
+    <p id="momFeedback" class="hidden mt-4 text-[12px] font-semibold px-3 py-2 rounded-lg"></p>
+
+    <section class="bg-white border border-nimbus-border rounded-xl px-5 py-4 mt-5 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <span class="text-[12px] text-nimbus-muted">Hanya PM proyek yang dapat menetapkan kickoff selesai.</span>
+        @if ($canWrite ?? true)
+        <div class="flex flex-wrap items-center gap-2.5">
+            <button type="button" id="btnSaveMomDraft" @disabled(! $hasKickoff)
+                class="px-4 py-2.5 rounded-lg bg-[#e8f0fe] hover:bg-[#dbeafe] text-nimbus-primary text-[12.5px] font-bold transition-colors disabled:opacity-50">
+                Simpan Progres MoM
+            </button>
+            <button type="button" id="btnCompleteKickoff" @disabled(! $hasKickoff)
+                class="px-5 py-2.5 rounded-lg bg-nimbus-primary hover:bg-nimbus-primaryHover text-white text-[12.5px] font-bold shadow-xs transition-colors disabled:bg-slate-200 disabled:text-slate-400">
+                {{ $isCompleted ? 'Kickoff Sudah Ditetapkan Selesai' : 'Tetapkan Kickoff Selesai' }}
+            </button>
+        </div>
+        @else
+        <span class="text-[12px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg">Mode baca saja</span>
+        @endif
+    </section>
+@endsection
+
+@push('scripts')
+<script>
+    (function () {
+        const PROJECT_ID = @json($state['project']['projectId'] ?? '01924b1e-7f32-7a81-9b12-45e8a1234567');
+        const feedback = document.getElementById('momFeedback');
+        const progressLabel = document.getElementById('approvalProgressLabel');
+        const statusBadge = document.getElementById('momStatusBadge');
+        const readyBadge = document.getElementById('execReadyBadge');
+        const btnDraft = document.getElementById('btnSaveMomDraft');
+        const btnComplete = document.getElementById('btnCompleteKickoff');
+
+        function updateProgress() {
+            const checks = document.querySelectorAll('.ap-check');
+            let approved = 0;
+            checks.forEach((cb) => {
+                if (cb.checked) approved++;
+                const badge = cb.closest('label')?.querySelector('.ap-badge');
+                if (badge) {
+                    badge.textContent = cb.checked ? 'Tercatat' : 'Belum';
+                    badge.className = cb.checked
+                        ? 'ap-badge px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#d1fae5] text-[#047857]'
+                        : 'ap-badge px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#fef3c7] text-[#b45309]';
+                }
+            });
+            if (progressLabel) progressLabel.textContent = `${approved} dari ${checks.length} tercatat`;
+        }
+
+        document.querySelectorAll('.ap-check').forEach((cb) => cb.addEventListener('change', updateProgress));
+
+        async function submitMom(completeKickoff) {
+            const approvals = [];
+            document.querySelectorAll('.ap-check').forEach((cb) => {
+                approvals.push({
+                    participantName: cb.getAttribute('data-name'),
+                    participantRole: cb.getAttribute('data-role'),
+                    isApproved: cb.checked,
+                });
+            });
+
+            try {
+                const res = await fetch(`/api/v1/projects/${PROJECT_ID}/mom-kickoff`, {
+                    method: 'POST',
+                    headers: {
+                        ...window.e3AuthHeaders(),
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        momAttachment: document.getElementById('momAttachmentInput')?.value || '',
+                        approvals,
+                        completeKickoff,
+                    }),
+                });
+                const payload = await res.json();
+                feedback.textContent = payload.message || (res.ok ? 'Tersimpan.' : 'Gagal.');
+                feedback.className = res.ok
+                    ? 'mt-4 text-[12px] font-semibold px-3 py-2 rounded-lg bg-[#d1fae5] text-[#047857]'
+                    : 'mt-4 text-[12px] font-semibold px-3 py-2 rounded-lg bg-[#fee2e2] text-[#b91c1c]';
+
+                if (res.ok && payload.kickoff?.readyForExecution) {
+                    statusBadge.textContent = 'Kickoff selesai';
+                    statusBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#d1fae5] text-[#047857]';
+                    readyBadge.textContent = 'Siap eksekusi (true)';
+                    readyBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#d1fae5] text-[#047857]';
+                    btnComplete.textContent = 'Kickoff Sudah Ditetapkan Selesai';
+                }
+            } catch (e) {
+                feedback.textContent = 'Data belum tersimpan. Coba lagi.';
+                feedback.className = 'mt-4 text-[12px] font-semibold px-3 py-2 rounded-lg bg-[#fee2e2] text-[#b91c1c]';
+            }
+        }
+
+        btnDraft?.addEventListener('click', () => submitMom(false));
+        btnComplete?.addEventListener('click', () => submitMom(true));
+    })();
+</script>
+@endpush

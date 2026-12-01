@@ -249,6 +249,7 @@
 
     <!-- BOTTOM ACTION FOOTER -->
     <section class="bg-white border border-nimbus-border rounded-xl px-4 sm:px-6 py-4 mt-5 shadow-card flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2.5 sm:gap-3">
+        @if ($canWrite ?? true)
         <button type="button" id="btnResetBaseline" class="w-full sm:w-auto px-4 py-2.5 rounded-lg bg-[#f1f5f9] hover:bg-[#e2e8f0] text-nimbus-ink text-[12.5px] font-bold transition-colors">
             Reset / Batal
         </button>
@@ -262,6 +263,9 @@
             </svg>
             <span>Simpan Baseline</span>
         </button>
+        @else
+        <span class="text-[12px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg">Mode baca saja</span>
+        @endif
     </section>
 @endsection
 
@@ -362,7 +366,7 @@
                 const res = await fetch(`/api/v1/projects/${PROJECT_ID}/baselines`, {
                     method: 'POST',
                     headers: {
-                        'Authorization': 'Bearer mock-token',
+                        ...window.e3AuthHeaders(),
                         'Content-Type': 'application/json',
                         'Accept': 'application/json',
                     },
@@ -386,7 +390,7 @@
                 const res = await fetch(`/api/v1/projects/${PROJECT_ID}/baselines`, {
                     method: 'POST',
                     headers: {
-                        'Authorization': 'Bearer mock-token',
+                        ...window.e3AuthHeaders(),
                         'Content-Type': 'application/json',
                         'Accept': 'application/json',
                     },

@@ -17,13 +17,14 @@ use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
+    private const MAIN_PROJECT_ID = '01924b1e-7f32-7a81-9b12-45e8a1234567';
+
+    private const SEED_PM_USER_ID = '01924b1e-7f32-7c40-8a01-9c0010100101';
+
     public function run(): void
     {
-        $seedPath = base_path('data/seed.json');
-        $uiSeedPath = base_path('data/ui_seed.json');
-
-        $seed = json_decode((string) file_get_contents($seedPath), true);
-        $uiSeed = json_decode((string) file_get_contents($uiSeedPath), true);
+        $seed = json_decode((string) file_get_contents(base_path('data/seed.json')), true, 512, JSON_THROW_ON_ERROR);
+        $uiSeed = json_decode((string) file_get_contents(base_path('data/ui_seed.json')), true, 512, JSON_THROW_ON_ERROR);
 
         // 1. Projects
         $catalog = $uiSeed['projectsCatalog'] ?? [];
@@ -41,7 +42,7 @@ class DatabaseSeeder extends Seeder
                     'handover_date' => $p['handoverDate'] ?? null,
                     'pm_name' => $p['pmName'] ?? 'Project Manager',
                     'pm_employee_id' => $p['pmEmployeeId'] ?? '01929b4a-5f10-7a22-9d44-3c8f1b2e7a90',
-                    'pm_user_id' => $p['pmUserId'] ?? '01924b1e-7f32-7c40-8a01-9c0010100101',
+                    'pm_user_id' => $p['pmUserId'] ?? self::SEED_PM_USER_ID,
                     'active' => true,
                 ]
             );
@@ -59,49 +60,56 @@ class DatabaseSeeder extends Seeder
             }
         }
 
-        // 2. Initial Analysis
+        // 2. Initial Analysis (tanpa mematok analysis_id statis)
+        $analysesByProject = [];
         $init = $uiSeed['initialAnalysis'] ?? [];
         if (! empty($init['projectId'])) {
-            InitialAnalysis::updateOrCreate(
-                ['analysis_id' => 1],
+            $isSaved = ($init['isSaved'] ?? false) === true;
+            $analysis = InitialAnalysis::updateOrCreate(
+                ['project_id' => $init['projectId']],
                 [
-                    'project_id' => $init['projectId'],
-                    'project_need' => $init['projectNeed'] ?? 'Portal layanan pelanggan terpadu',
-                    'project_condition' => $init['projectCondition'] ?? 'Dokumen kontrak sudah lengkap',
-                    'status' => $init['status'] ?? 'Tersimpan',
-                    'is_saved' => $init['isSaved'] ?? true,
-                    'created_by' => $init['createdBy'] ?? '01924b1e-7f32-7c40-8a01-9c0010100101',
-                    'updated_by' => $init['updatedBy'] ?? '01924b1e-7f32-7c40-8a01-9c0010100101',
+                    'project_need' => $init['projectNeed'] ?? '',
+                    'project_condition' => $init['projectCondition'] ?? '',
+                    'status' => $init['status'] ?? 'Belum dicatat',
+                    'is_saved' => $isSaved,
+                    'created_by' => $isSaved ? ($init['createdBy'] ?? self::SEED_PM_USER_ID) : null,
+                    'updated_by' => $isSaved ? ($init['updatedBy'] ?? self::SEED_PM_USER_ID) : null,
                 ]
             );
+            $analysesByProject[$init['projectId']] = $analysis;
         }
 
-        // 3. Baselines & Baseline Items
-        $baselines = $seed['baselines'] ?? [];
-        foreach ($baselines as $b) {
+        // 3. Baselines & Baseline Items (memakai ID auto-increment dari model)
+        $baselinesBySeedRef = [];
+        foreach ($seed['baselines'] ?? [] as $b) {
+            $analysis = $analysesByProject[$b['projectId']] ?? null;
+            $isApproved = ($b['status'] ?? 'DRAFT') === 'APPROVED';
+
             $baseline = Baseline::updateOrCreate(
-                ['baseline_id' => $b['id']],
                 [
                     'project_id' => $b['projectId'],
-                    'analysis_id' => 1,
-                    'version' => $b['version'],
+                    'version' => (int) $b['version'],
+                ],
+                [
+                    'analysis_id' => $analysis?->analysis_id,
                     'baseline_date' => Carbon::now('Asia/Jakarta')->format('Y-m-d'),
-                    'status' => $b['status'],
-                    'approved_by' => $b['status'] === 'APPROVED' ? '01924b1e-7f32-7c40-8a01-9c0010100101' : null,
-                    'approved_at' => $b['approvedAt'] ? Carbon::parse($b['approvedAt']) : null,
-                    'simulator_mode' => $b['status'] === 'APPROVED' ? 3 : 1,
-                    'is_complete' => true,
-                    'created_by' => '01924b1e-7f32-7c40-8a01-9c0010100101',
+                    'status' => $b['status'] ?? 'DRAFT',
+                    'approved_by' => $isApproved ? self::SEED_PM_USER_ID : null,
+                    'approved_at' => ! empty($b['approvedAt']) ? Carbon::parse($b['approvedAt']) : null,
+                    'is_complete' => $isApproved,
+                    'created_by' => self::SEED_PM_USER_ID,
                 ]
             );
+
+            $baselinesBySeedRef[$b['id']] = $baseline;
 
             if (! empty($b['items']) && is_array($b['items'])) {
                 BaselineItem::where('baseline_id', $baseline->baseline_id)->delete();
                 foreach ($b['items'] as $item) {
                     BaselineItem::create([
+                        'baseline_item_id' => $item['baselineItemId'],
                         'baseline_id' => $baseline->baseline_id,
                         'project_id' => $b['projectId'],
-                        'baseline_item_id' => $item['baselineItemId'],
                         'name' => $item['name'],
                         'type' => $item['type'],
                     ]);
@@ -109,83 +117,143 @@ class DatabaseSeeder extends Seeder
             }
         }
 
-        // 4. Baseline Matrix Rows (for baseline 301 from ui_seed)
+        // 4. Baseline Matrix Rows untuk proyek utama (merujuk baseline hasil insert model)
+        $mainBaseline = Baseline::where('project_id', self::MAIN_PROJECT_ID)
+            ->orderByDesc('version')
+            ->first();
         $matrices = $uiSeed['baseline']['matrices'] ?? [];
-        if (! empty($matrices)) {
-            BaselineMatrixRow::where('baseline_id', 301)->delete();
+
+        if ($mainBaseline && ! empty($matrices)) {
+            BaselineMatrixRow::where('baseline_id', $mainBaseline->baseline_id)->delete();
+            $filledTypes = 0;
+
             foreach (['scope', 'deliverable', 'timeline'] as $type) {
-                if (isset($matrices[$type])) {
-                    foreach ($matrices[$type] as $row) {
-                        BaselineMatrixRow::create([
-                            'baseline_id' => 301,
-                            'baseline_item_id' => $row['code'] ?? null,
-                            'matrix_type' => $type,
-                            'module' => $row['module'] ?? '',
-                            'description' => $row['description'] ?? null,
-                            'start_date' => $row['startDate'] ?? null,
-                            'end_date' => $row['endDate'] ?? null,
-                            'pic_role' => $row['picRole'] ?? 'TL',
-                        ]);
+                $rows = $matrices[$type] ?? [];
+                $hasModule = false;
+                foreach ($rows as $row) {
+                    $module = (string) ($row['module'] ?? '');
+                    if (trim($module) !== '') {
+                        $hasModule = true;
                     }
+                    BaselineMatrixRow::create([
+                        'baseline_id' => $mainBaseline->baseline_id,
+                        'item_code' => $row['code'] ?? null,
+                        'matrix_type' => $type,
+                        'module' => $module,
+                        'description' => $row['description'] ?? null,
+                        'start_date' => $row['startDate'] ?? null,
+                        'end_date' => $row['endDate'] ?? null,
+                        'pic_role' => $row['picRole'] ?? 'TL',
+                    ]);
+                }
+                if ($hasModule) {
+                    $filledTypes++;
                 }
             }
+
+            $mainBaseline->update(['is_complete' => $filledTypes === 3]);
         }
 
-        // 5. Project Plans
-        $plans = $seed['plans'] ?? [];
-        foreach ($plans as $p) {
-            ProjectPlan::updateOrCreate(
-                ['plan_id' => $p['id']],
+        // 5. Project Plans (tanpa mematok plan_id atau baseline_id statis)
+        $plansByProject = [];
+        foreach ($seed['plans'] ?? [] as $p) {
+            $linkedBaseline = $baselinesBySeedRef[$p['baselineId']] ?? null;
+
+            $plan = ProjectPlan::updateOrCreate(
+                ['project_id' => $p['projectId']],
                 [
-                    'project_id' => $p['projectId'],
                     'planned_date' => '2026-10-19',
                     'due_date_h1' => '2026-10-16',
-                    'baseline_id' => 301,
+                    'baseline_id' => $linkedBaseline?->baseline_id,
                     'scope_section' => 'Ruang lingkup proyek resmi',
                     'deliverable_section' => 'Daftar hasil kerja terdefinisi',
                     'timeline_section' => 'Jadwal implementasi fase 1-3',
                     'roadmap_section' => 'Peta jalan milestone Q4',
                     'target_progress' => $p['targetProgress'] ?? [],
-                    'updated_by' => '01924b1e-7f32-7c40-8a01-9c0010100101',
+                    'updated_by' => self::SEED_PM_USER_ID,
                 ]
             );
+
+            $plansByProject[$p['projectId']] = $plan;
         }
 
-        // 6. Kickoffs & MoM
-        $kickoffs = $seed['kickoffs'] ?? [];
-        foreach ($kickoffs as $k) {
+        // 6. Kickoffs & MoM (tanpa mematok kickoff_id / mom_id / plan_id statis)
+        $kickoffsBySeedRef = [];
+        foreach (array_values($seed['kickoffs'] ?? []) as $index => $k) {
+            usleep(2000);
+            $linkedPlan = $plansByProject[$k['projectId']] ?? null;
+            $materialLabel = 'Slide presentasi kick-off meeting sesi '.($index + 1).'.';
+
             $kickoff = Kickoff::updateOrCreate(
-                ['kickoff_id' => $k['id']],
                 [
                     'project_id' => $k['projectId'],
-                    'plan_id' => 401,
+                    'material' => $materialLabel,
+                ],
+                [
+                    'plan_id' => $linkedPlan?->plan_id,
                     'agenda' => 'Pembukaan, pembahasan scope, timeline, dan alokasi peran.',
-                    'material' => 'Slide presentasi kick-off meeting 10 poin.',
-                    'created_by' => '01924b1e-7f32-7c40-8a01-9c0010100101',
+                    'created_by' => self::SEED_PM_USER_ID,
+                ]
+            );
+
+            $kickoffsBySeedRef[$k['id']] = $kickoff;
+        }
+
+        foreach (array_values($seed['moms'] ?? []) as $index => $m) {
+            $linkedKickoff = $kickoffsBySeedRef[$m['kickoffId']] ?? null;
+            if (! $linkedKickoff) {
+                continue;
+            }
+
+            MomKickoff::updateOrCreate(
+                ['kickoff_id' => $linkedKickoff->kickoff_id],
+                [
+                    'mom_attachment' => 'mom-kickoff-sesi-'.($index + 1).'.pdf',
+                    'status' => $m['status'],
+                    'completed_at' => ! empty($m['completedAt']) ? Carbon::parse($m['completedAt']) : null,
+                    'recorded_by' => self::SEED_PM_USER_ID,
                 ]
             );
         }
 
-        $moms = $seed['moms'] ?? [];
-        foreach ($moms as $m) {
-            MomKickoff::updateOrCreate(
-                ['mom_id' => $m['id']],
-                [
-                    'kickoff_id' => $m['kickoffId'],
-                    'mom_attachment' => 'mom-kickoff-'.$m['id'].'.pdf',
-                    'status' => $m['status'],
-                    'completed_at' => $m['completedAt'] ? Carbon::parse($m['completedAt']) : null,
-                    'recorded_by' => '01924b1e-7f32-7c40-8a01-9c0010100101',
-                ]
-            );
+        // 6b. Kickoff Approvals untuk tiap MoM (agar halaman UI-K-E3-09 memiliki daftar stakeholder)
+        foreach ($seed['moms'] ?? [] as $m) {
+            $linkedKickoff = $kickoffsBySeedRef[$m['kickoffId']] ?? null;
+            if (! $linkedKickoff) {
+                continue;
+            }
+            $momModel = MomKickoff::where('kickoff_id', $linkedKickoff->kickoff_id)->first();
+            if (! $momModel) {
+                continue;
+            }
+
+            $allApproved = ($m['status'] ?? 'IN_PROGRESS') === 'COMPLETED';
+            $stakeholders = [
+                ['participant_name' => 'Perwakilan Klien (dummy)', 'participant_role' => 'Client Representative', 'is_approved' => true],
+                ['participant_name' => 'Project Manager', 'participant_role' => 'PM', 'is_approved' => true],
+                ['participant_name' => 'Tech Lead', 'participant_role' => 'TL', 'is_approved' => true],
+                ['participant_name' => 'Perwakilan Divisi Keuangan (dummy)', 'participant_role' => 'Finance Division', 'is_approved' => $allApproved],
+            ];
+
+            foreach ($stakeholders as $s) {
+                \App\Models\KickoffApproval::updateOrCreate(
+                    ['mom_id' => $momModel->mom_id, 'participant_name' => $s['participant_name']],
+                    [
+                        'participant_role' => $s['participant_role'],
+                        'user_id' => self::SEED_PM_USER_ID,
+                        'is_approved' => $s['is_approved'],
+                        'approved_at' => $s['is_approved'] ? Carbon::now('Asia/Jakarta') : null,
+                    ]
+                );
+            }
         }
 
         // 7. Resource Matrices
         $resources = $uiSeed['dummyResources'] ?? [];
-        ResourceMatrix::where('project_id', '01924b1e-7f32-7a81-9b12-45e8a1234567')->delete();
+        ResourceMatrix::where('project_id', self::MAIN_PROJECT_ID)->delete();
         foreach ($resources as $res) {
             ResourceMatrix::create([
-                'project_id' => '01924b1e-7f32-7a81-9b12-45e8a1234567',
+                'project_id' => self::MAIN_PROJECT_ID,
                 'role' => $res['role'],
                 'person_name' => $res['personName'],
                 'is_dummy' => $res['isDummy'] ?? true,
@@ -194,20 +262,18 @@ class DatabaseSeeder extends Seeder
                 'allocation_percent' => $res['allocationPercent'] ?? 100,
                 'start_date' => $res['startDate'],
                 'end_date' => $res['endDate'],
-                'updated_by' => '01924b1e-7f32-7c40-8a01-9c0010100101',
+                'updated_by' => self::SEED_PM_USER_ID,
             ]);
         }
 
-        // 8. RACI Templates
+        // 8. RACI Templates (7 peran SOP tetap untuk UI-K-E3-07)
         $raciProcesses = [
-            1 => ['Intake & Inisiasi Proyek', ['AM' => 'A', 'PM' => 'R', 'TL' => 'C', 'Developer' => 'I']],
-            2 => ['Analisis Kebutuhan & Kondisi Awal', ['PM' => 'A', 'TL' => 'R', 'Developer' => 'C']],
-            3 => ['Penyusunan Baseline Matriks', ['PM' => 'A', 'TL' => 'R', 'Developer' => 'C']],
-            4 => ['Penetapan Tanggal Rencana & H-1', ['PM' => 'A', 'TL' => 'C']],
-            5 => ['Estimasi Jam Kerja Pekerjaan', ['TL' => 'A', 'Developer' => 'R', 'PM' => 'I']],
-            6 => ['Alokasi Matriks Sumber Daya (SDM)', ['PM' => 'A', 'TL' => 'C']],
-            7 => ['Pelaksanaan Kickoff Meeting', ['PM' => 'A', 'TL' => 'C', 'Developer' => 'I']],
-            8 => ['Penyusunan & Persetujuan MoM Kickoff', ['PM' => 'A', 'TL' => 'C', 'Developer' => 'I']],
+            1 => ['Initial project analysis', ['AM' => 'I', 'PMO' => '-', 'PM' => 'A', 'TL' => 'R', 'Developer' => 'C', 'TW' => '-', 'User' => '-']],
+            2 => ['Baseline (scope, deliverable, timeline)', ['AM' => 'I', 'PMO' => '-', 'PM' => 'A', 'TL' => 'R', 'Developer' => 'C', 'TW' => '-', 'User' => 'C']],
+            3 => ['Technical plan dan estimasi', ['AM' => '-', 'PMO' => 'I', 'PM' => 'A', 'TL' => 'R', 'Developer' => 'C', 'TW' => '-', 'User' => '-']],
+            4 => ['Project plan dan roadmap', ['AM' => 'I', 'PMO' => 'C', 'PM' => 'A', 'TL' => 'R', 'Developer' => 'I', 'TW' => '-', 'User' => 'I']],
+            5 => ['Resource matrix', ['AM' => '-', 'PMO' => 'C', 'PM' => 'A', 'TL' => 'R', 'Developer' => 'I', 'TW' => '-', 'User' => '-']],
+            6 => ['Kickoff dan MoM', ['AM' => 'I', 'PMO' => 'C', 'PM' => 'A', 'TL' => 'C', 'Developer' => 'I', 'TW' => 'R', 'User' => 'C']],
         ];
 
         foreach ($raciProcesses as $pNo => $pData) {

@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasUuidV7;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Baseline extends Model
 {
+    use HasUuidV7;
+
     protected $table = 'baselines';
     protected $primaryKey = 'baseline_id';
 
@@ -19,14 +22,12 @@ class Baseline extends Model
         'status',
         'approved_by',
         'approved_at',
-        'simulator_mode',
         'is_complete',
         'created_by',
     ];
 
     protected $casts = [
         'version' => 'integer',
-        'simulator_mode' => 'integer',
         'is_complete' => 'boolean',
         'baseline_date' => 'date:Y-m-d',
         'approved_at' => 'datetime',

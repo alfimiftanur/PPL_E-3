@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Services\ProjectWorkflowService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -13,13 +13,14 @@ use Tests\TestCase;
  */
 class F2IntegrationTest extends TestCase
 {
-    private const PROJECT_ID = '01924b1e-7f32-7a81-9b12-45e8a1234567';
+    use RefreshDatabase;
+
     private const EMPLOYEE_ID = '01929b4a-5f10-7a22-9d44-3c8f1b2e7a90';
 
     protected function setUp(): void
     {
         parent::setUp();
-        app(ProjectWorkflowService::class)->resetState();
+        $this->seed();
         config([
             'services.d1.mode' => 'mock',
             'services.f2.mode' => 'real',

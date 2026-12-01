@@ -9,11 +9,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('kickoff_approvals', function (Blueprint $table) {
-            $table->id('approval_id');
-            $table->unsignedBigInteger('mom_id');
+            $table->uuid('approval_id')->primary();
+            $table->uuid('mom_id');
             $table->string('participant_name', 255);
             $table->string('participant_role', 128)->nullable();
-            $table->string('user_id', 64)->nullable();
+            $table->uuid('user_id')->nullable();
             $table->boolean('is_approved')->default(false);
             $table->timestamp('approved_at')->nullable();
             $table->timestamps();

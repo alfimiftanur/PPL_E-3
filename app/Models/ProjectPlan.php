@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasUuidV7;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ProjectPlan extends Model
 {
+    use HasUuidV7;
+
     protected $table = 'project_plans';
     protected $primaryKey = 'plan_id';
 

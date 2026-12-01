@@ -3,16 +3,21 @@
 namespace Tests\Feature;
 
 use App\Services\ProjectWorkflowService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ProjectWorkflowTest extends TestCase
 {
+    use RefreshDatabase;
+
     private const PROJECT_ID = '01924b1e-7f32-7a81-9b12-45e8a1234567';
+
+    private const DRAFT_PROJECT_ID = '01924b1e-7f32-7a81-9b12-45e8a1234568';
 
     protected function setUp(): void
     {
         parent::setUp();
-        app(ProjectWorkflowService::class)->resetState();
+        $this->seed();
     }
 
     private function authHeaders(): array
@@ -87,20 +92,23 @@ class ProjectWorkflowTest extends TestCase
         $this->assertSame($first['createdAt'], $second['createdAt']);
         $this->assertSame($first['createdBy'], $second['createdBy']);
         $this->assertSame('Kondisi B', $second['projectCondition']);
-        $this->assertSame('1', $second['analysisId']);
+        $this->assertSame($first['analysisId'], $second['analysisId']);
     }
 
-    public function test_initial_analysis_project_id_invariant_and_normalization(): void
+    public function test_initial_analysis_project_id_invariant_and_database_source(): void
     {
         $service = app(ProjectWorkflowService::class);
         $url = '/api/v1/projects/'.self::PROJECT_ID.'/initial-analysis';
 
-        // 1. Reset state has projectId matching project.projectId
-        $state = $service->getState();
+        // 1. State from DB has projectId matching project.projectId
+        $state = $service->getState(self::PROJECT_ID);
         $this->assertSame(self::PROJECT_ID, $state['initialAnalysis']['projectId']);
         $this->assertSame($state['project']['projectId'], $state['initialAnalysis']['projectId']);
 
-        // 2. Save initial analysis retains projectId in response and state
+        // 2. Deleting legacy JSON cache file does not affect DB state
+        @unlink(storage_path('app/workflow_state.json'));
+
+        // 3. Save initial analysis retains projectId in response and state
         $saved = $this->postJson($url, [
             'projectNeed' => 'Kebutuhan Uji',
             'projectCondition' => 'Kondisi Uji',
@@ -110,30 +118,20 @@ class ProjectWorkflowTest extends TestCase
 
         $this->assertSame(self::PROJECT_ID, $saved['projectId']);
 
-        // 3. Overview API returns matching projectId
+        // 4. Overview API returns matching projectId directly from MySQL
         $overview = $this->getJson('/api/v1/projects/'.self::PROJECT_ID.'/overview', $this->authHeaders())
             ->assertOk()
             ->json('state');
         $this->assertSame(self::PROJECT_ID, $overview['initialAnalysis']['projectId']);
+        $this->assertSame('Kebutuhan Uji', $overview['initialAnalysis']['projectNeed']);
 
-        // 4. Clear initial analysis keeps projectId
+        // 5. Clear initial analysis keeps projectId
         $cleared = $this->deleteJson($url, [], $this->authHeaders())
             ->assertOk()
             ->json('initialAnalysis');
         $this->assertSame(self::PROJECT_ID, $cleared['projectId']);
         $this->assertSame('Belum dicatat', $cleared['status']);
         $this->assertFalse($cleared['isSaved']);
-
-        // 5. Normalization for legacy state lacking projectId
-        $runtimePath = storage_path('app/workflow_state.json');
-        $legacy = json_decode((string) file_get_contents($runtimePath), true);
-        unset($legacy['initialAnalysis']['projectId']);
-        file_put_contents($runtimePath, json_encode($legacy, JSON_PRETTY_PRINT));
-
-        // When reading legacy state, projectId is seamlessly restored without data loss
-        $normalizedState = $service->getState();
-        $this->assertSame(self::PROJECT_ID, $normalizedState['initialAnalysis']['projectId']);
-        $this->assertSame('Belum dicatat', $normalizedState['initialAnalysis']['status']);
     }
 
     public function test_api_planned_date_calculates_h_minus_1_working_day_skipping_weekend(): void
@@ -155,23 +153,34 @@ class ProjectWorkflowTest extends TestCase
             ->assertJsonPath('message', 'Tanggal rencana tidak valid.');
     }
 
-    public function test_api_baseline_simulator_and_approval_flow(): void
+    public function test_api_baseline_completeness_and_approval_flow(): void
     {
-        // Mode 2 (incomplete) blocks approval with 422
-        $this->postJson('/api/v1/projects/'.self::PROJECT_ID.'/baselines/simulator-mode', [
-            'mode' => 2,
-        ], $this->authHeaders())->assertOk();
+        // Draft project starts with incomplete matrices -> blocks approval with 422
+        $this->postJson('/api/v1/projects/'.self::DRAFT_PROJECT_ID.'/baselines', [
+            'matrices' => [
+                'scope' => [['module' => 'Modul Auth', 'description' => 'Autentikasi', 'picRole' => 'TL']],
+                'deliverable' => [['module' => 'Modul Auth', 'description' => 'Spec OpenAPI', 'picRole' => 'TL']],
+                'timeline' => [],
+            ],
+        ], $this->authHeaders())
+            ->assertOk()
+            ->assertJsonPath('baseline.isComplete', false);
 
-        $this->postJson('/api/v1/projects/'.self::PROJECT_ID.'/baselines/approve', [], $this->authHeaders())
+        $this->postJson('/api/v1/projects/'.self::DRAFT_PROJECT_ID.'/baselines/approve', [], $this->authHeaders())
             ->assertStatus(422)
-            ->assertJsonPath('code', 'BASELINE_INCOMPLETE');
+            ->assertJsonPath('code', 'BASELINE_INCOMPLETE')
+            ->assertJsonPath('missingMatrices', ['timeline']);
 
-        // Mode 1 (complete draft) allows approval -> status becomes APPROVED
-        $this->postJson('/api/v1/projects/'.self::PROJECT_ID.'/baselines/simulator-mode', [
-            'mode' => 1,
-        ], $this->authHeaders())->assertOk();
+        // Complete the 3rd matrix -> approval succeeds
+        $this->postJson('/api/v1/projects/'.self::DRAFT_PROJECT_ID.'/baselines', [
+            'matrices' => [
+                'timeline' => [['module' => 'Modul Auth', 'description' => 'Fase 1', 'picRole' => 'TL']],
+            ],
+        ], $this->authHeaders())
+            ->assertOk()
+            ->assertJsonPath('baseline.isComplete', true);
 
-        $this->postJson('/api/v1/projects/'.self::PROJECT_ID.'/baselines/approve', [], $this->authHeaders())
+        $this->postJson('/api/v1/projects/'.self::DRAFT_PROJECT_ID.'/baselines/approve', [], $this->authHeaders())
             ->assertOk()
             ->assertJsonPath('baseline.status', 'APPROVED');
     }

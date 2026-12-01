@@ -60,6 +60,7 @@
 
             <!-- Action Buttons -->
             <div class="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
+                @if ($canWrite ?? true)
                 <button type="button" id="btnSaveDate" class="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-nimbus-primary hover:bg-nimbus-primaryHover text-white text-[13px] font-semibold shadow-xs transition-colors">
                     <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
@@ -76,6 +77,9 @@
                     </svg>
                     <span>Reset / Hitung Ulang</span>
                 </button>
+                @else
+                <span class="text-[12px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg">Mode baca saja</span>
+                @endif
             </div>
 
             <!-- Timestamp Footer -->
@@ -148,7 +152,12 @@
         </section>
     </div>
 
-    <!-- BOTTOM SECTION: PROJECT PLAN DETAIL (SPRINT 2 LOCKED) -->
+    @php
+        $plan = $state['projectPlan'] ?? [];
+        $hasApprovedBaseline = ($plan['hasApprovedBaseline'] ?? false) === true;
+    @endphp
+
+    <!-- BOTTOM SECTION: PROJECT PLAN DETAIL (FTR-K-E3-05) -->
     <section class="mt-10 pt-6 border-t border-nimbus-border">
         <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
             <div>
@@ -156,116 +165,88 @@
                     Project Plan Detail (Scope, Deliverable, Timeline, Roadmap)
                 </h2>
                 <p class="text-[12.5px] text-nimbus-slate mt-1 leading-relaxed">
-                    Area empat bagian detail project plan saat ini dinonaktifkan sementara hingga penetapan tanggal rencana PM dikunci dan disetujui.
+                    Penyusunan rincian 4 bagian project plan oleh Project Manager setelah baseline resmi disetujui.
                 </p>
             </div>
 
-            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#e8eef7] text-[#334155] text-[11px] font-bold shrink-0">
-                <svg class="w-3.5 h-3.5 text-[#475569]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                </svg>
-                <span>Terkunci: Menunggu Pengesahan Baseline</span>
-            </span>
+            @if ($hasApprovedBaseline)
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#d1fae5] text-[#047857] text-[11px] font-bold shrink-0">
+                    <span class="w-2 h-2 rounded-full bg-[#059669]"></span>
+                    <span>Terbuka: Baseline Disetujui</span>
+                </span>
+            @else
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#e8eef7] text-[#334155] text-[11px] font-bold shrink-0">
+                    <svg class="w-3.5 h-3.5 text-[#475569]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                    </svg>
+                    <span>Terkunci: Menunggu Pengesahan Baseline</span>
+                </span>
+            @endif
         </div>
 
-        <!-- 4 Kartu Terkunci Sprint 2 -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mt-5">
-            <!-- 01/04 Scope Detail Matrix -->
-            <div class="bg-[#f4f7fb] border border-[#e6ecf5] rounded-xl p-5 flex flex-col justify-between min-h-[195px]">
-                <div>
-                    <div class="flex items-center justify-between text-[#64748b]">
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="4" y="4" width="16" height="16" rx="2"/>
-                            <line x1="8" y1="9" x2="16" y2="9"/>
-                            <line x1="8" y1="13" x2="14" y2="13"/>
-                        </svg>
-                        <span class="font-mono text-[11.5px]">01/04</span>
-                    </div>
-                    <h3 class="text-[14.5px] font-display font-bold text-[#475569] mt-3.5">
-                        Scope Detail Matrix
-                    </h3>
-                    <p class="text-[11.5px] text-[#64748b] leading-relaxed mt-1.5">
-                        WBS Breakdown, sub-modul integrasi, dan batasan operasional modul core.
-                    </p>
-                </div>
-                <div class="flex justify-end mt-4">
-                    <span class="font-mono text-[10.5px] px-2.5 py-0.5 rounded bg-[#eaf0f8] text-[#64748b]">Sprint 2</span>
-                </div>
+        @if ($hasApprovedBaseline)
+            <div class="mt-4 rounded-xl border border-[#a7f3d0] bg-[#f0fdf4] px-4 py-3 text-[12.5px] text-[#047857] font-medium">
+                Baseline berstatus <strong>Disetujui</strong>. Empat bagian Project Plan di bawah aktif dan siap diisi.
             </div>
 
-            <!-- 02/04 Deliverable Specifications -->
-            <div class="bg-[#f4f7fb] border border-[#e6ecf5] rounded-xl p-5 flex flex-col justify-between min-h-[195px]">
-                <div>
-                    <div class="flex items-center justify-between text-[#64748b]">
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="4" y="4" width="16" height="16" rx="2"/>
-                            <path d="m8 12 2 2 4-4"/>
-                            <line x1="8" y1="17" x2="16" y2="17"/>
-                        </svg>
-                        <span class="font-mono text-[11.5px]">02/04</span>
-                    </div>
-                    <h3 class="text-[14.5px] font-display font-bold text-[#475569] mt-3.5">
-                        Deliverable Specifications
-                    </h3>
-                    <p class="text-[11.5px] text-[#64748b] leading-relaxed mt-1.5">
-                        Daftar artefak teknis, dokumentasi API Swagger, dan pengujian SIT/UAT.
-                    </p>
+            <div class="mt-5 bg-white border border-nimbus-border rounded-xl shadow-card overflow-hidden">
+                <div class="px-4 sm:px-6 pt-3 bg-[#f8fafc] border-b border-nimbus-border flex items-center gap-4 overflow-x-auto no-scrollbar">
+                    <button type="button" data-plan-tab="scope" class="plan-tab-btn pb-3 border-b-2 border-nimbus-primary text-nimbus-primary font-display font-bold text-[12.5px] flex items-center gap-2 whitespace-nowrap shrink-0">
+                        <span>1. Scope</span>
+                        <span id="badgePlanScope" class="px-2 py-0.5 rounded-full bg-[#e8f0fe] text-nimbus-primary text-[10.5px] font-bold">Siap</span>
+                    </button>
+                    <button type="button" data-plan-tab="deliverable" class="plan-tab-btn pb-3 border-b-2 border-transparent text-nimbus-slate hover:text-nimbus-ink font-display font-semibold text-[12.5px] flex items-center gap-2 whitespace-nowrap shrink-0">
+                        <span>2. Deliverable</span>
+                        <span id="badgePlanDeliverable" class="px-2 py-0.5 rounded-full bg-[#e8f0fe] text-nimbus-slate text-[10.5px] font-bold">Siap</span>
+                    </button>
+                    <button type="button" data-plan-tab="timeline" class="plan-tab-btn pb-3 border-b-2 border-transparent text-nimbus-slate hover:text-nimbus-ink font-display font-semibold text-[12.5px] flex items-center gap-2 whitespace-nowrap shrink-0">
+                        <span>3. Timeline</span>
+                        <span id="badgePlanTimeline" class="px-2 py-0.5 rounded-full bg-[#e8f0fe] text-nimbus-slate text-[10.5px] font-bold">Siap</span>
+                    </button>
+                    <button type="button" data-plan-tab="roadmap" class="plan-tab-btn pb-3 border-b-2 border-transparent text-nimbus-slate hover:text-nimbus-ink font-display font-semibold text-[12.5px] flex items-center gap-2 whitespace-nowrap shrink-0">
+                        <span>4. Roadmap</span>
+                        <span id="badgePlanRoadmap" class="px-2 py-0.5 rounded-full bg-[#e8f0fe] text-nimbus-slate text-[10.5px] font-bold">Siap</span>
+                    </button>
                 </div>
-                <div class="flex justify-end mt-4">
-                    <span class="font-mono text-[10.5px] px-2.5 py-0.5 rounded bg-[#eaf0f8] text-[#64748b]">Sprint 2</span>
-                </div>
-            </div>
 
-            <!-- 03/04 Timeline & Milestone Gantt -->
-            <div class="bg-[#f4f7fb] border border-[#e6ecf5] rounded-xl p-5 flex flex-col justify-between min-h-[195px]">
-                <div>
-                    <div class="flex items-center justify-between text-[#64748b]">
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-                            <line x1="16" y1="2" x2="16" y2="6"/>
-                            <line x1="8" y1="2" x2="8" y2="6"/>
-                            <line x1="3" y1="10" x2="21" y2="10"/>
-                        </svg>
-                        <span class="font-mono text-[11.5px]">03/04</span>
+                <div class="p-4 sm:p-6">
+                    <div id="plan-panel-scope" class="plan-tab-panel">
+                        <label for="scopeSectionInput" class="block text-[12.5px] font-bold text-nimbus-ink mb-2">Rincian Scope Detail Matrix</label>
+                        <textarea id="scopeSectionInput" rows="4" class="w-full rounded-lg border border-[#dce4f0] px-4 py-3 text-[13px] text-nimbus-ink focus:outline-none focus:border-nimbus-primary">{{ $plan['scopeSection'] ?? '' }}</textarea>
                     </div>
-                    <h3 class="text-[14.5px] font-display font-bold text-[#475569] mt-3.5">
-                        Timeline &amp; Milestone Gantt
-                    </h3>
-                    <p class="text-[11.5px] text-[#64748b] leading-relaxed mt-1.5">
-                        Alokasi critical path, ketergantungan tugas, dan buffer resiko implementasi.
-                    </p>
-                </div>
-                <div class="flex justify-end mt-4">
-                    <span class="font-mono text-[10.5px] px-2.5 py-0.5 rounded bg-[#eaf0f8] text-[#64748b]">Sprint 2</span>
-                </div>
-            </div>
+                    <div id="plan-panel-deliverable" class="plan-tab-panel hidden">
+                        <label for="deliverableSectionInput" class="block text-[12.5px] font-bold text-nimbus-ink mb-2">Rincian Deliverable Specifications</label>
+                        <textarea id="deliverableSectionInput" rows="4" class="w-full rounded-lg border border-[#dce4f0] px-4 py-3 text-[13px] text-nimbus-ink focus:outline-none focus:border-nimbus-primary">{{ $plan['deliverableSection'] ?? '' }}</textarea>
+                    </div>
+                    <div id="plan-panel-timeline" class="plan-tab-panel hidden">
+                        <label for="timelineSectionInput" class="block text-[12.5px] font-bold text-nimbus-ink mb-2">Rincian Timeline &amp; Milestone</label>
+                        <textarea id="timelineSectionInput" rows="4" class="w-full rounded-lg border border-[#dce4f0] px-4 py-3 text-[13px] text-nimbus-ink focus:outline-none focus:border-nimbus-primary">{{ $plan['timelineSection'] ?? '' }}</textarea>
+                    </div>
+                    <div id="plan-panel-roadmap" class="plan-tab-panel hidden">
+                        <label for="roadmapSectionInput" class="block text-[12.5px] font-bold text-nimbus-ink mb-2">Strategic Architecture Roadmap</label>
+                        <textarea id="roadmapSectionInput" rows="4" class="w-full rounded-lg border border-[#dce4f0] px-4 py-3 text-[13px] text-nimbus-ink focus:outline-none focus:border-nimbus-primary">{{ $plan['roadmapSection'] ?? '' }}</textarea>
+                    </div>
 
-            <!-- 04/04 Strategic Architecture Roadmap -->
-            <div class="bg-[#f4f7fb] border border-[#e6ecf5] rounded-xl p-5 flex flex-col justify-between min-h-[195px]">
-                <div>
-                    <div class="flex items-center justify-between text-[#64748b]">
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="3" y="3" width="6" height="6" rx="1"/>
-                            <rect x="15" y="9" width="6" height="6" rx="1"/>
-                            <rect x="3" y="15" width="6" height="6" rx="1"/>
-                            <path d="M9 6h3v6h3"/>
-                            <path d="M9 18h3v-6"/>
-                        </svg>
-                        <span class="font-mono text-[11.5px]">04/04</span>
+                    <p id="planDetailFeedback" class="hidden mt-3 text-[12px] font-semibold px-3 py-2 rounded-lg"></p>
+
+                    <div class="mt-5 pt-4 border-t border-[#f1f5f9] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <span class="text-[11.5px] text-nimbus-muted">Keempat bagian wajib diisi lengkap. Berpindah tab tidak menghapus isian.</span>
+                        @if ($canWrite ?? true)
+                        <button type="button" id="btnSaveProjectPlanDetail" class="px-5 py-2.5 rounded-lg bg-nimbus-primary hover:bg-nimbus-primaryHover text-white text-[12.5px] font-bold shadow-xs transition-colors">
+                            Simpan Project Plan
+                        </button>
+                        @else
+                        <span class="text-[12px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg">Mode baca saja</span>
+                        @endif
                     </div>
-                    <h3 class="text-[14.5px] font-display font-bold text-[#475569] mt-3.5">
-                        Strategic Architecture Roadmap
-                    </h3>
-                    <p class="text-[11.5px] text-[#64748b] leading-relaxed mt-1.5">
-                        Diagram arsitektur microservices, skalabilitas database, dan gateway sync.
-                    </p>
-                </div>
-                <div class="flex justify-end mt-4">
-                    <span class="font-mono text-[10.5px] px-2.5 py-0.5 rounded bg-[#eaf0f8] text-[#64748b]">Sprint 2</span>
                 </div>
             </div>
-        </div>
+        @else
+            <div class="mt-4 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] px-4 py-3 text-[12.5px] text-nimbus-slate">
+                Empat bagian Project Plan tetap terkunci sampai baseline disetujui melalui halaman <a href="{{ route('projects.baseline-review') }}" class="text-nimbus-primary font-semibold underline">Tinjau &amp; Persetujuan</a>.
+            </div>
+        @endif
     </section>
 @endsection
 
@@ -275,7 +256,7 @@
         const PROJECT_ID = @json($state['project']['projectId'] ?? '01924b1e-7f32-7a81-9b12-45e8a1234567');
         const API_BASE = `/api/v1/projects/${PROJECT_ID}`;
         const HEADERS = {
-            'Authorization': 'Bearer mock-token',
+            ...window.e3AuthHeaders(),
             'Content-Type': 'application/json',
             'Accept': 'application/json',
         };
@@ -335,7 +316,7 @@
         const presets = @json($state['plannedDatePresets'] ?? []);
         let presetIndex = 0;
 
-        btnSave.addEventListener('click', () => saveDateViaApi(input.value));
+        btnSave?.addEventListener('click', () => saveDateViaApi(input.value));
         input.addEventListener('change', () => saveDateViaApi(input.value));
 
         btnReset.addEventListener('click', () => {
@@ -347,6 +328,67 @@
             } else {
                 input.value = '10/19/2026';
                 saveDateViaApi('10/19/2026');
+            }
+        });
+
+        // Project Plan Detail 4-tab switching & save
+        const planTabs = document.querySelectorAll('.plan-tab-btn');
+        const planPanels = {
+            scope: document.getElementById('plan-panel-scope'),
+            deliverable: document.getElementById('plan-panel-deliverable'),
+            timeline: document.getElementById('plan-panel-timeline'),
+            roadmap: document.getElementById('plan-panel-roadmap'),
+        };
+        const btnSaveDetail = document.getElementById('btnSaveProjectPlanDetail');
+        const detailFeedback = document.getElementById('planDetailFeedback');
+
+        planTabs.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const target = btn.getAttribute('data-plan-tab');
+                planTabs.forEach((b) => {
+                    const active = b.getAttribute('data-plan-tab') === target;
+                    b.classList.toggle('border-nimbus-primary', active);
+                    b.classList.toggle('text-nimbus-primary', active);
+                    b.classList.toggle('font-bold', active);
+                    b.classList.toggle('border-transparent', !active);
+                    b.classList.toggle('text-nimbus-slate', !active);
+                    b.classList.toggle('font-semibold', !active);
+                });
+                Object.keys(planPanels).forEach((k) => {
+                    planPanels[k]?.classList.toggle('hidden', k !== target);
+                });
+            });
+        });
+
+        btnSaveDetail?.addEventListener('click', async () => {
+            btnSaveDetail.disabled = true;
+            btnSaveDetail.textContent = 'Menyimpan...';
+            try {
+                const res = await fetch(`${API_BASE}/project-plan-detail`, {
+                    method: 'POST',
+                    headers: HEADERS,
+                    body: JSON.stringify({
+                        scopeSection: document.getElementById('scopeSectionInput')?.value || '',
+                        deliverableSection: document.getElementById('deliverableSectionInput')?.value || '',
+                        timelineSection: document.getElementById('timelineSectionInput')?.value || '',
+                        roadmapSection: document.getElementById('roadmapSectionInput')?.value || '',
+                    }),
+                });
+                const payload = await res.json();
+                if (detailFeedback) {
+                    detailFeedback.textContent = payload.message || (res.ok ? 'Project plan tersimpan.' : 'Gagal menyimpan.');
+                    detailFeedback.className = res.ok
+                        ? 'mt-3 text-[12px] font-semibold px-3 py-2 rounded-lg bg-[#d1fae5] text-[#047857]'
+                        : 'mt-3 text-[12px] font-semibold px-3 py-2 rounded-lg bg-[#fee2e2] text-[#b91c1c]';
+                }
+            } catch (e) {
+                if (detailFeedback) {
+                    detailFeedback.textContent = 'Data belum tersimpan. Coba lagi.';
+                    detailFeedback.className = 'mt-3 text-[12px] font-semibold px-3 py-2 rounded-lg bg-[#fee2e2] text-[#b91c1c]';
+                }
+            } finally {
+                btnSaveDetail.disabled = false;
+                btnSaveDetail.textContent = 'Simpan Project Plan';
             }
         });
     })();

@@ -2,17 +2,20 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasUuidV7;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class BaselineMatrixRow extends Model
 {
+    use HasUuidV7;
+
     protected $table = 'baseline_matrix_rows';
     protected $primaryKey = 'row_id';
 
     protected $fillable = [
         'baseline_id',
-        'baseline_item_id',
+        'item_code',
         'matrix_type',
         'module',
         'description',
