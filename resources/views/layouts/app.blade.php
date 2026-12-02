@@ -183,6 +183,18 @@
                     <span>MoM Kickoff</span>
                 </a>
                 @endif
+
+                @if($canMenu('audit.read'))
+                <!-- Log Audit -->
+                @php $isAuditLog = ($activeMenu ?? '') === 'audit-log'; @endphp
+                <a href="{{ route('projects.audit-log') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isAuditLog ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
+                    <svg class="w-4 h-4 {{ $isAuditLog ? 'text-white' : 'text-[#475569]' }} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 8v4l3 3"/>
+                        <circle cx="12" cy="12" r="9"/>
+                    </svg>
+                    <span>Log Audit</span>
+                </a>
+                @endif
             </nav>
         </div>
 
