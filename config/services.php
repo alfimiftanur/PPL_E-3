@@ -38,7 +38,7 @@ return [
     // Pengaturan modul E-3: fallback JSON (nonaktif secara bawaan) & versi layanan
     'e3' => [
         'json_fallback' => filter_var(env('E3_JSON_FALLBACK', false), FILTER_VALIDATE_BOOLEAN),
-        'version' => env('E3_VERSION', '0.4.0'),
+        'version' => env('E3_VERSION', '0.4.1'),
     ],
 
     // Mock token & role configuration for bearer token authentication.
