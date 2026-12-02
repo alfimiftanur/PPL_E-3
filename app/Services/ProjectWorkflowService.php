@@ -80,39 +80,55 @@ class ProjectWorkflowService
         string $projectCondition,
         ?array $actor = null
     ): array {
-        $actorId = (string) ($actor['id'] ?? self::DEFAULT_PM_USER_ID);
+        $context = $this->normalizeContext($actor, "/api/v1/projects/{$projectId}/initial-analysis");
+        $actorId = $context['actor_id'];
         $now = Carbon::now('Asia/Jakarta');
 
         try {
-            $existing = InitialAnalysis::where('project_id', $projectId)->first();
-            $isUpdate = $existing !== null && (bool) $existing->is_saved === true;
+            $analysis = DB::transaction(function () use ($projectId, $projectNeed, $projectCondition, $actorId, $now, $context) {
+                $existing = InitialAnalysis::where('project_id', $projectId)->first();
+                $before = $this->initialAnalysisSnapshot($existing);
+                $isUpdate = $existing !== null && (bool) $existing->is_saved === true;
 
-            if ($existing) {
-                if (! $isUpdate) {
-                    $existing->created_by = $actorId;
-                    $existing->created_at = $now;
+                if ($existing) {
+                    if (! $isUpdate) {
+                        $existing->created_by = $actorId;
+                        $existing->created_at = $now;
+                    }
+                    $existing->project_need = $projectNeed;
+                    $existing->project_condition = $projectCondition;
+                    $existing->status = 'Tersimpan';
+                    $existing->is_saved = true;
+                    $existing->updated_by = $actorId;
+                    $existing->updated_at = $now;
+                    $existing->save();
+                    $saved = $existing->fresh();
+                } else {
+                    $saved = InitialAnalysis::create([
+                        'project_id' => $projectId,
+                        'project_need' => $projectNeed,
+                        'project_condition' => $projectCondition,
+                        'status' => 'Tersimpan',
+                        'is_saved' => true,
+                        'created_by' => $actorId,
+                        'updated_by' => $actorId,
+                    ]);
                 }
-                $existing->project_need = $projectNeed;
-                $existing->project_condition = $projectCondition;
-                $existing->status = 'Tersimpan';
-                $existing->is_saved = true;
-                $existing->updated_by = $actorId;
-                $existing->updated_at = $now;
-                $existing->save();
-                $analysis = $existing;
-            } else {
-                $analysis = InitialAnalysis::create([
-                    'project_id' => $projectId,
-                    'project_need' => $projectNeed,
-                    'project_condition' => $projectCondition,
-                    'status' => 'Tersimpan',
-                    'is_saved' => true,
-                    'created_by' => $actorId,
-                    'updated_by' => $actorId,
-                ]);
-            }
 
-            return $this->formatInitialAnalysis($analysis->fresh(), $projectId);
+                $this->recordAudit($context, [
+                    'action' => 'SAVE_INITIAL_ANALYSIS',
+                    'entity_type' => 'initial_analysis',
+                    'entity_id' => (string) $saved->analysis_id,
+                    'project_id' => $projectId,
+                    'result' => 'BERHASIL',
+                    'before' => $before,
+                    'after' => $this->initialAnalysisSnapshot($saved),
+                ]);
+
+                return $saved;
+            });
+
+            return $this->formatInitialAnalysis($analysis, $projectId);
         } catch (\Throwable $e) {
             Log::error('ProjectWorkflowService::saveInitialAnalysis gagal: '.$e->getMessage(), [
                 'projectId' => $projectId,
@@ -123,22 +139,43 @@ class ProjectWorkflowService
         }
     }
 
-    public function clearInitialAnalysis(string $projectId): array
+    public function clearInitialAnalysis(string $projectId, ?array $actor = null): array
     {
-        try {
-            $analysis = InitialAnalysis::updateOrCreate(
-                ['project_id' => $projectId],
-                [
-                    'project_need' => '',
-                    'project_condition' => '',
-                    'status' => 'Belum dicatat',
-                    'is_saved' => false,
-                    'created_by' => null,
-                    'updated_by' => null,
-                ]
-            );
+        $context = $this->normalizeContext($actor, "/api/v1/projects/{$projectId}/initial-analysis");
+        $context['request_method'] = $actor['request_method'] ?? 'DELETE';
 
-            return $this->formatInitialAnalysis($analysis->fresh(), $projectId);
+        try {
+            $analysis = DB::transaction(function () use ($projectId, $context) {
+                $existing = InitialAnalysis::where('project_id', $projectId)->first();
+                $before = $this->initialAnalysisSnapshot($existing);
+
+                $cleared = InitialAnalysis::updateOrCreate(
+                    ['project_id' => $projectId],
+                    [
+                        'project_need' => '',
+                        'project_condition' => '',
+                        'status' => 'Belum dicatat',
+                        'is_saved' => false,
+                        'created_by' => null,
+                        'updated_by' => null,
+                    ]
+                );
+                $cleared->refresh();
+
+                $this->recordAudit($context, [
+                    'action' => 'CLEAR_INITIAL_ANALYSIS',
+                    'entity_type' => 'initial_analysis',
+                    'entity_id' => (string) $cleared->analysis_id,
+                    'project_id' => $projectId,
+                    'result' => 'BERHASIL',
+                    'before' => $before,
+                    'after' => $this->initialAnalysisSnapshot($cleared),
+                ]);
+
+                return $cleared;
+            });
+
+            return $this->formatInitialAnalysis($analysis, $projectId);
         } catch (\Throwable $e) {
             Log::error('ProjectWorkflowService::clearInitialAnalysis gagal: '.$e->getMessage(), [
                 'projectId' => $projectId,
@@ -625,29 +662,45 @@ class ProjectWorkflowService
             $h1->subDay();
         }
 
-        $actorId = (string) ($actor['id'] ?? self::DEFAULT_PM_USER_ID);
+        $context = $this->normalizeContext($actor, "/api/v1/projects/{$projectId}/planned-date");
+        $actorId = $context['actor_id'];
 
         try {
-            $latestBaseline = Baseline::where('project_id', $projectId)->orderByDesc('version')->first();
-            $existing = ProjectPlan::where('project_id', $projectId)->latest('plan_id')->first();
+            $plan = DB::transaction(function () use ($projectId, $parsed, $h1, $actorId, $context) {
+                $latestBaseline = Baseline::where('project_id', $projectId)->orderByDesc('version')->first();
+                $existing = ProjectPlan::where('project_id', $projectId)->latest('plan_id')->first();
+                $before = $this->plannedDateSnapshot($existing);
 
-            if ($existing) {
-                $existing->update([
-                    'planned_date' => $parsed->format('Y-m-d'),
-                    'due_date_h1' => $h1->format('Y-m-d'),
-                    'baseline_id' => $existing->baseline_id ?? $latestBaseline?->baseline_id,
-                    'updated_by' => $actorId,
-                ]);
-                $plan = $existing->fresh();
-            } else {
-                $plan = ProjectPlan::create([
+                if ($existing) {
+                    $existing->update([
+                        'planned_date' => $parsed->format('Y-m-d'),
+                        'due_date_h1' => $h1->format('Y-m-d'),
+                        'baseline_id' => $existing->baseline_id ?? $latestBaseline?->baseline_id,
+                        'updated_by' => $actorId,
+                    ]);
+                    $saved = $existing->fresh();
+                } else {
+                    $saved = ProjectPlan::create([
+                        'project_id' => $projectId,
+                        'planned_date' => $parsed->format('Y-m-d'),
+                        'due_date_h1' => $h1->format('Y-m-d'),
+                        'baseline_id' => $latestBaseline?->baseline_id,
+                        'updated_by' => $actorId,
+                    ]);
+                }
+
+                $this->recordAudit($context, [
+                    'action' => 'SAVE_PLANNED_DATE',
+                    'entity_type' => 'project_plan',
+                    'entity_id' => (string) $saved->plan_id,
                     'project_id' => $projectId,
-                    'planned_date' => $parsed->format('Y-m-d'),
-                    'due_date_h1' => $h1->format('Y-m-d'),
-                    'baseline_id' => $latestBaseline?->baseline_id,
-                    'updated_by' => $actorId,
+                    'result' => 'BERHASIL',
+                    'before' => $before,
+                    'after' => $this->plannedDateSnapshot($saved),
                 ]);
-            }
+
+                return $saved;
+            });
 
             return $this->formatProjectPlan($plan);
         } catch (\Throwable $e) {
@@ -670,6 +723,131 @@ class ProjectWorkflowService
             'request_method' => $context['request_method'] ?? 'POST',
             'request_path' => $context['request_path'] ?? '/',
         ], $overrides));
+    }
+
+    /** @return array<string, string> */
+    private function normalizeContext(?array $input, string $defaultPath = '/'): array
+    {
+        $input ??= [];
+
+        return [
+            'actor_id' => (string) ($input['actor_id'] ?? $input['id'] ?? self::DEFAULT_PM_USER_ID),
+            'actor_role' => (string) ($input['actor_role'] ?? $input['role'] ?? config('services.auth.mock_role', 'PM')),
+            'correlation_id' => ((string) ($input['correlation_id'] ?? '')) ?: Str::uuid7()->toString(),
+            'request_method' => (string) ($input['request_method'] ?? 'POST'),
+            'request_path' => (string) ($input['request_path'] ?? $defaultPath),
+        ];
+    }
+
+    private function initialAnalysisSnapshot(?InitialAnalysis $analysis): ?array
+    {
+        if (! $analysis) {
+            return null;
+        }
+
+        return [
+            'isSaved' => (bool) $analysis->is_saved,
+            'status' => $analysis->status,
+            'needLength' => mb_strlen((string) $analysis->project_need),
+            'conditionLength' => mb_strlen((string) $analysis->project_condition),
+        ];
+    }
+
+    private function plannedDateSnapshot(?ProjectPlan $plan): ?array
+    {
+        if (! $plan) {
+            return null;
+        }
+
+        return [
+            'plannedDate' => $plan->planned_date?->format('Y-m-d'),
+            'dueDateH1' => $plan->due_date_h1?->format('Y-m-d'),
+        ];
+    }
+
+    private function projectPlanDetailSnapshot(?ProjectPlan $plan): ?array
+    {
+        if (! $plan) {
+            return null;
+        }
+
+        $sections = [
+            'scope' => trim((string) ($plan->scope_section ?? '')) !== '',
+            'deliverable' => trim((string) ($plan->deliverable_section ?? '')) !== '',
+            'timeline' => trim((string) ($plan->timeline_section ?? '')) !== '',
+            'roadmap' => trim((string) ($plan->roadmap_section ?? '')) !== '',
+        ];
+        $filledSections = array_keys(array_filter($sections));
+
+        return [
+            'filledSections' => $filledSections,
+            'filledCount' => count($filledSections),
+        ];
+    }
+
+    private function technicalPlanSnapshot(?Baseline $baseline): ?array
+    {
+        if (! $baseline) {
+            return null;
+        }
+
+        $estimates = TechnicalPlan::where('baseline_id', $baseline->baseline_id)->get();
+
+        return [
+            'baselineVersion' => (int) $baseline->version,
+            'itemCount' => $estimates->count(),
+            'totalHours' => round((float) $estimates->sum('estimate_hours'), 2),
+        ];
+    }
+
+    private function resourceMatrixSnapshot(string $projectId): array
+    {
+        $rows = ResourceMatrix::where('project_id', $projectId)->get();
+        $allocationByRole = [];
+        foreach ($rows as $row) {
+            $role = (string) $row->role;
+            $allocationByRole[$role] = ($allocationByRole[$role] ?? 0) + (int) $row->allocation_percent;
+        }
+
+        return [
+            'rowCount' => $rows->count(),
+            'allocationByRole' => $allocationByRole,
+        ];
+    }
+
+    private function kickoffAgendaSnapshot(?Kickoff $kickoff): ?array
+    {
+        if (! $kickoff) {
+            return null;
+        }
+
+        $agendaCount = count($this->parseAgenda($kickoff->agenda));
+        $points = $this->parseMaterialPoints($kickoff->material);
+        $filledPoints = count(array_filter($points, fn (array $pt) => ! empty($pt['filled'])));
+
+        return [
+            'agendaCount' => $agendaCount,
+            'filledMaterialPoints' => $filledPoints,
+            'totalMaterialPoints' => 10,
+        ];
+    }
+
+    private function momSnapshot(?Kickoff $kickoff, ?MomKickoff $mom): ?array
+    {
+        if (! $kickoff && ! $mom) {
+            return null;
+        }
+
+        $approvals = $mom ? KickoffApproval::where('mom_id', $mom->mom_id)->get() : collect();
+        $approvedCount = $approvals->where('is_approved', true)->count();
+
+        return [
+            'status' => $mom?->status ?? 'IN_PROGRESS',
+            'momAttachment' => $mom?->mom_attachment,
+            'participantCount' => $approvals->count(),
+            'approvedCount' => $approvedCount,
+            'readyForExecution' => $mom !== null && $mom->status === 'COMPLETED',
+        ];
     }
 
     private function matrixCounts(string $baselineId): array
@@ -814,12 +992,27 @@ class ProjectWorkflowService
      */
     public function saveProjectPlanDetail(string $projectId, array $sections, ?array $actor = null): array
     {
+        $context = $this->normalizeContext($actor, "/api/v1/projects/{$projectId}/project-plan-detail");
+        $existing = ProjectPlan::where('project_id', $projectId)->latest('plan_id')->first();
+        $before = $this->projectPlanDetailSnapshot($existing);
+
         $approvedBaseline = Baseline::where('project_id', $projectId)
             ->where('status', 'APPROVED')
             ->orderByDesc('version')
             ->first();
 
         if (! $approvedBaseline) {
+            $this->recordAudit($context, [
+                'action' => 'SAVE_PROJECT_PLAN',
+                'entity_type' => 'project_plan',
+                'entity_id' => $existing ? (string) $existing->plan_id : null,
+                'project_id' => $projectId,
+                'result' => 'DITOLAK',
+                'reason' => 'BASELINE_NOT_APPROVED',
+                'before' => $before,
+                'after' => $before,
+            ]);
+
             return [
                 'ok' => false,
                 'status' => 422,
@@ -863,30 +1056,43 @@ class ProjectWorkflowService
             ];
         }
 
-        $actorId = (string) ($actor['id'] ?? self::DEFAULT_PM_USER_ID);
-        $existing = ProjectPlan::where('project_id', $projectId)->latest('plan_id')->first();
+        $actorId = $context['actor_id'];
 
-        if ($existing) {
-            $existing->update([
-                'baseline_id' => $approvedBaseline->baseline_id,
-                'scope_section' => $scope,
-                'deliverable_section' => $deliverable,
-                'timeline_section' => $timeline,
-                'roadmap_section' => $roadmap,
-                'updated_by' => $actorId,
-            ]);
-            $plan = $existing->fresh();
-        } else {
-            $plan = ProjectPlan::create([
+        $plan = DB::transaction(function () use ($existing, $projectId, $approvedBaseline, $scope, $deliverable, $timeline, $roadmap, $actorId, $context, $before) {
+            if ($existing) {
+                $existing->update([
+                    'baseline_id' => $approvedBaseline->baseline_id,
+                    'scope_section' => $scope,
+                    'deliverable_section' => $deliverable,
+                    'timeline_section' => $timeline,
+                    'roadmap_section' => $roadmap,
+                    'updated_by' => $actorId,
+                ]);
+                $saved = $existing->fresh();
+            } else {
+                $saved = ProjectPlan::create([
+                    'project_id' => $projectId,
+                    'baseline_id' => $approvedBaseline->baseline_id,
+                    'scope_section' => $scope,
+                    'deliverable_section' => $deliverable,
+                    'timeline_section' => $timeline,
+                    'roadmap_section' => $roadmap,
+                    'updated_by' => $actorId,
+                ]);
+            }
+
+            $this->recordAudit($context, [
+                'action' => 'SAVE_PROJECT_PLAN',
+                'entity_type' => 'project_plan',
+                'entity_id' => (string) $saved->plan_id,
                 'project_id' => $projectId,
-                'baseline_id' => $approvedBaseline->baseline_id,
-                'scope_section' => $scope,
-                'deliverable_section' => $deliverable,
-                'timeline_section' => $timeline,
-                'roadmap_section' => $roadmap,
-                'updated_by' => $actorId,
+                'result' => 'BERHASIL',
+                'before' => $before,
+                'after' => $this->projectPlanDetailSnapshot($saved),
             ]);
-        }
+
+            return $saved;
+        });
 
         return [
             'ok' => true,
@@ -953,12 +1159,24 @@ class ProjectWorkflowService
      */
     public function saveTechnicalPlan(string $projectId, array $estimates, ?array $actor = null): array
     {
+        $context = $this->normalizeContext($actor, "/api/v1/projects/{$projectId}/technical-plan");
         $baseline = Baseline::where('project_id', $projectId)
             ->where('status', 'APPROVED')
             ->orderByDesc('version')
             ->first();
 
         if (! $baseline) {
+            $this->recordAudit($context, [
+                'action' => 'SAVE_TECHNICAL_PLAN',
+                'entity_type' => 'technical_plan',
+                'entity_id' => null,
+                'project_id' => $projectId,
+                'result' => 'DITOLAK',
+                'reason' => 'BASELINE_NOT_APPROVED',
+                'before' => null,
+                'after' => null,
+            ]);
+
             return [
                 'ok' => false,
                 'status' => 422,
@@ -969,7 +1187,20 @@ class ProjectWorkflowService
             ];
         }
 
+        $before = $this->technicalPlanSnapshot($baseline);
+
         if (empty($estimates)) {
+            $this->recordAudit($context, [
+                'action' => 'SAVE_TECHNICAL_PLAN',
+                'entity_type' => 'technical_plan',
+                'entity_id' => (string) $baseline->baseline_id,
+                'project_id' => $projectId,
+                'result' => 'DITOLAK',
+                'reason' => 'INVALID_ESTIMATE',
+                'before' => $before,
+                'after' => $before,
+            ]);
+
             return [
                 'ok' => false,
                 'status' => 422,
@@ -989,11 +1220,33 @@ class ProjectWorkflowService
         $normalized = [];
         foreach ($estimates as $item) {
             if (! is_array($item)) {
+                $this->recordAudit($context, [
+                    'action' => 'SAVE_TECHNICAL_PLAN',
+                    'entity_type' => 'technical_plan',
+                    'entity_id' => (string) $baseline->baseline_id,
+                    'project_id' => $projectId,
+                    'result' => 'DITOLAK',
+                    'reason' => 'INVALID_ESTIMATE',
+                    'before' => $before,
+                    'after' => $before,
+                ]);
+
                 return ['ok' => false, 'status' => 422, 'payload' => ['code' => 'INVALID_ESTIMATE', 'message' => 'Estimasi tidak valid.']];
             }
             $rowId = (string) ($item['rowId'] ?? '');
             $hoursRaw = $item['estimateHours'] ?? null;
             if (! in_array($rowId, $validRowIds, true) || ! is_numeric($hoursRaw) || (float) $hoursRaw <= 0) {
+                $this->recordAudit($context, [
+                    'action' => 'SAVE_TECHNICAL_PLAN',
+                    'entity_type' => 'technical_plan',
+                    'entity_id' => (string) $baseline->baseline_id,
+                    'project_id' => $projectId,
+                    'result' => 'DITOLAK',
+                    'reason' => 'INVALID_ESTIMATE',
+                    'before' => $before,
+                    'after' => $before,
+                ]);
+
                 return [
                     'ok' => false,
                     'status' => 422,
@@ -1006,15 +1259,25 @@ class ProjectWorkflowService
             $normalized[] = ['row_id' => $rowId, 'estimate_hours' => round((float) $hoursRaw, 2)];
         }
 
-        $actorId = (string) ($actor['id'] ?? self::DEFAULT_PM_USER_ID);
+        $actorId = $context['actor_id'];
 
-        DB::transaction(function () use ($baseline, $normalized, $actorId): void {
+        DB::transaction(function () use ($baseline, $normalized, $actorId, $projectId, $context, $before): void {
             foreach ($normalized as $entry) {
                 TechnicalPlan::updateOrCreate(
                     ['baseline_id' => $baseline->baseline_id, 'row_id' => $entry['row_id']],
                     ['estimate_hours' => $entry['estimate_hours'], 'estimated_by' => $actorId]
                 );
             }
+
+            $this->recordAudit($context, [
+                'action' => 'SAVE_TECHNICAL_PLAN',
+                'entity_type' => 'technical_plan',
+                'entity_id' => (string) $baseline->baseline_id,
+                'project_id' => $projectId,
+                'result' => 'BERHASIL',
+                'before' => $before,
+                'after' => $this->technicalPlanSnapshot($baseline),
+            ]);
         });
 
         return [
@@ -1057,15 +1320,33 @@ class ProjectWorkflowService
      */
     public function saveResourceMatrix(string $projectId, array $rows, ?array $actor = null): array
     {
-        if (empty($rows)) {
+        $context = $this->normalizeContext($actor, "/api/v1/projects/{$projectId}/resource-matrix");
+        $before = $this->resourceMatrixSnapshot($projectId);
+
+        $rejectResource = function (string $message) use ($context, $projectId, $before): array {
+            $this->recordAudit($context, [
+                'action' => 'SAVE_RESOURCE_MATRIX',
+                'entity_type' => 'resource_matrix',
+                'entity_id' => null,
+                'project_id' => $projectId,
+                'result' => 'DITOLAK',
+                'reason' => 'INVALID_RESOURCE_MATRIX',
+                'before' => $before,
+                'after' => $before,
+            ]);
+
             return [
                 'ok' => false,
                 'status' => 422,
                 'payload' => [
                     'code' => 'INVALID_RESOURCE_MATRIX',
-                    'message' => 'Resource matrix minimal harus memiliki satu baris.',
+                    'message' => $message,
                 ],
             ];
+        };
+
+        if (empty($rows)) {
+            return $rejectResource('Resource matrix minimal harus memiliki satu baris.');
         }
 
         $prepared = [];
@@ -1079,49 +1360,21 @@ class ProjectWorkflowService
             $endRaw = trim((string) ($row['endDate'] ?? ''));
 
             if ($role === '' || $personName === '' || $module === '') {
-                return [
-                    'ok' => false,
-                    'status' => 422,
-                    'payload' => [
-                        'code' => 'INVALID_RESOURCE_MATRIX',
-                        'message' => "Baris {$line}: Role, Name, dan Module wajib diisi.",
-                    ],
-                ];
+                return $rejectResource("Baris {$line}: Role, Name, dan Module wajib diisi.");
             }
 
             if (! is_numeric($alloc) || (int) $alloc < 1 || (int) $alloc > 100) {
-                return [
-                    'ok' => false,
-                    'status' => 422,
-                    'payload' => [
-                        'code' => 'INVALID_RESOURCE_MATRIX',
-                        'message' => "Baris {$line}: Alokasi harus berupa angka antara 1 sampai 100 persen.",
-                    ],
-                ];
+                return $rejectResource("Baris {$line}: Alokasi harus berupa angka antara 1 sampai 100 persen.");
             }
 
             $startDate = $this->parseDate($startRaw);
             $endDate = $this->parseDate($endRaw);
             if (! $startDate || ! $endDate) {
-                return [
-                    'ok' => false,
-                    'status' => 422,
-                    'payload' => [
-                        'code' => 'INVALID_RESOURCE_MATRIX',
-                        'message' => "Baris {$line}: Tanggal Start dan End wajib valid (YYYY-MM-DD).",
-                    ],
-                ];
+                return $rejectResource("Baris {$line}: Tanggal Start dan End wajib valid (YYYY-MM-DD).");
             }
 
             if ($endDate->lt($startDate)) {
-                return [
-                    'ok' => false,
-                    'status' => 422,
-                    'payload' => [
-                        'code' => 'INVALID_RESOURCE_MATRIX',
-                        'message' => "Baris {$line}: End tidak boleh lebih awal dari Start.",
-                    ],
-                ];
+                return $rejectResource("Baris {$line}: End tidak boleh lebih awal dari Start.");
             }
 
             $prepared[] = [
@@ -1136,13 +1389,25 @@ class ProjectWorkflowService
             ];
         }
 
-        $actorId = (string) ($actor['id'] ?? self::DEFAULT_PM_USER_ID);
+        $actorId = $context['actor_id'];
 
-        DB::transaction(function () use ($projectId, $prepared, $actorId): void {
+        DB::transaction(function () use ($projectId, $prepared, $actorId, $context, $before): void {
             ResourceMatrix::where('project_id', $projectId)->delete();
+            $firstId = null;
             foreach ($prepared as $item) {
-                ResourceMatrix::create(array_merge($item, ['updated_by' => $actorId]));
+                $created = ResourceMatrix::create(array_merge($item, ['updated_by' => $actorId]));
+                $firstId ??= (string) $created->resource_id;
             }
+
+            $this->recordAudit($context, [
+                'action' => 'SAVE_RESOURCE_MATRIX',
+                'entity_type' => 'resource_matrix',
+                'entity_id' => $firstId,
+                'project_id' => $projectId,
+                'result' => 'BERHASIL',
+                'before' => $before,
+                'after' => $this->resourceMatrixSnapshot($projectId),
+            ]);
         });
 
         return [
@@ -1228,8 +1493,23 @@ class ProjectWorkflowService
      */
     public function saveKickoffAgenda(string $projectId, array $agendaItems, array $materialPoints, ?array $actor = null): array
     {
+        $context = $this->normalizeContext($actor, "/api/v1/projects/{$projectId}/kickoff-agenda");
+        $existing = Kickoff::where('project_id', $projectId)->latest('kickoff_id')->first();
+        $before = $this->kickoffAgendaSnapshot($existing);
+
         $plan = ProjectPlan::where('project_id', $projectId)->latest('plan_id')->first();
         if (! $plan) {
+            $this->recordAudit($context, [
+                'action' => 'SAVE_KICKOFF_AGENDA',
+                'entity_type' => 'kickoff',
+                'entity_id' => $existing ? (string) $existing->kickoff_id : null,
+                'project_id' => $projectId,
+                'result' => 'DITOLAK',
+                'reason' => 'PROJECT_PLAN_REQUIRED',
+                'before' => $before,
+                'after' => $before,
+            ]);
+
             return [
                 'ok' => false,
                 'status' => 422,
@@ -1278,27 +1558,39 @@ class ProjectWorkflowService
             ];
         }
 
-        $actorId = (string) ($actor['id'] ?? self::DEFAULT_PM_USER_ID);
-        $existing = Kickoff::where('project_id', $projectId)->latest('kickoff_id')->first();
+        $actorId = $context['actor_id'];
         $agendaJson = json_encode($cleanAgenda, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         $materialJson = json_encode($cleanPoints, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
-        if ($existing) {
-            $existing->update([
-                'plan_id' => $plan->plan_id,
-                'agenda' => $agendaJson,
-                'material' => $materialJson,
-                'created_by' => $existing->created_by ?? $actorId,
-            ]);
-        } else {
-            Kickoff::create([
+        DB::transaction(function () use ($existing, $projectId, $plan, $agendaJson, $materialJson, $actorId, $context, $before): void {
+            if ($existing) {
+                $existing->update([
+                    'plan_id' => $plan->plan_id,
+                    'agenda' => $agendaJson,
+                    'material' => $materialJson,
+                    'created_by' => $existing->created_by ?? $actorId,
+                ]);
+                $saved = $existing->fresh();
+            } else {
+                $saved = Kickoff::create([
+                    'project_id' => $projectId,
+                    'plan_id' => $plan->plan_id,
+                    'agenda' => $agendaJson,
+                    'material' => $materialJson,
+                    'created_by' => $actorId,
+                ]);
+            }
+
+            $this->recordAudit($context, [
+                'action' => 'SAVE_KICKOFF_AGENDA',
+                'entity_type' => 'kickoff',
+                'entity_id' => (string) $saved->kickoff_id,
                 'project_id' => $projectId,
-                'plan_id' => $plan->plan_id,
-                'agenda' => $agendaJson,
-                'material' => $materialJson,
-                'created_by' => $actorId,
+                'result' => 'BERHASIL',
+                'before' => $before,
+                'after' => $this->kickoffAgendaSnapshot($saved),
             ]);
-        }
+        });
 
         return [
             'ok' => true,
@@ -1322,8 +1614,22 @@ class ProjectWorkflowService
         bool $completeKickoff,
         ?array $actor = null
     ): array {
+        $context = $this->normalizeContext($actor, "/api/v1/projects/{$projectId}/mom-kickoff");
+        $actionName = $completeKickoff ? 'COMPLETE_KICKOFF' : 'SAVE_MOM';
         $kickoff = Kickoff::where('project_id', $projectId)->latest('kickoff_id')->first();
+
         if (! $kickoff) {
+            $this->recordAudit($context, [
+                'action' => $actionName,
+                'entity_type' => 'kickoff',
+                'entity_id' => null,
+                'project_id' => $projectId,
+                'result' => 'DITOLAK',
+                'reason' => 'KICKOFF_REQUIRED',
+                'before' => null,
+                'after' => null,
+            ]);
+
             return [
                 'ok' => false,
                 'status' => 422,
@@ -1334,8 +1640,23 @@ class ProjectWorkflowService
             ];
         }
 
+        $existingMom = MomKickoff::where('kickoff_id', $kickoff->kickoff_id)->latest('mom_id')->first();
+        $before = $this->momSnapshot($kickoff, $existingMom);
+        $entityId = (string) ($existingMom?->mom_id ?? $kickoff->kickoff_id);
+
         $cleanAttachment = trim($momAttachment);
         if ($cleanAttachment === '') {
+            $this->recordAudit($context, [
+                'action' => $actionName,
+                'entity_type' => 'kickoff',
+                'entity_id' => $entityId,
+                'project_id' => $projectId,
+                'result' => 'DITOLAK',
+                'reason' => 'MOM_INCOMPLETE',
+                'before' => $before,
+                'after' => $before,
+            ]);
+
             return [
                 'ok' => false,
                 'status' => 422,
@@ -1372,6 +1693,17 @@ class ProjectWorkflowService
                 ? 'Persetujuan stakeholder belum ada atau belum lengkap.'
                 : 'Persetujuan stakeholder belum lengkap: '.implode(', ', $unapprovedNames).'.';
 
+            $this->recordAudit($context, [
+                'action' => $actionName,
+                'entity_type' => 'kickoff',
+                'entity_id' => $entityId,
+                'project_id' => $projectId,
+                'result' => 'DITOLAK',
+                'reason' => 'MOM_INCOMPLETE',
+                'before' => $before,
+                'after' => $before,
+            ]);
+
             return [
                 'ok' => false,
                 'status' => 422,
@@ -1382,10 +1714,10 @@ class ProjectWorkflowService
             ];
         }
 
-        $actorId = (string) ($actor['id'] ?? self::DEFAULT_PM_USER_ID);
+        $actorId = $context['actor_id'];
         $now = Carbon::now('Asia/Jakarta');
 
-        DB::transaction(function () use ($kickoff, $cleanAttachment, $cleanApprovals, $completeKickoff, $actorId, $now): void {
+        DB::transaction(function () use ($kickoff, $cleanAttachment, $cleanApprovals, $completeKickoff, $actorId, $now, $context, $actionName, $projectId, $before): void {
             $mom = MomKickoff::updateOrCreate(
                 ['kickoff_id' => $kickoff->kickoff_id],
                 [
@@ -1407,6 +1739,17 @@ class ProjectWorkflowService
                     'approved_at' => $item['is_approved'] ? $now : null,
                 ]);
             }
+
+            $mom->refresh();
+            $this->recordAudit($context, [
+                'action' => $actionName,
+                'entity_type' => 'kickoff',
+                'entity_id' => (string) $mom->mom_id,
+                'project_id' => $projectId,
+                'result' => 'BERHASIL',
+                'before' => $before,
+                'after' => $this->momSnapshot($kickoff, $mom),
+            ]);
         });
 
         return [
