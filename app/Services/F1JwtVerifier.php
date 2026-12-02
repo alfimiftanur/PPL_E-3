@@ -9,8 +9,8 @@ namespace App\Services;
  */
 class F1JwtVerifier
 {
-    /** Peran yang boleh mengakses modul perencanaan proyek E-3. */
-    public const ALLOWED_ROLES = ['PM', 'ADMIN', 'COO', 'CTO'];
+    /** Daftar peran bawaan F-1 yang dikenal modul E-3 (cadangan bila config belum termuat). */
+    public const ALLOWED_ROLES = ['PM', 'TL', 'ADMIN', 'COO', 'CTO', 'AM', 'TW', 'EMPLOYEE', 'SPECIALIST', 'CEO', 'CFO'];
 
     /**
      * @return array<string, mixed>|null Payload bila signature dan exp sah; null bila tidak sah.
@@ -53,7 +53,9 @@ class F1JwtVerifier
 
     public static function roleAllowed(string $role): bool
     {
-        return in_array($role, self::ALLOWED_ROLES, true);
+        $known = config('e3_access.roles', self::ALLOWED_ROLES);
+
+        return in_array($role, is_array($known) ? $known : self::ALLOWED_ROLES, true);
     }
 
     private function base64UrlDecode(string $input): ?string

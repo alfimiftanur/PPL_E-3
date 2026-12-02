@@ -205,6 +205,7 @@ class BaselineRulesAndAuditTest extends TestCase
         $v2Items = BaselineItem::where('baseline_id', $v2Baseline->baseline_id)->get();
         $this->assertNotEmpty($v2Items);
         $this->assertContains('SCOPE', $v2Items->pluck('type')->all());
+        $this->assertContains('DELIVERABLE', $v2Items->pluck('type')->all());
         $this->assertContains('TIMELINE', $v2Items->pluck('type')->all());
         foreach ($v2Items as $item) {
             $this->assertMatchesRegularExpression(
@@ -237,7 +238,7 @@ class BaselineRulesAndAuditTest extends TestCase
         $this->assertSame('corr-rev-02', $logs[0]['correlationId']);
         $this->assertMatchesRegularExpression('/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/', $logs[0]['eventId']);
         $this->assertSame(ProjectWorkflowService::DEFAULT_PM_USER_ID, $logs[0]['actorId']);
-        $this->assertSame('MOCK', $logs[0]['actorRole']);
+        $this->assertSame('PM', $logs[0]['actorRole']);
 
         $this->assertSame('SAVE_BASELINE', $logs[1]['action']);
         $this->assertSame('DITOLAK', $logs[1]['result']);

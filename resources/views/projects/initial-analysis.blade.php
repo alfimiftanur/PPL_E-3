@@ -217,6 +217,7 @@
 
             <!-- Action Buttons Row -->
             <div class="mt-6 pt-5 border-t border-[#f1f5f9] flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3">
+                @if ($canWrite ?? true)
                 <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
                     <button type="button" id="btnLoadSample" class="flex-1 sm:flex-initial justify-center inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#f1f5f9] hover:bg-[#e2e8f0] border border-[#dce4f0] text-[12.5px] font-semibold text-nimbus-ink transition-colors">
                         <svg class="w-3.5 h-3.5 text-nimbus-slate shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -244,6 +245,9 @@
                     </svg>
                     <span>Simpan Analisis Awal</span>
                 </button>
+                @else
+                <span class="text-[12px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg">Mode baca saja</span>
+                @endif
             </div>
         </form>
     </section>

@@ -1,14 +1,15 @@
 openapi: 3.0.3
 info:
   title: E-3 Planning and Execution Readiness API
-  version: 0.4.0
+  version: 0.4.1
   description: >
     Kontrak API kelompok E-3 (Analisis, Baseline, dan Perencanaan Proyek), ERP PT. Anaheim Nimbus Universal.
     Memuat spesifikasi kesiapan eksekusi (E-4, API-K-E3-01), rujukan baseline dan target progres (E-5 dan D-3, API-K-E3-02),
     operasi Analisis Awal Proyek, alur Baseline (BR-01 kelengkapan matriks, BR-02 penguncian APPROVED dan revisi),
-    jejak audit (audit-logs), dan pelacakan X-Request-Id. Seluruh contoh adalah data fiktif.
+    matriks hak akses peran per endpoint, jejak audit (audit-logs), dan pelacakan X-Request-Id. Seluruh contoh adalah data fiktif.
     Change Log:
-    - v0.4.0: Migrasi seluruh ID internal dan referensi akun E-3 (analysisId, baselineId, rowId, estimateId, resourceId, raciId, planId, kickoffId, momId, approvalId, eventId, actorId, dll.) ke UUID v7 (format uuid, menggantikan string angka seperti "1", "101", "201", "301", "401"); basis data MySQL sebagai sumber utama state; penghapusan simulator; aturan kelengkapan matriks BR-01 (422 BASELINE_INCOMPLETE dengan missingMatrices); penguncian baseline APPROVED dan endpoint revisi (409 BASELINE_LOCKED, 409 BASELINE_ALREADY_APPROVED, 409 BASELINE_DRAFT_EXISTS); jejak audit kekal (GET audit-logs) dan header korelasi X-Request-Id. Temuan terbuka (BUG-02): enum baseline_items.type masih SCOPE dan TIMELINE (belum mencakup DELIVERABLE).
+    - v0.4.1: Penerapan matriks hak akses per aksi/endpoint (Dokumen 02 v0.4); penolakan 422 BASELINE_NOT_APPROVED pada Technical Plan; penolakan 422 BASELINE_NOT_FOUND pada revisi tanpa baseline; penolakan 401 INVALID_TOKEN_CLAIMS pada klaim accountId non-UUID; penguncian transaksi lockForUpdate; penambahan DELIVERABLE pada BaselineItem.type; penghapusan kolom sisa simulator_mode.
+    - v0.4.0: Migrasi seluruh ID internal dan referensi akun E-3 (analysisId, baselineId, rowId, estimateId, resourceId, raciId, planId, kickoffId, momId, approvalId, eventId, actorId, dll.) ke UUID v7 (format uuid, menggantikan string angka seperti "1", "101", "201", "301", "401"); basis data MySQL sebagai sumber utama state; penghapusan simulator; aturan kelengkapan matriks BR-01 (422 BASELINE_INCOMPLETE dengan missingMatrices); penguncian baseline APPROVED dan endpoint revisi (409 BASELINE_LOCKED, 409 BASELINE_ALREADY_APPROVED, 409 BASELINE_DRAFT_EXISTS); jejak audit kekal (GET audit-logs) dan header korelasi X-Request-Id.
     - v0.3.0: Penambahan baselineItems dan targetProgress pada planning-references untuk modul E-5.
     - v0.2.0: Penambahan endpoint initial-analysis (POST/DELETE) dan overview.
   contact:
@@ -590,7 +591,8 @@ components:
       scheme: bearer
       description: >
         Bearer token layanan konsumen (E-4, E-5, D-3) atau pengguna UI yang divalidasi F-1 (HS256) pada mode real,
-        atau MOCK_TOKEN pada mode mock. Peran diizinkan: PM, ADMIN, COO, CTO.
+        atau MOCK_TOKEN dengan MOCK_ROLE (default PM) pada mode mock. Seluruh 11 peran F-1 diautentikasi, lalu diotorisasi
+        per endpoint sesuai matriks akses (plan.read, plan.write, baseline.approve, estimate.write, resource.write, kickoff.write, mom.write, audit.read).
   parameters:
     ProjectIdPath:
       name: projectId
@@ -784,7 +786,7 @@ components:
           example: Modul Registrasi & Rekam Medis Pasien
         type:
           type: string
-          enum: [SCOPE, TIMELINE]
+          enum: [SCOPE, DELIVERABLE, TIMELINE]
           description: Tipe kategori item baseline untuk penandaan Change Request E-5.
           example: SCOPE
 
@@ -829,6 +831,7 @@ components:
           type: string
           enum:
             - UNAUTHENTICATED
+            - INVALID_TOKEN_CLAIMS
             - FORBIDDEN
             - PROJECT_NOT_FOUND
             - INVALID_PROJECT_ID_FORMAT
@@ -838,6 +841,8 @@ components:
             - BASELINE_LOCKED
             - BASELINE_ALREADY_APPROVED
             - BASELINE_DRAFT_EXISTS
+            - BASELINE_NOT_APPROVED
+            - BASELINE_NOT_FOUND
         message:
           type: string
         details:

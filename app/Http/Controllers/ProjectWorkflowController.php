@@ -6,6 +6,7 @@ use App\Services\D1ProjectClient;
 use App\Services\F2SdmClient;
 use App\Services\ProjectData;
 use App\Services\ProjectWorkflowService;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -36,6 +37,7 @@ class ProjectWorkflowController extends ProjectEndpoint
             'breadcrumbSeparator' => '/',
             'breadcrumbActiveStyle' => 'solid',
             'state' => $this->workflow->getState($projectId),
+            'canWrite' => $this->hasPermission($request, 'plan.write'),
         ]);
     }
 
@@ -49,6 +51,7 @@ class ProjectWorkflowController extends ProjectEndpoint
             'breadcrumbSeparator' => '/',
             'breadcrumbActiveStyle' => 'solid',
             'state' => $this->workflow->getState($projectId),
+            'canWrite' => $this->hasPermission($request, 'plan.write'),
         ]);
     }
 
@@ -62,6 +65,7 @@ class ProjectWorkflowController extends ProjectEndpoint
             'breadcrumbSeparator' => '>',
             'breadcrumbActiveStyle' => 'soft',
             'state' => $this->workflow->getState($projectId),
+            'canWrite' => $this->hasPermission($request, 'plan.write'),
         ]);
     }
 
@@ -77,6 +81,8 @@ class ProjectWorkflowController extends ProjectEndpoint
             'state' => $this->workflow->getState($projectId),
             'planningReferences' => $this->data->planningReferences($projectId),
             'executionReadiness' => $this->data->executionReadiness($projectId),
+            'canWrite' => $this->hasPermission($request, 'baseline.approve'),
+            'canCreateRevision' => $this->hasPermission($request, 'plan.write'),
         ]);
     }
 
@@ -130,6 +136,7 @@ class ProjectWorkflowController extends ProjectEndpoint
             'breadcrumbActiveStyle' => 'solid',
             'state' => $this->workflow->getState($projectId),
             'technicalPlan' => $this->workflow->getTechnicalPlanState($projectId),
+            'canWrite' => $this->hasPermission($request, 'estimate.write'),
         ]);
     }
 
@@ -144,6 +151,7 @@ class ProjectWorkflowController extends ProjectEndpoint
             'breadcrumbActiveStyle' => 'solid',
             'state' => $this->workflow->getState($projectId),
             'resourceMatrix' => $this->workflow->getResourceMatrixState($projectId),
+            'canWrite' => $this->hasPermission($request, 'resource.write'),
         ]);
     }
 
@@ -172,6 +180,7 @@ class ProjectWorkflowController extends ProjectEndpoint
             'breadcrumbActiveStyle' => 'solid',
             'state' => $this->workflow->getState($projectId),
             'kickoff' => $this->workflow->getKickoffState($projectId),
+            'canWrite' => $this->hasPermission($request, 'kickoff.write'),
         ]);
     }
 
@@ -186,6 +195,7 @@ class ProjectWorkflowController extends ProjectEndpoint
             'breadcrumbActiveStyle' => 'solid',
             'state' => $this->workflow->getState($projectId),
             'kickoff' => $this->workflow->getKickoffState($projectId),
+            'canWrite' => $this->hasPermission($request, 'mom.write'),
         ]);
     }
 
@@ -391,6 +401,14 @@ class ProjectWorkflowController extends ProjectEndpoint
         return response()->json($payload, $result['status']);
     }
 
+    private function hasPermission(Request $request, string $permission): bool
+    {
+        $role = (string) $request->attributes->get('actor_role', config('services.auth.mock_role', 'PM'));
+        $allowed = config('e3_access.permissions', [])[$permission] ?? [];
+
+        return in_array($role, $allowed, true);
+    }
+
     private function resolveWebProjectId(Request $request): string
     {
         $candidate = trim((string) $request->query('projectId', ''));
@@ -408,17 +426,28 @@ class ProjectWorkflowController extends ProjectEndpoint
             $f1 = $request->attributes->get('f1_account');
             if (is_array($f1)) {
                 $accountId = (string) ($f1['accountId'] ?? '');
+                if (! Str::isUuid($accountId)) {
+                    throw new HttpResponseException(response()->json([
+                        'code' => 'INVALID_TOKEN_CLAIMS',
+                        'message' => 'Klaim accountId pada token F-1 tidak valid (wajib UUID).',
+                    ], 401));
+                }
 
                 return [
-                    'id' => Str::isUuid($accountId) ? $accountId : ProjectWorkflowService::DEFAULT_PM_USER_ID,
+                    'id' => $accountId,
                     'role' => (string) ($f1['roleCode'] ?? 'UNKNOWN'),
                 ];
             }
+
+            throw new HttpResponseException(response()->json([
+                'code' => 'UNAUTHENTICATED',
+                'message' => 'Identitas akun F-1 tidak ditemukan pada permintaan.',
+            ], 401));
         }
 
         return [
             'id' => ProjectWorkflowService::DEFAULT_PM_USER_ID,
-            'role' => 'MOCK',
+            'role' => (string) $request->attributes->get('actor_role', config('services.auth.mock_role', 'PM')),
         ];
     }
 
@@ -430,7 +459,7 @@ class ProjectWorkflowController extends ProjectEndpoint
         return [
             'actor_id' => $actor['id'],
             'actor_role' => $actor['role'],
-            'correlation_id' => (string) $request->attributes->get('correlation_id', ''),
+            'correlation_id' => ((string) $request->attributes->get('correlation_id', '')) ?: Str::uuid7()->toString(),
             'request_method' => $request->method(),
             'request_path' => '/'.$request->path(),
         ];
