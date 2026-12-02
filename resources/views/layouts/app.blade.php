@@ -66,7 +66,13 @@
             </div>
 
             <!-- Navigation Items -->
+            @php
+                $sidebarRole = (string) request()->attributes->get('actor_role', config('services.auth.mock_role', 'PM'));
+                $allPermissions = config('e3_access.permissions', []);
+                $canMenu = fn (string $perm) => in_array($sidebarRole, $allPermissions[$perm] ?? [], true);
+            @endphp
             <nav class="p-3 space-y-1">
+                @if($canMenu('plan.read'))
                 <!-- Initial Analysis -->
                 @php $isInitialAnalysis = ($activeMenu ?? '') === 'initial-analysis'; @endphp
                 <a href="{{ route('projects.initial-analysis') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isInitialAnalysis ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
@@ -111,7 +117,9 @@
                     </svg>
                     <span>Tinjau &amp; Persetujuan</span>
                 </a>
+                @endif
 
+                @if($canMenu('estimate.read'))
                 <!-- Technical Plan -->
                 @php $isTechnicalPlan = ($activeMenu ?? '') === 'technical-plan'; @endphp
                 <a href="{{ route('projects.technical-plan') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isTechnicalPlan ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
@@ -121,7 +129,9 @@
                     </svg>
                     <span>Technical Plan</span>
                 </a>
+                @endif
 
+                @if($canMenu('resource.read'))
                 <!-- Resource Matrix -->
                 @php $isResourceMatrix = ($activeMenu ?? '') === 'resource-matrix'; @endphp
                 <a href="{{ route('projects.resource-matrix') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isResourceMatrix ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
@@ -133,7 +143,9 @@
                     </svg>
                     <span>Resource Matrix</span>
                 </a>
+                @endif
 
+                @if($canMenu('raci.read'))
                 <!-- Matriks RACI -->
                 @php $isRaciMatrix = ($activeMenu ?? '') === 'raci-matrix'; @endphp
                 <a href="{{ route('projects.raci-matrix') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isRaciMatrix ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
@@ -144,7 +156,9 @@
                     </svg>
                     <span>Matriks RACI</span>
                 </a>
+                @endif
 
+                @if($canMenu('kickoff.read'))
                 <!-- Agenda Kickoff -->
                 @php $isKickoffAgenda = ($activeMenu ?? '') === 'kickoff-agenda'; @endphp
                 <a href="{{ route('projects.kickoff-agenda') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isKickoffAgenda ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
@@ -156,7 +170,9 @@
                     </svg>
                     <span>Agenda Kickoff</span>
                 </a>
+                @endif
 
+                @if($canMenu('mom.read'))
                 <!-- MoM Kickoff -->
                 @php $isMomKickoff = ($activeMenu ?? '') === 'mom-kickoff'; @endphp
                 <a href="{{ route('projects.mom-kickoff') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isMomKickoff ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
@@ -166,6 +182,7 @@
                     </svg>
                     <span>MoM Kickoff</span>
                 </a>
+                @endif
             </nav>
         </div>
 

@@ -92,7 +92,12 @@ class LoginController extends Controller
             'expiresAt' => isset($payload['exp']) && is_numeric($payload['exp']) ? (int) $payload['exp'] : null,
         ]);
 
-        return redirect()->intended(route('projects.initial-analysis'));
+        $planReaders = config('e3_access.permissions', [])['plan.read'] ?? [];
+        $defaultRoute = in_array($role, $planReaders, true)
+            ? route('projects.initial-analysis')
+            : route('projects.raci-matrix');
+
+        return redirect()->intended($defaultRoute);
     }
 
     public function logout(Request $request): RedirectResponse
