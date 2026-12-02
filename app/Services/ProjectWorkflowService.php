@@ -1367,13 +1367,17 @@ class ProjectWorkflowService
             ];
         }
 
-        if ($completeKickoff && ! empty($unapprovedNames)) {
+        if ($completeKickoff && (empty($cleanApprovals) || ! empty($unapprovedNames))) {
+            $message = empty($cleanApprovals)
+                ? 'Persetujuan stakeholder belum ada atau belum lengkap.'
+                : 'Persetujuan stakeholder belum lengkap: '.implode(', ', $unapprovedNames).'.';
+
             return [
                 'ok' => false,
                 'status' => 422,
                 'payload' => [
                     'code' => 'MOM_INCOMPLETE',
-                    'message' => 'Persetujuan stakeholder belum lengkap: '.implode(', ', $unapprovedNames).'.',
+                    'message' => $message,
                 ],
             ];
         }
