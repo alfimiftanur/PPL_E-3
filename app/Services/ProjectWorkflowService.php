@@ -33,6 +33,8 @@ class ProjectWorkflowService
 
     public const MATRIX_TYPES = ['scope', 'deliverable', 'timeline'];
 
+    public const COMPLEXITY_VALUES = ['LOW', 'MEDIUM', 'MEDIUM_HIGH', 'HIGH'];
+
     private string $seedPath;
 
     public function __construct(private readonly AuditLogger $auditLogger)
@@ -224,7 +226,7 @@ class ProjectWorkflowService
             $latest = Baseline::where('project_id', $projectId)->orderByDesc('version')->first();
 
             if ($latest && $latest->status === 'APPROVED') {
-                $before = $this->auditLogger->snapshot($latest, $this->matrixCounts($latest->baseline_id));
+                $before = $this->baselineSnapshot($latest);
                 $this->recordAudit($context, [
                     'action' => 'SAVE_BASELINE',
                     'entity_id' => (string) $latest->baseline_id,
@@ -247,10 +249,52 @@ class ProjectWorkflowService
                 ];
             }
 
-            $actorId = (string) ($context['actor_id'] ?? self::DEFAULT_PM_USER_ID);
-            $before = $latest ? $this->auditLogger->snapshot($latest, $this->matrixCounts($latest->baseline_id)) : null;
+            $normalizedComplexity = [];
+            $complexityErrors = [];
+            foreach (['scope', 'deliverable'] as $type) {
+                if (! array_key_exists($type, $matrices) || ! is_array($matrices[$type])) {
+                    continue;
+                }
+                foreach ($matrices[$type] as $idx => $row) {
+                    if (! is_array($row)) {
+                        continue;
+                    }
+                    $parsed = $this->normalizeComplexity($row['complexity'] ?? null);
+                    if (! $parsed['ok']) {
+                        $complexityErrors["matrices.{$type}.{$idx}.complexity"] = 'Kompleksitas baris '.($idx + 1).' pada '.$type.' harus bernilai LOW, MEDIUM, MEDIUM_HIGH, HIGH, atau kosong.';
+                    } else {
+                        $normalizedComplexity[$type][$idx] = $parsed['value'];
+                    }
+                }
+            }
 
-            $saved = DB::transaction(function () use ($projectId, $matrices, $latest, $actorId, $context, $before) {
+            $before = $this->baselineSnapshot($latest);
+
+            if (! empty($complexityErrors)) {
+                $this->recordAudit($context, [
+                    'action' => 'SAVE_BASELINE',
+                    'entity_id' => $latest ? (string) $latest->baseline_id : null,
+                    'project_id' => $projectId,
+                    'result' => 'DITOLAK',
+                    'reason' => 'VALIDATION_ERROR',
+                    'before' => $before,
+                    'after' => $before,
+                ]);
+
+                return [
+                    'ok' => false,
+                    'status' => 422,
+                    'payload' => [
+                        'code' => 'VALIDATION_ERROR',
+                        'message' => 'Nilai kompleksitas pada matriks baseline tidak valid.',
+                        'errors' => $complexityErrors,
+                    ],
+                ];
+            }
+
+            $actorId = (string) ($context['actor_id'] ?? self::DEFAULT_PM_USER_ID);
+
+            $saved = DB::transaction(function () use ($projectId, $matrices, $normalizedComplexity, $latest, $actorId, $context, $before) {
                 $nowDate = Carbon::now('Asia/Jakarta')->format('Y-m-d');
 
                 if (! $latest) {
@@ -282,7 +326,7 @@ class ProjectWorkflowService
                         ->delete();
 
                     $rowsInput = is_array($matrices[$type]) ? $matrices[$type] : [];
-                    foreach ($rowsInput as $row) {
+                    foreach ($rowsInput as $idx => $row) {
                         if (! is_array($row)) {
                             continue;
                         }
@@ -295,6 +339,9 @@ class ProjectWorkflowService
                             'start_date' => $row['startDate'] ?? null,
                             'end_date' => $row['endDate'] ?? null,
                             'pic_role' => (string) ($row['picRole'] ?? 'TL'),
+                            'complexity' => in_array($type, ['scope', 'deliverable'], true)
+                                ? ($normalizedComplexity[$type][$idx] ?? null)
+                                : null,
                         ]);
                     }
                 }
@@ -304,7 +351,7 @@ class ProjectWorkflowService
                 $baseline->update(['is_complete' => $check['complete']]);
                 $baseline->refresh();
 
-                $after = $this->auditLogger->snapshot($baseline, $this->countsFromCollection($rows));
+                $after = $this->baselineSnapshot($baseline, $rows);
                 $this->recordAudit($context, [
                     'action' => 'SAVE_BASELINE',
                     'entity_id' => (string) $baseline->baseline_id,
@@ -378,7 +425,7 @@ class ProjectWorkflowService
                     ->orderBy('created_at')
                     ->orderBy('row_id')
                     ->get();
-                $before = $this->auditLogger->snapshot($latest, $this->countsFromCollection($rows));
+                $before = $this->baselineSnapshot($latest, $rows);
 
                 if ($latest->status === 'APPROVED') {
                     $this->recordAudit($context, [
@@ -464,7 +511,7 @@ class ProjectWorkflowService
                     ]);
                 }
 
-                $after = $this->auditLogger->snapshot($latest, $this->countsFromCollection($rows));
+                $after = $this->baselineSnapshot($latest, $rows);
                 $this->recordAudit($context, [
                     'action' => 'APPROVE_BASELINE',
                     'entity_id' => (string) $latest->baseline_id,
@@ -546,7 +593,7 @@ class ProjectWorkflowService
                 }
 
                 if ($latest->status === 'DRAFT') {
-                    $before = $this->auditLogger->snapshot($latest, $this->matrixCounts($latest->baseline_id));
+                    $before = $this->baselineSnapshot($latest);
                     $this->recordAudit($context, [
                         'action' => 'CREATE_BASELINE_REVISION',
                         'entity_id' => (string) $latest->baseline_id,
@@ -574,7 +621,7 @@ class ProjectWorkflowService
                     ->orderBy('created_at')
                     ->orderBy('row_id')
                     ->get();
-                $before = $this->auditLogger->snapshot($latest, $this->countsFromCollection($sourceRows));
+                $before = $this->baselineSnapshot($latest, $sourceRows);
 
                 $nextVersion = (int) $latest->version + 1;
                 $analysisId = $latest->analysis_id ?? InitialAnalysis::where('project_id', $projectId)->value('analysis_id');
@@ -603,6 +650,7 @@ class ProjectWorkflowService
                         'start_date' => $row->start_date?->format('Y-m-d'),
                         'end_date' => $row->end_date?->format('Y-m-d'),
                         'pic_role' => $row->pic_role,
+                        'complexity' => $row->complexity,
                     ]);
                 }
 
@@ -614,7 +662,7 @@ class ProjectWorkflowService
                 $newBaseline->update(['is_complete' => $check['complete']]);
                 $newBaseline->refresh();
 
-                $after = $this->auditLogger->snapshot($newBaseline, $this->countsFromCollection($newRows));
+                $after = $this->baselineSnapshot($newBaseline, $newRows);
                 if ($changeRequestId !== null) {
                     $after['changeRequestId'] = $changeRequestId;
                 }
@@ -895,6 +943,69 @@ class ProjectWorkflowService
         return $counts;
     }
 
+    /** @return array{ok: bool, value: ?string} */
+    private function normalizeComplexity(mixed $value): array
+    {
+        if ($value === null) {
+            return ['ok' => true, 'value' => null];
+        }
+
+        if (! is_string($value)) {
+            return ['ok' => false, 'value' => null];
+        }
+
+        $trimmed = trim($value);
+        if ($trimmed === '') {
+            return ['ok' => true, 'value' => null];
+        }
+
+        $normalized = str_replace('-', '_', strtoupper($trimmed));
+        if (! in_array($normalized, self::COMPLEXITY_VALUES, true)) {
+            return ['ok' => false, 'value' => null];
+        }
+
+        return ['ok' => true, 'value' => $normalized];
+    }
+
+    /** @return array<string, int> */
+    private function complexityCountsFromCollection(Collection $rows): array
+    {
+        $raw = [];
+        foreach ($rows as $row) {
+            if (! in_array($row->matrix_type, ['scope', 'deliverable'], true)) {
+                continue;
+            }
+            $key = $row->complexity ?: 'BELUM_DINILAI';
+            $raw[$key] = ($raw[$key] ?? 0) + 1;
+        }
+
+        $ordered = [];
+        foreach (['HIGH', 'MEDIUM_HIGH', 'MEDIUM', 'LOW', 'BELUM_DINILAI'] as $key) {
+            if (($raw[$key] ?? 0) > 0) {
+                $ordered[$key] = $raw[$key];
+            }
+        }
+
+        return $ordered;
+    }
+
+    private function baselineSnapshot(?Baseline $baseline, ?Collection $rows = null): ?array
+    {
+        if (! $baseline) {
+            return null;
+        }
+
+        if ($rows === null) {
+            $rows = BaselineMatrixRow::where('baseline_id', $baseline->baseline_id)->get();
+        }
+
+        return $this->auditLogger->snapshot(
+            $baseline,
+            $this->countsFromCollection($rows),
+            $this->complexityCountsFromCollection($rows)
+        );
+    }
+
     private function formatProject(?Project $project, string $projectId): array
     {
         return [
@@ -951,6 +1062,7 @@ class ProjectWorkflowService
                     'startDate' => $row->start_date?->format('Y-m-d'),
                     'endDate' => $row->end_date?->format('Y-m-d'),
                     'picRole' => $row->pic_role,
+                    'complexity' => $row->complexity,
                 ];
             }
         }
@@ -1178,6 +1290,7 @@ class ProjectWorkflowService
                 'module' => $row->module,
                 'description' => $row->description,
                 'picRole' => $row->pic_role,
+                'complexity' => $row->complexity,
                 'estimateHours' => $est ? (float) $est->estimate_hours : null,
                 'estimatedBy' => $est?->estimated_by,
             ];
