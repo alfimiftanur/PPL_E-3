@@ -237,6 +237,7 @@ class BaselineRulesAndAuditTest extends TestCase
         $this->assertSame('BERHASIL', $logs[0]['result']);
         $this->assertSame('corr-rev-02', $logs[0]['correlationId']);
         $this->assertMatchesRegularExpression('/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/', $logs[0]['eventId']);
+        $this->assertSame('0.4.1', $logs[0]['serviceVersion']);
         $this->assertSame(ProjectWorkflowService::DEFAULT_PM_USER_ID, $logs[0]['actorId']);
         $this->assertSame('PM', $logs[0]['actorRole']);
 
@@ -250,10 +251,14 @@ class BaselineRulesAndAuditTest extends TestCase
             ->assertOk()
             ->assertJsonPath('count', 1);
 
-        // Tidak ada PUT/PATCH/DELETE pada audit-logs (405 Method Not Allowed)
-        $this->putJson($url.'/audit-logs', [], $this->authHeaders())->assertStatus(405);
-        $this->patchJson($url.'/audit-logs', [], $this->authHeaders())->assertStatus(405);
-        $this->deleteJson($url.'/audit-logs', [], $this->authHeaders())->assertStatus(405);
+        // Tidak ada PUT/PATCH/DELETE pada audit-logs (405 Method Not Allowed dalam format error standar)
+        $expected405 = [
+            'code' => 'METHOD_NOT_ALLOWED',
+            'message' => 'Metode tidak diizinkan untuk endpoint ini.',
+        ];
+        $this->putJson($url.'/audit-logs', [], $this->authHeaders())->assertStatus(405)->assertExactJson($expected405);
+        $this->patchJson($url.'/audit-logs', [], $this->authHeaders())->assertStatus(405)->assertExactJson($expected405);
+        $this->deleteJson($url.'/audit-logs', [], $this->authHeaders())->assertStatus(405)->assertExactJson($expected405);
 
         // Model AuditLog kekal (update & delete melempar RuntimeException)
         $model = AuditLog::firstOrFail();

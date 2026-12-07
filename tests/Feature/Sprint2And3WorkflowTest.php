@@ -151,6 +151,28 @@ class Sprint2And3WorkflowTest extends TestCase
             ],
         ], $this->authHeaders())->assertOk();
 
+        // Simpan MoM draf (completeKickoff=false) -> status IN_PROGRESS, readyForExecution = false
+        $this->postJson($url.'/mom-kickoff', [
+            'momAttachment' => 'MoM_Draft.pdf',
+            'approvals' => [],
+            'completeKickoff' => false,
+        ], $this->authHeaders())
+            ->assertOk()
+            ->assertJsonPath('kickoff.readyForExecution', false);
+
+        // Array approvals kosong saat completeKickoff=true -> ditolak 422 & readyForExecution tetap false
+        $this->postJson($url.'/mom-kickoff', [
+            'momAttachment' => 'MoM_Empty_Test.pdf',
+            'approvals' => [],
+            'completeKickoff' => true,
+        ], $this->authHeaders())
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'MOM_INCOMPLETE');
+
+        $this->getJson($url.'/execution-readiness', $this->authHeaders())
+            ->assertOk()
+            ->assertJsonPath('readyForExecution', false);
+
         // Stakeholder belum lengkap saat completeKickoff=true -> ditolak 422
         $this->postJson($url.'/mom-kickoff', [
             'momAttachment' => 'MoM_Test.pdf',
