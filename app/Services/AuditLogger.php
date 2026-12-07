@@ -21,7 +21,7 @@ class AuditLogger
             'event_id' => $attributes['event_id'] ?? Str::uuid7()->toString(),
             'occurred_at' => $attributes['occurred_at'] ?? Carbon::now('Asia/Jakarta'),
             'service' => self::SERVICE_NAME,
-            'service_version' => config('services.e3.version', '0.5.1'),
+            'service_version' => config('services.e3.version', '0.5.2'),
             'actor_id' => (string) ($attributes['actor_id'] ?? ProjectWorkflowService::DEFAULT_PM_USER_ID),
             'actor_role' => (string) ($attributes['actor_role'] ?? 'SERVICE'),
             'action' => (string) $attributes['action'],
