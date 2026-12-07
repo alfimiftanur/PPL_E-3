@@ -72,13 +72,29 @@ class IntegrationContractAndFixesTest extends TestCase
 
     public function test_bug10_baseline_setup_page_shows_locked_status_and_feedback_container(): void
     {
-        $this->get('/projects/baseline-setup?projectId='.self::READY_PROJECT_ID)
+        $approvedHtml = $this->get('/projects/baseline-setup?projectId='.self::READY_PROJECT_ID)
             ->assertOk()
             ->assertSee('id="baselineLockedBanner"', false)
             ->assertSee('Disetujui (APPROVED)', false)
-            ->assertSee('id="baselineSetupFeedback"', false)
+            ->assertSee('sudah disetujui dan terkunci. Buat revisi untuk mengubah.', false)
+            ->assertSee('Buat Revisi di Peninjauan Baseline', false)
             ->assertSee('BASELINE_LOCKED', false)
-            ->assertSee('/projects/baseline-review', false);
+            ->assertSee('/projects/baseline-review', false)
+            ->getContent();
+
+        $this->assertMatchesRegularExpression('/id="baselineSetupFeedback"\s+class="mt-5\b/', $approvedHtml);
+        $this->assertMatchesRegularExpression('/id="btnSaveBaseline"[^>]*\sdisabled(?=[\s>])/', $approvedHtml);
+        $this->assertMatchesRegularExpression('/id="btnSaveDraft"[^>]*\sdisabled(?=[\s>])/', $approvedHtml);
+        $this->assertMatchesRegularExpression('/id="btnResetBaseline"[^>]*\sdisabled(?=[\s>])/', $approvedHtml);
+        $this->assertMatchesRegularExpression('/id="btnAddScopeRow"[^>]*\sdisabled(?=[\s>])/', $approvedHtml);
+
+        $draftHtml = $this->get('/projects/baseline-setup?projectId='.self::DRAFT_PROJECT_ID)
+            ->assertOk()
+            ->assertDontSee('id="baselineLockedBanner"', false)
+            ->assertSee('id="baselineSetupFeedback" class="hidden', false)
+            ->getContent();
+
+        $this->assertDoesNotMatchRegularExpression('/id="btnSaveBaseline"[^>]*\sdisabled(?=[\s>])/', $draftHtml);
     }
 
     public function test_bug_int04_execution_readiness_returns_latest_approved_baseline_only(): void
