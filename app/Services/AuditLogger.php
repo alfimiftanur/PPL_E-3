@@ -21,7 +21,7 @@ class AuditLogger
             'event_id' => $attributes['event_id'] ?? Str::uuid7()->toString(),
             'occurred_at' => $attributes['occurred_at'] ?? Carbon::now('Asia/Jakarta'),
             'service' => self::SERVICE_NAME,
-            'service_version' => config('services.e3.version', '0.5.0'),
+            'service_version' => config('services.e3.version', '0.5.1'),
             'actor_id' => (string) ($attributes['actor_id'] ?? ProjectWorkflowService::DEFAULT_PM_USER_ID),
             'actor_role' => (string) ($attributes['actor_role'] ?? 'SERVICE'),
             'action' => (string) $attributes['action'],
@@ -196,13 +196,13 @@ class AuditLogger
         }
     }
 
-    public function snapshot(?Baseline $baseline, array $matrixCounts): ?array
+    public function snapshot(?Baseline $baseline, array $matrixCounts, ?array $complexityCounts = null): ?array
     {
         if (! $baseline) {
             return null;
         }
 
-        return [
+        $snapshot = [
             'status' => $baseline->status,
             'version' => (int) $baseline->version,
             'isComplete' => (bool) $baseline->is_complete,
@@ -212,5 +212,11 @@ class AuditLogger
                 'timeline' => (int) ($matrixCounts['timeline'] ?? 0),
             ],
         ];
+
+        if ($complexityCounts !== null) {
+            $snapshot['complexityCounts'] = $complexityCounts;
+        }
+
+        return $snapshot;
     }
 }
