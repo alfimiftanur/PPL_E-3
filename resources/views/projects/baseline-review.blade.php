@@ -182,6 +182,18 @@
                     </button>
                 </div>
 
+                @php
+                    $complexityBadge = function (?string $value): array {
+                        return match (strtoupper(trim((string) $value))) {
+                            'HIGH' => ['label' => 'High', 'class' => 'bg-[#fbd5d5] text-[#b91c1c]'],
+                            'MEDIUM_HIGH' => ['label' => 'Medium-High', 'class' => 'bg-[#e0e7ff] text-[#3730a3]'],
+                            'MEDIUM' => ['label' => 'Medium', 'class' => 'bg-[#d1fae5] text-[#047857]'],
+                            'LOW' => ['label' => 'Low', 'class' => 'bg-[#e0f2fe] text-[#0369a1]'],
+                            default => ['label' => 'Belum dinilai', 'class' => 'bg-slate-100 text-slate-600'],
+                        };
+                    };
+                @endphp
+
                 <!-- Isi Tabel Cakupan (Scope) -->
                 <div id="review-panel-scope" class="review-tab-panel p-4 sm:p-6">
                     <h2 class="text-[14.5px] font-display font-bold text-nimbus-ink">
@@ -215,19 +227,10 @@
                                         {{ $row['picRole'] }}
                                     </td>
                                     <td class="py-3.5 px-4 text-center">
-                                        @if(($row['complexity'] ?? 'High') === 'High')
-                                            <span class="inline-flex items-center justify-center px-4 py-1 rounded-full bg-[#fbd5d5] text-[#b91c1c] text-[11px] font-bold">
-                                                High
-                                            </span>
-                                        @elseif(($row['complexity'] ?? '') === 'Medium-High')
-                                            <span class="inline-flex items-center justify-center px-3.5 py-1 rounded-full bg-[#e0e7ff] text-[#3730a3] text-[11px] font-bold">
-                                                Medium-High
-                                            </span>
-                                        @else
-                                            <span class="inline-flex items-center justify-center px-3.5 py-1 rounded-full bg-[#d1fae5] text-[#047857] text-[11px] font-bold">
-                                                {{ $row['complexity'] ?? 'Medium' }}
-                                            </span>
-                                        @endif
+                                        @php $badge = $complexityBadge($row['complexity'] ?? null); @endphp
+                                        <span class="inline-flex items-center justify-center px-3.5 py-1 rounded-full text-[11px] font-bold {{ $badge['class'] }}">
+                                            {{ $badge['label'] }}
+                                        </span>
                                     </td>
                                 </tr>
                                 @endforeach
@@ -264,8 +267,9 @@
                                     <td class="py-3.5 px-4 text-nimbus-slate leading-relaxed">{{ $row['description'] }}</td>
                                     <td class="py-3.5 px-4 text-center font-semibold text-nimbus-ink">{{ $row['picRole'] }}</td>
                                     <td class="py-3.5 px-4 text-center">
-                                        <span class="inline-flex items-center justify-center px-3.5 py-1 rounded-full bg-[#e0e7ff] text-[#3730a3] text-[11px] font-bold">
-                                            {{ $row['complexity'] ?? 'Medium-High' }}
+                                        @php $badge = $complexityBadge($row['complexity'] ?? null); @endphp
+                                        <span class="inline-flex items-center justify-center px-3.5 py-1 rounded-full text-[11px] font-bold {{ $badge['class'] }}">
+                                            {{ $badge['label'] }}
                                         </span>
                                     </td>
                                 </tr>
@@ -289,8 +293,7 @@
                                 <tr class="bg-[#e3edff] text-left text-[10px] font-bold tracking-wider text-[#1e293b] uppercase">
                                     <th class="py-3 px-4 rounded-l-lg w-[185px]">KODE &amp; MODUL</th>
                                     <th class="py-3 px-4">JADWAL PELAKSANAAN</th>
-                                    <th class="py-3 px-4 w-[145px] text-center">PIC</th>
-                                    <th class="py-3 px-4 rounded-r-lg w-[150px] text-center">FASE</th>
+                                    <th class="py-3 px-4 rounded-r-lg w-[145px] text-center">PIC</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-[#eef2f7] text-[12.5px]">
@@ -302,11 +305,6 @@
                                     </td>
                                     <td class="py-3.5 px-4 font-mono text-nimbus-slate leading-relaxed">{{ $row['description'] }}</td>
                                     <td class="py-3.5 px-4 text-center font-semibold text-nimbus-ink">{{ $row['picRole'] }}</td>
-                                    <td class="py-3.5 px-4 text-center">
-                                        <span class="inline-flex items-center justify-center px-3.5 py-1 rounded-full bg-[#e8f0fe] text-nimbus-primary text-[11px] font-bold">
-                                            {{ $row['complexity'] ?? 'Fase 1' }}
-                                        </span>
-                                    </td>
                                 </tr>
                                 @endforeach
                             </tbody>
