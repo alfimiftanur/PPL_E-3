@@ -24,6 +24,8 @@ class Baseline extends Model
         'approved_at',
         'is_complete',
         'created_by',
+        'change_request_id',
+        'revision_reason',
     ];
 
     protected $casts = [
