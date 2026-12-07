@@ -19,6 +19,28 @@
         </p>
     </div>
 
+    @php
+        $baselineState = $state['baseline'] ?? [];
+        $baselineStatus = (string) ($baselineState['status'] ?? 'DRAFT');
+        $isBaselineLocked = $baselineStatus === 'APPROVED';
+        $baselineVersionLabel = (string) ($baselineState['versionLabel'] ?? 'v1.0');
+        $baselineStatusLabel = (string) ($baselineState['statusLabel'] ?? 'Draf Baru Siap');
+        $baselineDateText = (string) ($baselineState['createdAt'] ?? 'Otomatis saat simpan');
+        $baselineCompletenessLabel = (string) ($baselineState['completenessLabel'] ?? 'Siap Disimpan (3/3 Matriks Lengkap)');
+    @endphp
+
+    @if ($isBaselineLocked)
+        <div id="baselineLockedBanner" class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[12.5px] text-amber-900 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+                <span class="font-bold">Baseline {{ $baselineVersionLabel }} sudah disetujui dan terkunci.</span>
+                <span class="block sm:inline text-amber-800">Perubahan langsung ditolak oleh aturan BR-02. Buat revisi baru di halaman Peninjauan Baseline untuk mengubah matriks.</span>
+            </div>
+            <a href="{{ route('projects.baseline-review') }}" class="shrink-0 inline-flex items-center px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[12px] font-bold transition-colors">
+                Buka Peninjauan & Revisi
+            </a>
+        </div>
+    @endif
+
     <!-- TOP BASELINE METADATA CARD -->
     <section class="bg-white border border-nimbus-border rounded-xl px-4 sm:px-6 py-4 sm:py-5 mt-5 sm:mt-6 shadow-card">
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6">
@@ -27,9 +49,9 @@
                 <div class="text-[10.5px] font-bold tracking-wider text-nimbus-muted uppercase">VERSI BASELINE</div>
                 <div class="flex items-center gap-2.5 mt-2">
                     <span id="baselineVersionBadge" class="inline-flex items-center px-2.5 py-1 rounded-md bg-[#e8f0fe] text-nimbus-ink font-display font-extrabold text-[13.5px]">
-                        v1.0
+                        {{ $baselineVersionLabel }}
                     </span>
-                    <span id="baselineDraftStatus" class="text-[12px] font-medium text-nimbus-slate">Draf Baru Siap</span>
+                    <span id="baselineDraftStatus" class="text-[12px] font-medium text-nimbus-slate">{{ $baselineStatusLabel }}</span>
                 </div>
             </div>
 
@@ -37,7 +59,7 @@
             <div>
                 <div class="text-[10.5px] font-bold tracking-wider text-nimbus-muted uppercase">TANGGAL BASELINE</div>
                 <div id="baselineDateMain" class="text-[13.5px] font-display font-bold text-nimbus-ink mt-1.5">
-                    Otomatis saat simpan
+                    {{ $baselineDateText }}
                 </div>
                 <div class="text-[11px] text-nimbus-muted mt-0.5">
                     Stempel waktu kanonis server
@@ -50,7 +72,7 @@
                 <div class="mt-1.5">
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#d1fae5] text-[#047857] text-[11px] font-bold">
                         <span class="w-1.5 h-1.5 rounded-full bg-[#059669]"></span>
-                        Siap Disimpan (3/3 Matriks Lengkap)
+                        {{ $baselineCompletenessLabel }}
                     </span>
                 </div>
                 <div class="text-[11px] text-nimbus-muted mt-1">
@@ -247,6 +269,8 @@
         </div>
     </section>
 
+    <div id="baselineSetupFeedback" class="hidden mt-5 rounded-xl border px-4 py-3 text-[12.5px] font-medium flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2" role="status" aria-live="polite"></div>
+
     <!-- BOTTOM ACTION FOOTER -->
     <section class="bg-white border border-nimbus-border rounded-xl px-4 sm:px-6 py-4 mt-5 shadow-card flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2.5 sm:gap-3">
         @if ($canWrite ?? true)
@@ -313,7 +337,32 @@
             `;
         }
 
-        btnAddScopeRow.addEventListener('click', () => {
+        const feedbackEl = document.getElementById('baselineSetupFeedback');
+        const reviewUrl = @json(route('projects.baseline-review'));
+
+        function showSetupFeedback(kind, message, actionUrl = null, actionLabel = null) {
+            if (!feedbackEl) return;
+            feedbackEl.className = 'mt-5 rounded-xl border px-4 py-3 text-[12.5px] font-medium flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 ' + (
+                kind === 'success'
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                    : 'border-red-200 bg-red-50 text-red-900'
+            );
+            feedbackEl.innerHTML = '';
+
+            const textSpan = document.createElement('span');
+            textSpan.textContent = message;
+            feedbackEl.appendChild(textSpan);
+
+            if (actionUrl && actionLabel) {
+                const link = document.createElement('a');
+                link.href = actionUrl;
+                link.className = 'shrink-0 inline-flex items-center px-3 py-1.5 rounded-lg bg-red-700 hover:bg-red-800 text-white text-[12px] font-bold transition-colors';
+                link.textContent = actionLabel;
+                feedbackEl.appendChild(link);
+            }
+        }
+
+        btnAddScopeRow?.addEventListener('click', () => {
             const count = scopeBody.querySelectorAll('tr').length + 1;
             const tr = document.createElement('tr');
             tr.className = 'group';
@@ -349,7 +398,7 @@
             renumberRows();
         });
 
-        document.getElementById('btnSaveBaseline').addEventListener('click', async () => {
+        document.getElementById('btnSaveBaseline')?.addEventListener('click', async () => {
             const PROJECT_ID = @json($state['project']['projectId'] ?? '01924b1e-7f32-7a81-9b12-45e8a1234567');
             const rows = [];
             scopeBody.querySelectorAll('tr').forEach((tr, idx) => {
@@ -375,16 +424,28 @@
                         matrices: { scope: rows },
                     }),
                 });
-                const payload = await res.json();
+                const payload = await res.json().catch(() => ({}));
                 if (res.ok && payload.baseline) {
                     document.getElementById('baselineDateMain').textContent = payload.baseline.createdAt || '2026-10-12 09:40:00 WIB';
                     document.getElementById('baselineVersionBadge').textContent = payload.baseline.versionLabel || 'v1.0';
                     document.getElementById('baselineDraftStatus').textContent = 'Baseline ' + (payload.baseline.versionLabel || 'v1.0') + ' Tersimpan';
+                    showSetupFeedback('success', payload.message || 'Baseline berhasil disimpan.');
+                } else if (payload.code === 'BASELINE_LOCKED') {
+                    showSetupFeedback(
+                        'error',
+                        payload.message || 'Baseline sudah disetujui dan terkunci. Buat revisi baru terlebih dahulu.',
+                        reviewUrl,
+                        'Buat Revisi di Peninjauan Baseline'
+                    );
+                } else {
+                    showSetupFeedback('error', payload.message || ('Gagal menyimpan baseline (HTTP ' + res.status + ').'));
                 }
-            } catch (e) {}
+            } catch (e) {
+                showSetupFeedback('error', 'Terjadi kesalahan jaringan saat menyimpan baseline.');
+            }
         });
 
-        document.getElementById('btnSaveDraft').addEventListener('click', async () => {
+        document.getElementById('btnSaveDraft')?.addEventListener('click', async () => {
             const PROJECT_ID = @json($state['project']['projectId'] ?? '01924b1e-7f32-7a81-9b12-45e8a1234567');
             try {
                 const res = await fetch(`/api/v1/projects/${PROJECT_ID}/baselines`, {
@@ -396,12 +457,24 @@
                     },
                     body: JSON.stringify({ incrementVersion: false }),
                 });
-                const payload = await res.json();
+                const payload = await res.json().catch(() => ({}));
                 if (res.ok && payload.baseline) {
                     document.getElementById('baselineDateMain').textContent = payload.baseline.createdAt;
                     document.getElementById('baselineDraftStatus').textContent = 'Draf Tersimpan';
+                    showSetupFeedback('success', payload.message || 'Draf baseline berhasil disimpan.');
+                } else if (payload.code === 'BASELINE_LOCKED') {
+                    showSetupFeedback(
+                        'error',
+                        payload.message || 'Baseline sudah disetujui dan terkunci. Buat revisi baru terlebih dahulu.',
+                        reviewUrl,
+                        'Buat Revisi di Peninjauan Baseline'
+                    );
+                } else {
+                    showSetupFeedback('error', payload.message || ('Gagal menyimpan draf baseline (HTTP ' + res.status + ').'));
                 }
-            } catch (e) {}
+            } catch (e) {
+                showSetupFeedback('error', 'Terjadi kesalahan jaringan saat menyimpan draf baseline.');
+            }
         });
     })();
 </script>
