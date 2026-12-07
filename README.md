@@ -1,11 +1,12 @@
 # API E-3 (Laravel) - Modul Analisis, Baseline, dan Perencanaan Proyek
 
-Kelompok E-3, capstone ERP PT. Anaheim Nimbus Universal. Kontrak ada di `openapi.yaml` (OpenAPI 3.0.3, **v0.4.1**).
+Kelompok E-3, capstone ERP PT. Anaheim Nimbus Universal. Kontrak ada di `openapi.yaml` (OpenAPI 3.0.3, **v0.5.0**).
 Implementasi menggunakan Laravel 13 (PHP 8.4) dengan basis data **MySQL** sebagai sumber utama state dan jejak audit. Seluruh data contoh bersifat fiktif.
 
 ## Operasi Utama & Alur Baseline
 
-- `GET /api/v1/projects/{projectId}/execution-readiness` (API-K-E3-01, FTR-K-E3-10): status kesiapan eksekusi (MoM kickoff `COMPLETED`).
+- `GET /api/health`: endpoint kesehatan publik (tanpa token) mengembalikan `{status, service, version}`.
+- `GET /api/v1/projects/{projectId}/execution-readiness` (API-K-E3-01, FTR-K-E3-10): status kesiapan eksekusi (MoM kickoff `COMPLETED`) beserta `baselineId` dan `baselineVersion` versi `APPROVED` terbaru.
 - `GET /api/v1/projects/{projectId}/planning-references` (API-K-E3-02, FTR-K-E3-04 & FTR-K-E3-05): ID baseline `APPROVED` terbaru, `baselineItems`, `planId`, dan `targetProgress` untuk modul E-5.
 - `GET /api/v1/projects/{projectId}/overview`: ringkasan state perencanaan proyek langsung dari MySQL.
 - `POST / DELETE /api/v1/projects/{projectId}/initial-analysis`: pencatatan dan pengosongan analisis awal proyek (ENT-K-E3-01).
@@ -30,7 +31,7 @@ php artisan serve
 > **Catatan Migrasi UUID v7:** Karena migration lama (`2026_11_09_*`) ikut diubah langsung ke skema UUID v7, basis data lokal lama **wajib** di-reset dengan `php artisan migrate:fresh --seed`.
 
 Variabel `.env` penting:
-- `E3_VERSION=0.4.1`: versi layanan yang dicatat pada kolom `service_version` di `audit_logs`.
+- `E3_VERSION=0.5.0`: versi layanan yang dicatat pada kolom `service_version` di `audit_logs` dan dikembalikan oleh `GET /api/health`.
 - `E3_JSON_FALLBACK=false`: secara bawaan nonaktif agar kegagalan koneksi MySQL langsung terlihat sebagai galat (HTTP 500). Bila diaktifkan (`true`) untuk demo darurat, respons menambahkan header `X-Data-Source: fallback-json`.
 - `F1_MODE`, `D1_MODE`, `F2_MODE`: atur ke `mock` atau `real` sesuai kebutuhan integrasi lintas modul. **Demo dan presentasi memakai `F1_MODE=real`**; mode `mock` hanya untuk pengembangan lokal dan pengujian otomatis.
 - `MOCK_ROLE=PM`: peran default yang digunakan pada mode `mock` untuk pemeriksaan matriks hak akses.
