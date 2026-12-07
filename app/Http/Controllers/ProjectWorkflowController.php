@@ -354,15 +354,26 @@ class ProjectWorkflowController extends ProjectEndpoint
         $errors = [];
 
         if ($rawChangeRequestId !== null && ! is_string($rawChangeRequestId)) {
-            $errors['changeRequestId'] = 'changeRequestId harus berupa teks.';
-        } elseif (is_string($rawChangeRequestId) && mb_strlen(trim($rawChangeRequestId)) > 100) {
-            $errors['changeRequestId'] = 'changeRequestId maksimal 100 karakter.';
+            $errors['changeRequestId'] = 'changeRequestId harus berupa teks UUID v7.';
+        } elseif (is_string($rawChangeRequestId) && trim($rawChangeRequestId) !== '' && ! ProjectData::isValidId(trim($rawChangeRequestId))) {
+            $errors['changeRequestId'] = 'changeRequestId harus berformat UUID v7.';
         }
 
         if ($rawReason !== null && ! is_string($rawReason)) {
             $errors['reason'] = 'reason harus berupa teks.';
-        } elseif (is_string($rawReason) && mb_strlen(trim($rawReason)) > 1000) {
-            $errors['reason'] = 'reason maksimal 1000 karakter.';
+        } elseif (is_string($rawReason) && strlen(trim($rawReason)) > 65535) {
+            $errors['reason'] = 'reason melebihi kapasitas penyimpanan TEXT (maksimal 65.535 byte).';
+        }
+
+        $changeRequestId = is_string($rawChangeRequestId) && trim($rawChangeRequestId) !== ''
+            ? trim($rawChangeRequestId)
+            : null;
+        $revisionReason = is_string($rawReason) && trim($rawReason) !== ''
+            ? trim($rawReason)
+            : null;
+
+        if ($changeRequestId !== null && ! isset($errors['changeRequestId']) && $revisionReason === null && ! isset($errors['reason'])) {
+            $errors['reason'] = 'reason wajib diisi ketika changeRequestId disertakan (sumber dari decisionNote E-5).';
         }
 
         if (! empty($errors)) {
@@ -381,13 +392,6 @@ class ProjectWorkflowController extends ProjectEndpoint
                 'errors' => $errors,
             ], 422);
         }
-
-        $changeRequestId = is_string($rawChangeRequestId) && trim($rawChangeRequestId) !== ''
-            ? trim($rawChangeRequestId)
-            : null;
-        $revisionReason = is_string($rawReason) && trim($rawReason) !== ''
-            ? trim($rawReason)
-            : null;
 
         $result = $this->workflow->createRevision(
             $projectId,
