@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ApiAccessLogger;
 use App\Http\Middleware\CorrelationId;
 use App\Http\Middleware\EnsureF1Session;
 use App\Http\Middleware\EnsurePermission;
@@ -21,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'mock.token' => MockBearerToken::class,
             'correlation.id' => CorrelationId::class,
+            'api.access.log' => ApiAccessLogger::class,
             'f1.session' => EnsureF1Session::class,
             'perm' => EnsurePermission::class,
         ]);
