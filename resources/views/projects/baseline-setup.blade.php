@@ -23,10 +23,12 @@
         $baselineState = $state['baseline'] ?? [];
         $baselineStatus = (string) ($baselineState['status'] ?? 'DRAFT');
         $isBaselineLocked = $baselineStatus === 'APPROVED';
+        $baselineVersion = $baselineState['version'] ?? null;
         $baselineVersionLabel = (string) ($baselineState['versionLabel'] ?? 'v1.0');
         $baselineStatusLabel = (string) ($baselineState['statusLabel'] ?? 'Draf Baru Siap');
         $baselineDateText = (string) ($baselineState['createdAt'] ?? 'Otomatis saat simpan');
         $baselineCompletenessLabel = (string) ($baselineState['completenessLabel'] ?? 'Siap Disimpan (3/3 Matriks Lengkap)');
+        $reviewRoute = route('projects.baseline-review', request()->filled('projectId') ? ['projectId' => ($state['project']['projectId'] ?? null)] : []);
     @endphp
 
     @if ($isBaselineLocked)
@@ -35,7 +37,7 @@
                 <span class="font-bold">Baseline {{ $baselineVersionLabel }} sudah disetujui dan terkunci.</span>
                 <span class="block sm:inline text-amber-800">Perubahan langsung ditolak oleh aturan BR-02. Buat revisi baru di halaman Peninjauan Baseline untuk mengubah matriks.</span>
             </div>
-            <a href="{{ route('projects.baseline-review') }}" class="shrink-0 inline-flex items-center px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[12px] font-bold transition-colors">
+            <a href="{{ $reviewRoute }}" class="shrink-0 inline-flex items-center px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[12px] font-bold transition-colors">
                 Buka Peninjauan & Revisi
             </a>
         </div>
@@ -155,16 +157,16 @@
                         <tr class="group">
                             <td class="py-4 px-4 font-mono text-[12.5px] font-semibold text-nimbus-slate">#{{ str_pad((string) ($idx + 1), 2, '0', STR_PAD_LEFT) }}</td>
                             <td class="py-4 px-4">
-                                <input type="text" value="{{ $row['module'] }}" class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink focus:outline-none focus:border-nimbus-primary" />
+                                <input type="text" value="{{ $row['module'] }}" @disabled($isBaselineLocked) class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink focus:outline-none focus:border-nimbus-primary disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" />
                             </td>
                             <td class="py-4 px-4">
-                                <input type="text" value="{{ $row['description'] }}" class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink focus:outline-none focus:border-nimbus-primary" />
+                                <input type="text" value="{{ $row['description'] }}" @disabled($isBaselineLocked) class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink focus:outline-none focus:border-nimbus-primary disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" />
                             </td>
                             <td class="py-4 px-4">
-                                <input type="text" value="{{ $row['picRole'] }}" class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink text-center focus:outline-none focus:border-nimbus-primary" />
+                                <input type="text" value="{{ $row['picRole'] }}" @disabled($isBaselineLocked) class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink text-center focus:outline-none focus:border-nimbus-primary disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" />
                             </td>
                             <td class="py-4 px-4 text-center">
-                                <button type="button" class="btn-delete-row inline-flex items-center justify-center p-2 rounded-lg text-red-600 hover:bg-red-50 transition-colors" title="Hapus Baris">
+                                <button type="button" @disabled($isBaselineLocked) class="btn-delete-row inline-flex items-center justify-center p-2 rounded-lg text-red-600 hover:bg-red-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none" title="Hapus Baris">
                                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M3 6h18"/>
                                         <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
@@ -181,7 +183,7 @@
             </div>
 
             <div class="mt-4 pt-3 border-t border-[#f1f5f9]">
-                <button type="button" id="btnAddScopeRow" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#e8f0fe] hover:bg-[#dbeafe] text-nimbus-primary text-[12.5px] font-bold transition-colors">
+                <button type="button" id="btnAddScopeRow" @disabled($isBaselineLocked) class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#e8f0fe] hover:bg-[#dbeafe] text-nimbus-primary text-[12.5px] font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none">
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="12" cy="12" r="10"/>
                         <line x1="12" y1="8" x2="12" y2="16"/>
@@ -217,11 +219,11 @@
                         @foreach($deliverableRows as $idx => $row)
                         <tr>
                             <td class="py-4 px-4 font-mono text-[12.5px] font-semibold text-nimbus-slate">#{{ str_pad((string) ($idx + 1), 2, '0', STR_PAD_LEFT) }}</td>
-                            <td class="py-4 px-4"><input type="text" value="{{ $row['module'] }}" class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink" /></td>
-                            <td class="py-4 px-4"><input type="text" value="{{ $row['description'] }}" class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink" /></td>
-                            <td class="py-4 px-4"><input type="text" value="{{ $row['picRole'] }}" class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink text-center" /></td>
+                            <td class="py-4 px-4"><input type="text" value="{{ $row['module'] }}" @disabled($isBaselineLocked) class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" /></td>
+                            <td class="py-4 px-4"><input type="text" value="{{ $row['description'] }}" @disabled($isBaselineLocked) class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" /></td>
+                            <td class="py-4 px-4"><input type="text" value="{{ $row['picRole'] }}" @disabled($isBaselineLocked) class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink text-center disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" /></td>
                             <td class="py-4 px-4 text-center">
-                                <span class="inline-flex items-center justify-center p-2 text-red-600"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></span>
+                                <span class="inline-flex items-center justify-center p-2 text-red-600 {{ $isBaselineLocked ? 'opacity-40' : '' }}"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></span>
                             </td>
                         </tr>
                         @endforeach
@@ -255,11 +257,11 @@
                         @foreach($timelineRows as $idx => $row)
                         <tr>
                             <td class="py-4 px-4 font-mono text-[12.5px] font-semibold text-nimbus-slate">#{{ str_pad((string) ($idx + 1), 2, '0', STR_PAD_LEFT) }}</td>
-                            <td class="py-4 px-4"><input type="text" value="{{ $row['module'] }}" class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink" /></td>
-                            <td class="py-4 px-4"><input type="text" value="{{ $row['description'] }}" class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-mono font-medium text-nimbus-ink" /></td>
-                            <td class="py-4 px-4"><input type="text" value="{{ $row['picRole'] }}" class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink text-center" /></td>
+                            <td class="py-4 px-4"><input type="text" value="{{ $row['module'] }}" @disabled($isBaselineLocked) class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" /></td>
+                            <td class="py-4 px-4"><input type="text" value="{{ $row['description'] }}" @disabled($isBaselineLocked) class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-mono font-medium text-nimbus-ink disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" /></td>
+                            <td class="py-4 px-4"><input type="text" value="{{ $row['picRole'] }}" @disabled($isBaselineLocked) class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink text-center disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" /></td>
                             <td class="py-4 px-4 text-center">
-                                <span class="inline-flex items-center justify-center p-2 text-red-600"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></span>
+                                <span class="inline-flex items-center justify-center p-2 text-red-600 {{ $isBaselineLocked ? 'opacity-40' : '' }}"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></span>
                             </td>
                         </tr>
                         @endforeach
@@ -269,18 +271,27 @@
         </div>
     </section>
 
-    <div id="baselineSetupFeedback" class="hidden mt-5 rounded-xl border px-4 py-3 text-[12.5px] font-medium flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2" role="status" aria-live="polite"></div>
+    @if ($isBaselineLocked)
+        <div id="baselineSetupFeedback" class="mt-5 rounded-xl border border-red-200 bg-red-50 text-red-900 px-4 py-3 text-[12.5px] font-medium flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2" role="status" aria-live="polite">
+            <span>Baseline versi {{ $baselineVersion ?? $baselineVersionLabel }} sudah disetujui dan terkunci. Buat revisi untuk mengubah.</span>
+            <a href="{{ $reviewRoute }}" class="shrink-0 inline-flex items-center px-3 py-1.5 rounded-lg bg-red-700 hover:bg-red-800 text-white text-[12px] font-bold transition-colors">
+                Buat Revisi di Peninjauan Baseline
+            </a>
+        </div>
+    @else
+        <div id="baselineSetupFeedback" class="hidden mt-5 rounded-xl border px-4 py-3 text-[12.5px] font-medium flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2" role="status" aria-live="polite"></div>
+    @endif
 
     <!-- BOTTOM ACTION FOOTER -->
     <section class="bg-white border border-nimbus-border rounded-xl px-4 sm:px-6 py-4 mt-5 shadow-card flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2.5 sm:gap-3">
         @if ($canWrite ?? true)
-        <button type="button" id="btnResetBaseline" class="w-full sm:w-auto px-4 py-2.5 rounded-lg bg-[#f1f5f9] hover:bg-[#e2e8f0] text-nimbus-ink text-[12.5px] font-bold transition-colors">
+        <button type="button" id="btnResetBaseline" @disabled($isBaselineLocked) class="w-full sm:w-auto px-4 py-2.5 rounded-lg bg-[#f1f5f9] hover:bg-[#e2e8f0] text-nimbus-ink text-[12.5px] font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none">
             Reset / Batal
         </button>
-        <button type="button" id="btnSaveDraft" class="w-full sm:w-auto px-4 py-2.5 rounded-lg bg-[#e8f0fe] hover:bg-[#dbeafe] text-nimbus-primary text-[12.5px] font-bold transition-colors">
+        <button type="button" id="btnSaveDraft" @disabled($isBaselineLocked) class="w-full sm:w-auto px-4 py-2.5 rounded-lg bg-[#e8f0fe] hover:bg-[#dbeafe] text-nimbus-primary text-[12.5px] font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none">
             Simpan sebagai Draf
         </button>
-        <button type="button" id="btnSaveBaseline" class="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-nimbus-primary hover:bg-nimbus-primaryHover text-white text-[12.5px] font-bold shadow-xs transition-colors">
+        <button type="button" id="btnSaveBaseline" @disabled($isBaselineLocked) class="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-nimbus-primary hover:bg-nimbus-primaryHover text-white text-[12.5px] font-bold shadow-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none">
             <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
                 <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
@@ -338,7 +349,18 @@
         }
 
         const feedbackEl = document.getElementById('baselineSetupFeedback');
-        const reviewUrl = @json(route('projects.baseline-review'));
+        const reviewUrl = @json($reviewRoute);
+        const isInitiallyLocked = @json($isBaselineLocked);
+
+        function lockBaselineForm() {
+            ['btnResetBaseline', 'btnSaveDraft', 'btnSaveBaseline', 'btnAddScopeRow'].forEach((id) => {
+                const el = document.getElementById(id);
+                if (el) el.disabled = true;
+            });
+            document.querySelectorAll('.matrix-tab-panel input, .btn-delete-row').forEach((el) => {
+                el.disabled = true;
+            });
+        }
 
         function showSetupFeedback(kind, message, actionUrl = null, actionLabel = null) {
             if (!feedbackEl) return;
@@ -363,6 +385,7 @@
         }
 
         btnAddScopeRow?.addEventListener('click', () => {
+            if (isInitiallyLocked || btnAddScopeRow.disabled) return;
             const count = scopeBody.querySelectorAll('tr').length + 1;
             const tr = document.createElement('tr');
             tr.className = 'group';
@@ -391,7 +414,7 @@
 
         scopeBody.addEventListener('click', (e) => {
             const btn = e.target.closest('.btn-delete-row');
-            if (!btn) return;
+            if (!btn || btn.disabled || isInitiallyLocked) return;
             const rows = scopeBody.querySelectorAll('tr');
             if (rows.length <= 1) return; // Minimal 1 baris
             btn.closest('tr').remove();
@@ -431,6 +454,7 @@
                     document.getElementById('baselineDraftStatus').textContent = 'Baseline ' + (payload.baseline.versionLabel || 'v1.0') + ' Tersimpan';
                     showSetupFeedback('success', payload.message || 'Baseline berhasil disimpan.');
                 } else if (payload.code === 'BASELINE_LOCKED') {
+                    lockBaselineForm();
                     showSetupFeedback(
                         'error',
                         payload.message || 'Baseline sudah disetujui dan terkunci. Buat revisi baru terlebih dahulu.',
@@ -463,6 +487,7 @@
                     document.getElementById('baselineDraftStatus').textContent = 'Draf Tersimpan';
                     showSetupFeedback('success', payload.message || 'Draf baseline berhasil disimpan.');
                 } else if (payload.code === 'BASELINE_LOCKED') {
+                    lockBaselineForm();
                     showSetupFeedback(
                         'error',
                         payload.message || 'Baseline sudah disetujui dan terkunci. Buat revisi baru terlebih dahulu.',
