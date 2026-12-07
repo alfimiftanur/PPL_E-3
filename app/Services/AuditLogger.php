@@ -38,6 +38,145 @@ class AuditLogger
         ]);
     }
 
+    /**
+     * Mengambil entri audit terurut terbaru lebih dulu, dipakai bersama oleh API dan halaman web.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array<int, array<string, mixed>>
+     */
+    public function queryLogs(string $projectId, array $filters = []): array
+    {
+        $query = AuditLog::where('project_id', $projectId);
+
+        $action = trim((string) ($filters['action'] ?? ''));
+        if ($action !== '') {
+            $query->where('action', $action);
+        }
+
+        $result = trim((string) ($filters['result'] ?? ''));
+        if ($result !== '') {
+            $query->where('result', $result);
+        }
+
+        $fromRaw = trim((string) ($filters['from'] ?? ''));
+        if ($fromRaw !== '') {
+            $query->where('occurred_at', '>=', $this->parseDateFilter($fromRaw, false));
+        }
+
+        $toRaw = trim((string) ($filters['to'] ?? ''));
+        if ($toRaw !== '') {
+            $query->where('occurred_at', '<=', $this->parseDateFilter($toRaw, true));
+        }
+
+        $limit = (int) ($filters['limit'] ?? 50);
+        if ($limit < 1) {
+            $limit = 1;
+        } elseif ($limit > 200) {
+            $limit = 200;
+        }
+
+        return $query->orderByDesc('occurred_at')
+            ->orderByDesc('event_id')
+            ->limit($limit)
+            ->get()
+            ->map(function (AuditLog $log): array {
+                $occurredJakarta = $log->occurred_at
+                    ? $log->occurred_at->copy()->setTimezone('Asia/Jakarta')
+                    : null;
+
+                return [
+                    'eventId' => $log->event_id,
+                    'occurredAt' => $occurredJakarta?->format('Y-m-d\TH:i:sP'),
+                    'occurredAtWib' => $occurredJakarta?->format('d-m-Y H:i:s').($occurredJakarta ? ' WIB' : ''),
+                    'service' => $log->service,
+                    'serviceVersion' => $log->service_version,
+                    'actorId' => $log->actor_id,
+                    'actorRole' => $log->actor_role,
+                    'action' => $log->action,
+                    'entityType' => $log->entity_type,
+                    'entityId' => $log->entity_id,
+                    'projectId' => $log->project_id,
+                    'result' => $log->result,
+                    'reason' => $log->reason,
+                    'before' => $log->before,
+                    'after' => $log->after,
+                    'correlationId' => $log->correlation_id,
+                    'requestMethod' => $log->request_method,
+                    'requestPath' => $log->request_path,
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    /** @return array<string, string> */
+    public static function actionLabels(): array
+    {
+        return [
+            'SAVE_BASELINE' => 'Simpan baseline',
+            'APPROVE_BASELINE' => 'Setujui baseline',
+            'CREATE_BASELINE_REVISION' => 'Buat revisi baseline',
+            'SAVE_INITIAL_ANALYSIS' => 'Simpan analisis awal',
+            'CLEAR_INITIAL_ANALYSIS' => 'Hapus analisis awal',
+            'SAVE_PLANNED_DATE' => 'Simpan tanggal rencana',
+            'SAVE_PROJECT_PLAN' => 'Simpan project plan',
+            'SAVE_TECHNICAL_PLAN' => 'Simpan estimasi Technical Plan',
+            'SAVE_RESOURCE_MATRIX' => 'Simpan resource matrix',
+            'SAVE_KICKOFF_AGENDA' => 'Simpan agenda dan materi kickoff',
+            'SAVE_MOM' => 'Simpan progres MoM',
+            'COMPLETE_KICKOFF' => 'Tetapkan kickoff selesai',
+        ];
+    }
+
+    /** @return array<string, string> */
+    public static function reasonLabels(): array
+    {
+        return [
+            'BASELINE_LOCKED' => 'Baseline sudah dikunci (disetujui), tidak bisa diubah',
+            'BASELINE_INCOMPLETE' => 'Matriks baseline belum lengkap',
+            'BASELINE_ALREADY_APPROVED' => 'Baseline sudah disetujui sebelumnya',
+            'BASELINE_NOT_FOUND' => 'Belum ada baseline untuk direvisi',
+            'BASELINE_DRAFT_EXISTS' => 'Masih ada draf revisi yang belum disetujui',
+            'BASELINE_NOT_APPROVED' => 'Baseline belum disetujui',
+            'INVALID_ESTIMATE' => 'Estimasi tidak valid',
+            'INVALID_RESOURCE_MATRIX' => 'Isi resource matrix tidak valid',
+            'PROJECT_PLAN_REQUIRED' => 'Project plan belum disimpan',
+            'KICKOFF_REQUIRED' => 'Agenda kickoff belum disimpan',
+            'MOM_INCOMPLETE' => 'Lampiran MoM atau persetujuan stakeholder belum lengkap',
+            'VALIDATION_ERROR' => 'Isian tidak valid',
+        ];
+    }
+
+    /** @return array<string, string> */
+    public static function entityLabels(): array
+    {
+        return [
+            'baseline' => 'Baseline',
+            'kickoff' => 'Kickoff',
+            'resource_matrix' => 'Resource matrix',
+            'technical_plan' => 'Technical plan',
+            'project_plan' => 'Project plan',
+            'initial_analysis' => 'Analisis awal',
+        ];
+    }
+
+    private function parseDateFilter(string $raw, bool $endOfDay): Carbon|string
+    {
+        $tz = (string) config('app.timezone', 'Asia/Jakarta');
+
+        try {
+            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $raw) === 1) {
+                $dt = Carbon::createFromFormat('Y-m-d', $raw, 'Asia/Jakarta');
+
+                return ($endOfDay ? $dt->endOfDay() : $dt->startOfDay())->setTimezone($tz);
+            }
+
+            return Carbon::parse($raw, 'Asia/Jakarta')->setTimezone($tz);
+        } catch (\Throwable) {
+            return $raw;
+        }
+    }
+
     public function snapshot(?Baseline $baseline, array $matrixCounts): ?array
     {
         if (! $baseline) {

@@ -339,9 +339,9 @@ paths:
     get:
       operationId: listProjectAuditLogs
       tags: [audit-logs]
-      summary: Baca riwayat jejak audit baseline proyek
+      summary: Baca riwayat jejak audit aktivitas proyek
       description: >
-        Mengembalikan daftar catatan audit kekal (append-only) untuk proyek terkait,
+        Mengembalikan daftar catatan audit kekal (append-only) untuk seluruh aktivitas perubahan data dan penolakan aturan bisnis proyek,
         diurutkan berdasarkan occurredAt menurun. Endpoint hanya mendukung metode GET.
       security:
         - bearerAuth: []
@@ -353,7 +353,19 @@ paths:
           required: false
           schema:
             type: string
-            enum: [SAVE_BASELINE, APPROVE_BASELINE, CREATE_BASELINE_REVISION]
+            enum:
+              - SAVE_BASELINE
+              - APPROVE_BASELINE
+              - CREATE_BASELINE_REVISION
+              - SAVE_INITIAL_ANALYSIS
+              - CLEAR_INITIAL_ANALYSIS
+              - SAVE_PLANNED_DATE
+              - SAVE_PROJECT_PLAN
+              - SAVE_TECHNICAL_PLAN
+              - SAVE_RESOURCE_MATRIX
+              - SAVE_KICKOFF_AGENDA
+              - SAVE_MOM
+              - COMPLETE_KICKOFF
         - name: result
           in: query
           required: false
