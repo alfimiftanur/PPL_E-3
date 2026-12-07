@@ -35,6 +35,15 @@
                 $d = (int) ($counts['deliverable'] ?? 0);
                 $t = (int) ($counts['timeline'] ?? 0);
                 $summary = "{$status} {$version} ({$complete}; Scope {$s}, Deliverable {$d}, Timeline {$t})";
+                if (! empty($snap['complexityCounts']) && is_array($snap['complexityCounts'])) {
+                    $cxParts = [];
+                    foreach ($snap['complexityCounts'] as $cxKey => $cxVal) {
+                        $cxParts[] = "{$cxKey} ".(int) $cxVal;
+                    }
+                    if (! empty($cxParts)) {
+                        $summary .= ' | Kompleksitas: '.implode(', ', $cxParts);
+                    }
+                }
                 if (! empty($snap['changeRequestId'])) {
                     $summary .= ' | CR: '.$snap['changeRequestId'];
                 }

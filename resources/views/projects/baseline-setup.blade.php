@@ -148,13 +148,15 @@
                             <th class="py-3 px-4 rounded-l-lg w-[72px]">NO</th>
                             <th class="py-3 px-4 w-[280px]">MODULE</th>
                             <th class="py-3 px-4">SCOPE DESCRIPTION</th>
-                            <th class="py-3 px-4 w-[210px] text-center">PIC</th>
+                            <th class="py-3 px-4 w-[180px] text-center">PIC</th>
+                            <th class="py-3 px-4 w-[170px] text-center">KOMPLEKSITAS</th>
                             <th class="py-3 px-4 rounded-r-lg w-[80px] text-center">AKSI</th>
                         </tr>
                     </thead>
                     <tbody id="scopeTableBody" class="divide-y divide-[#f1f5f9] text-[13px]">
                         @foreach($scopeRows as $idx => $row)
-                        <tr class="group">
+                        @php $rowComplexity = (string) ($row['complexity'] ?? ''); @endphp
+                        <tr class="group" data-code="{{ $row['code'] ?? '' }}">
                             <td class="py-4 px-4 font-mono text-[12.5px] font-semibold text-nimbus-slate">#{{ str_pad((string) ($idx + 1), 2, '0', STR_PAD_LEFT) }}</td>
                             <td class="py-4 px-4">
                                 <input type="text" value="{{ $row['module'] }}" @disabled($isBaselineLocked) class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink focus:outline-none focus:border-nimbus-primary disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" />
@@ -164,6 +166,15 @@
                             </td>
                             <td class="py-4 px-4">
                                 <input type="text" value="{{ $row['picRole'] }}" @disabled($isBaselineLocked) class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink text-center focus:outline-none focus:border-nimbus-primary disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" />
+                            </td>
+                            <td class="py-4 px-4">
+                                <select @disabled($isBaselineLocked) class="scope-complexity w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-2.5 py-2.5 text-[12.5px] font-medium text-nimbus-ink focus:outline-none focus:border-nimbus-primary disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed">
+                                    <option value="" @selected($rowComplexity === '')>Belum dinilai</option>
+                                    <option value="LOW" @selected($rowComplexity === 'LOW')>Low</option>
+                                    <option value="MEDIUM" @selected($rowComplexity === 'MEDIUM')>Medium</option>
+                                    <option value="MEDIUM_HIGH" @selected($rowComplexity === 'MEDIUM_HIGH')>Medium-High</option>
+                                    <option value="HIGH" @selected($rowComplexity === 'HIGH')>High</option>
+                                </select>
                             </td>
                             <td class="py-4 px-4 text-center">
                                 <button type="button" @disabled($isBaselineLocked) class="btn-delete-row inline-flex items-center justify-center p-2 rounded-lg text-red-600 hover:bg-red-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none" title="Hapus Baris">
@@ -211,17 +222,28 @@
                             <th class="py-3 px-4 rounded-l-lg w-[72px]">NO</th>
                             <th class="py-3 px-4 w-[280px]">MODULE</th>
                             <th class="py-3 px-4">DELIVERABLE SPECIFICATION</th>
-                            <th class="py-3 px-4 w-[210px] text-center">PIC</th>
+                            <th class="py-3 px-4 w-[180px] text-center">PIC</th>
+                            <th class="py-3 px-4 w-[170px] text-center">KOMPLEKSITAS</th>
                             <th class="py-3 px-4 rounded-r-lg w-[80px] text-center">AKSI</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-[#f1f5f9] text-[13px]">
+                    <tbody id="deliverableTableBody" class="divide-y divide-[#f1f5f9] text-[13px]">
                         @foreach($deliverableRows as $idx => $row)
-                        <tr>
+                        @php $rowComplexity = (string) ($row['complexity'] ?? ''); @endphp
+                        <tr data-code="{{ $row['code'] ?? '' }}">
                             <td class="py-4 px-4 font-mono text-[12.5px] font-semibold text-nimbus-slate">#{{ str_pad((string) ($idx + 1), 2, '0', STR_PAD_LEFT) }}</td>
                             <td class="py-4 px-4"><input type="text" value="{{ $row['module'] }}" @disabled($isBaselineLocked) class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" /></td>
                             <td class="py-4 px-4"><input type="text" value="{{ $row['description'] }}" @disabled($isBaselineLocked) class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" /></td>
                             <td class="py-4 px-4"><input type="text" value="{{ $row['picRole'] }}" @disabled($isBaselineLocked) class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink text-center disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" /></td>
+                            <td class="py-4 px-4">
+                                <select @disabled($isBaselineLocked) class="deliverable-complexity w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-2.5 py-2.5 text-[12.5px] font-medium text-nimbus-ink focus:outline-none focus:border-nimbus-primary disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed">
+                                    <option value="" @selected($rowComplexity === '')>Belum dinilai</option>
+                                    <option value="LOW" @selected($rowComplexity === 'LOW')>Low</option>
+                                    <option value="MEDIUM" @selected($rowComplexity === 'MEDIUM')>Medium</option>
+                                    <option value="MEDIUM_HIGH" @selected($rowComplexity === 'MEDIUM_HIGH')>Medium-High</option>
+                                    <option value="HIGH" @selected($rowComplexity === 'HIGH')>High</option>
+                                </select>
+                            </td>
                             <td class="py-4 px-4 text-center">
                                 <span class="inline-flex items-center justify-center p-2 text-red-600 {{ $isBaselineLocked ? 'opacity-40' : '' }}"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></span>
                             </td>
@@ -357,9 +379,50 @@
                 const el = document.getElementById(id);
                 if (el) el.disabled = true;
             });
-            document.querySelectorAll('.matrix-tab-panel input, .btn-delete-row').forEach((el) => {
+            document.querySelectorAll('.matrix-tab-panel input, .matrix-tab-panel select, .btn-delete-row').forEach((el) => {
                 el.disabled = true;
             });
+        }
+
+        const deliverableBody = document.getElementById('deliverableTableBody');
+
+        function readMatrixRows(tbody) {
+            const rows = [];
+            if (!tbody) return rows;
+            tbody.querySelectorAll('tr').forEach((tr, idx) => {
+                const inputs = tr.querySelectorAll('input');
+                const select = tr.querySelector('select');
+                rows.push({
+                    rowId: idx + 1,
+                    code: tr.dataset.code || null,
+                    module: inputs[0]?.value || '',
+                    description: inputs[1]?.value || '',
+                    picRole: inputs[2]?.value || '',
+                    complexity: select && select.value !== '' ? select.value : null,
+                });
+            });
+
+            return rows;
+        }
+
+        function collectMatricesPayload() {
+            const matrices = { scope: readMatrixRows(scopeBody) };
+            if (deliverableBody) {
+                matrices.deliverable = readMatrixRows(deliverableBody);
+            }
+
+            return matrices;
+        }
+
+        function firstPayloadError(payload, fallbackMessage) {
+            if (payload && payload.errors && typeof payload.errors === 'object') {
+                const vals = Object.values(payload.errors);
+                if (vals.length > 0 && typeof vals[0] === 'string') {
+                    return vals[0];
+                }
+            }
+
+            return (payload && payload.message) ? payload.message : fallbackMessage;
         }
 
         function showSetupFeedback(kind, message, actionUrl = null, actionLabel = null) {
@@ -400,6 +463,15 @@
                 <td class="py-4 px-4">
                     <input type="text" value="Technical Lead" class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink text-center focus:outline-none focus:border-nimbus-primary" />
                 </td>
+                <td class="py-4 px-4">
+                    <select class="scope-complexity w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-2.5 py-2.5 text-[12.5px] font-medium text-nimbus-ink focus:outline-none focus:border-nimbus-primary">
+                        <option value="" selected>Belum dinilai</option>
+                        <option value="LOW">Low</option>
+                        <option value="MEDIUM">Medium</option>
+                        <option value="MEDIUM_HIGH">Medium-High</option>
+                        <option value="HIGH">High</option>
+                    </select>
+                </td>
                 <td class="py-4 px-4 text-center">
                     <button type="button" class="btn-delete-row inline-flex items-center justify-center p-2 rounded-lg text-red-600 hover:bg-red-50 transition-colors" title="Hapus Baris">
                         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -423,16 +495,7 @@
 
         document.getElementById('btnSaveBaseline')?.addEventListener('click', async () => {
             const PROJECT_ID = @json($state['project']['projectId'] ?? '01924b1e-7f32-7a81-9b12-45e8a1234567');
-            const rows = [];
-            scopeBody.querySelectorAll('tr').forEach((tr, idx) => {
-                const inputs = tr.querySelectorAll('input');
-                rows.push({
-                    rowId: idx + 1,
-                    module: inputs[0]?.value || '',
-                    description: inputs[1]?.value || '',
-                    picRole: inputs[2]?.value || '',
-                });
-            });
+            const matrices = collectMatricesPayload();
 
             try {
                 const res = await fetch(`/api/v1/projects/${PROJECT_ID}/baselines`, {
@@ -444,7 +507,7 @@
                     },
                     body: JSON.stringify({
                         incrementVersion: true,
-                        matrices: { scope: rows },
+                        matrices,
                     }),
                 });
                 const payload = await res.json().catch(() => ({}));
@@ -462,7 +525,7 @@
                         'Buat Revisi di Peninjauan Baseline'
                     );
                 } else {
-                    showSetupFeedback('error', payload.message || ('Gagal menyimpan baseline (HTTP ' + res.status + ').'));
+                    showSetupFeedback('error', firstPayloadError(payload, 'Gagal menyimpan baseline (HTTP ' + res.status + ').'));
                 }
             } catch (e) {
                 showSetupFeedback('error', 'Terjadi kesalahan jaringan saat menyimpan baseline.');
@@ -471,6 +534,7 @@
 
         document.getElementById('btnSaveDraft')?.addEventListener('click', async () => {
             const PROJECT_ID = @json($state['project']['projectId'] ?? '01924b1e-7f32-7a81-9b12-45e8a1234567');
+            const matrices = collectMatricesPayload();
             try {
                 const res = await fetch(`/api/v1/projects/${PROJECT_ID}/baselines`, {
                     method: 'POST',
@@ -479,7 +543,7 @@
                         'Content-Type': 'application/json',
                         'Accept': 'application/json',
                     },
-                    body: JSON.stringify({ incrementVersion: false }),
+                    body: JSON.stringify({ incrementVersion: false, matrices }),
                 });
                 const payload = await res.json().catch(() => ({}));
                 if (res.ok && payload.baseline) {
@@ -495,7 +559,7 @@
                         'Buat Revisi di Peninjauan Baseline'
                     );
                 } else {
-                    showSetupFeedback('error', payload.message || ('Gagal menyimpan draf baseline (HTTP ' + res.status + ').'));
+                    showSetupFeedback('error', firstPayloadError(payload, 'Gagal menyimpan draf baseline (HTTP ' + res.status + ').'));
                 }
             } catch (e) {
                 showSetupFeedback('error', 'Terjadi kesalahan jaringan saat menyimpan draf baseline.');
