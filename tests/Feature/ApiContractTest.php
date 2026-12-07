@@ -42,10 +42,13 @@ class ApiContractTest extends TestCase
     {
         $kickoff = Kickoff::where('project_id', self::READY)->latest('kickoff_id')->firstOrFail();
         $mom = MomKickoff::where('kickoff_id', $kickoff->kickoff_id)->latest('mom_id')->firstOrFail();
+        $baseline = Baseline::where('project_id', self::READY)->where('status', 'APPROVED')->orderByDesc('version')->firstOrFail();
 
         $expected = $this->example('success.json');
         $expected['kickoffId'] = (string) $kickoff->kickoff_id;
         $expected['momId'] = (string) $mom->mom_id;
+        $expected['baselineId'] = (string) $baseline->baseline_id;
+        $expected['baselineVersion'] = (int) $baseline->version;
 
         $this->api(self::READY, 'execution-readiness')->assertOk()->assertExactJson($expected);
     }
