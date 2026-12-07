@@ -1105,7 +1105,7 @@ components:
           type: string
           nullable: true
           maxLength: 65535
-          description: Alasan pembuatan revisi baseline (opsional untuk revisi internal; wajib diisi bila changeRequestId disertakan, bersumber dari decisionNote E-5).
+          description: Alasan pembuatan revisi baseline (opsional untuk revisi internal; wajib diisi bila changeRequestId disertakan, bersumber dari decisionNote E-5). Batas validasi backend adalah maksimal 65.535 byte UTF-8 mengikuti kapasitas kolom TEXT (pada karakter multibyte UTF-8, batas karakter efektif dapat lebih kecil dari 65.535).
           example: Penambahan integrasi audit eksternal
 
     AuditLogListResponse:
