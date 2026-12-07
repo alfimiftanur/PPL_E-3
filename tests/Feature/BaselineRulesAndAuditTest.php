@@ -237,7 +237,7 @@ class BaselineRulesAndAuditTest extends TestCase
         $this->assertSame('BERHASIL', $logs[0]['result']);
         $this->assertSame('corr-rev-02', $logs[0]['correlationId']);
         $this->assertMatchesRegularExpression('/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/', $logs[0]['eventId']);
-        $this->assertSame('0.5.0', $logs[0]['serviceVersion']);
+        $this->assertSame('0.5.1', $logs[0]['serviceVersion']);
         $this->assertSame(ProjectWorkflowService::DEFAULT_PM_USER_ID, $logs[0]['actorId']);
         $this->assertSame('PM', $logs[0]['actorRole']);
 
