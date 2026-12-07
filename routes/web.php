@@ -37,6 +37,8 @@ Route::prefix('projects')->name('projects.')->middleware('f1.session')->group(fu
         ->middleware('perm:kickoff.read')->name('kickoff-agenda');
     Route::get('/mom-kickoff', [ProjectWorkflowController::class, 'showMomKickoff'])
         ->middleware('perm:mom.read')->name('mom-kickoff');
+    Route::get('/audit-log', [ProjectWorkflowController::class, 'showAuditLog'])
+        ->middleware('perm:audit.read')->name('audit-log');
     Route::get('/overview', [ProjectWorkflowController::class, 'showOverview'])
         ->middleware('perm:plan.read')->name('overview');
 });
