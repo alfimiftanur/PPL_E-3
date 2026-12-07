@@ -20,7 +20,7 @@ class BaselineRulesAndAuditTest extends TestCase
 
     private const APPROVED_PROJECT_ID = '01924b1e-7f32-7a81-9b12-45e8a1234567';
 
-    private const DRAFT_PROJECT_ID = '01924b1e-7f32-7a81-9b12-45e8a1234568';
+    private const DRAFT_PROJECT_ID = '01924b1e-7f32-7a81-9b12-45e8a1234002';
 
     private const F1_SECRET = 'ganti-dengan-rahasia-acak-minimal-32-karakter';
 
@@ -237,7 +237,7 @@ class BaselineRulesAndAuditTest extends TestCase
         $this->assertSame('BERHASIL', $logs[0]['result']);
         $this->assertSame('corr-rev-02', $logs[0]['correlationId']);
         $this->assertMatchesRegularExpression('/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/', $logs[0]['eventId']);
-        $this->assertSame('0.5.1', $logs[0]['serviceVersion']);
+        $this->assertSame('0.5.2', $logs[0]['serviceVersion']);
         $this->assertSame(ProjectWorkflowService::DEFAULT_PM_USER_ID, $logs[0]['actorId']);
         $this->assertSame('PM', $logs[0]['actorRole']);
 
