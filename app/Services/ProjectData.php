@@ -65,6 +65,7 @@ class ProjectData
         try {
             $kickoff = Kickoff::where('project_id', $projectId)->latest('kickoff_id')->first();
             $mom = $kickoff ? MomKickoff::where('kickoff_id', $kickoff->kickoff_id)->latest('mom_id')->first() : null;
+            $baseline = $this->latestApprovedBaseline($projectId);
             $done = $mom !== null && $mom->status === 'COMPLETED';
 
             return [
@@ -76,6 +77,8 @@ class ProjectData
                     ? $mom->completed_at->setTimezone('Asia/Jakarta')->format('Y-m-d\TH:i:sP')
                     : null,
                 'readyForExecution' => $done,
+                'baselineId' => $baseline ? (string) $baseline->baseline_id : null,
+                'baselineVersion' => $baseline ? (int) $baseline->version : null,
             ];
         } catch (\Throwable $e) {
             Log::error('ProjectData::executionReadiness gagal mengakses basis data: '.$e->getMessage(), ['exception' => $e]);
@@ -91,6 +94,7 @@ class ProjectData
             $mom = $kickoff
                 ? $this->last($data['moms'] ?? [], fn ($m) => $m['kickoffId'] === $kickoff['id'])
                 : null;
+            $baseline = $this->latestApprovedBaselineFallback($data, $projectId);
             $done = $mom !== null && $mom['status'] === 'COMPLETED';
 
             return [
@@ -100,6 +104,8 @@ class ProjectData
                 'status' => $mom['status'] ?? null,
                 'completedAt' => $done ? ($mom['completedAt'] ?? null) : null,
                 'readyForExecution' => $done,
+                'baselineId' => $baseline ? (string) $baseline['id'] : null,
+                'baselineVersion' => isset($baseline['version']) ? (int) $baseline['version'] : null,
             ];
         }
     }
@@ -110,10 +116,7 @@ class ProjectData
         $this->usedFallback = false;
 
         try {
-            $baseline = Baseline::where('project_id', $projectId)
-                ->where('status', 'APPROVED')
-                ->orderByDesc('version')
-                ->first();
+            $baseline = $this->latestApprovedBaseline($projectId);
 
             $plan = ProjectPlan::where('project_id', $projectId)->latest('plan_id')->first();
 
@@ -150,12 +153,7 @@ class ProjectData
             $this->usedFallback = true;
             $data = $this->readFallbackData();
 
-            $approved = array_filter(
-                $data['baselines'] ?? [],
-                fn ($b) => $b['projectId'] === $projectId && $b['status'] === 'APPROVED'
-            );
-            usort($approved, fn ($a, $b) => $b['version'] <=> $a['version']);
-            $baseline = $approved[0] ?? null;
+            $baseline = $this->latestApprovedBaselineFallback($data, $projectId);
             $plan = $this->last($data['plans'] ?? [], fn ($p) => $p['projectId'] === $projectId);
 
             return [
@@ -168,6 +166,25 @@ class ProjectData
                 'targetProgress' => $plan['targetProgress'] ?? [],
             ];
         }
+    }
+
+    private function latestApprovedBaseline(string $projectId): ?Baseline
+    {
+        return Baseline::where('project_id', $projectId)
+            ->where('status', 'APPROVED')
+            ->orderByDesc('version')
+            ->first();
+    }
+
+    private function latestApprovedBaselineFallback(array $data, string $projectId): ?array
+    {
+        $approved = array_filter(
+            $data['baselines'] ?? [],
+            fn ($b) => $b['projectId'] === $projectId && $b['status'] === 'APPROVED'
+        );
+        usort($approved, fn ($a, $b) => $b['version'] <=> $a['version']);
+
+        return $approved[0] ?? null;
     }
 
     private function isJsonFallbackEnabled(): bool

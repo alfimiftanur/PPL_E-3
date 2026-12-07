@@ -10,13 +10,21 @@
         $filterResult = $filters['result'] ?? '';
         $filterFrom = $filters['from'] ?? '';
         $filterTo = $filters['to'] ?? '';
+        $filterActorRole = $filters['actorRole'] ?? '';
+        $filterCorrelationId = $filters['correlationId'] ?? '';
         $filterLimit = (int) ($filters['limit'] ?? 50);
 
         $formatSnapshotSummary = function (?array $snap, string $entityType): string {
             if (! $snap) {
                 return 'Belum ada data';
             }
+            if ($entityType === 'authorization') {
+                return 'Izin dibutuhkan: '.($snap['requiredPermission'] ?? '-');
+            }
             if ($entityType === 'baseline') {
+                if (isset($snap['invalidFields']) && ! isset($snap['status'])) {
+                    return 'Field tidak valid: '.implode(', ', (array) $snap['invalidFields']);
+                }
                 $status = $snap['status'] ?? '-';
                 $version = isset($snap['version']) ? 'v'.$snap['version'] : '-';
                 $complete = array_key_exists('isComplete', $snap)
@@ -26,8 +34,15 @@
                 $s = (int) ($counts['scope'] ?? 0);
                 $d = (int) ($counts['deliverable'] ?? 0);
                 $t = (int) ($counts['timeline'] ?? 0);
+                $summary = "{$status} {$version} ({$complete}; Scope {$s}, Deliverable {$d}, Timeline {$t})";
+                if (! empty($snap['changeRequestId'])) {
+                    $summary .= ' | CR: '.$snap['changeRequestId'];
+                }
+                if (! empty($snap['reason'])) {
+                    $summary .= ' | Alasan: '.$snap['reason'];
+                }
 
-                return "{$status} {$version} ({$complete}; Scope {$s}, Deliverable {$d}, Timeline {$t})";
+                return $summary;
             }
             if ($entityType === 'kickoff') {
                 if (array_key_exists('participantCount', $snap)) {
@@ -164,7 +179,17 @@
                 <input id="filterTo" type="date" name="to" value="{{ $filterTo }}" class="w-full rounded-lg border border-[#dce4f0] bg-white px-3 py-2 text-[12.5px] text-nimbus-ink focus:outline-none focus:border-nimbus-primary">
             </div>
 
-            <div class="flex items-end gap-2">
+            <div>
+                <label for="filterActorRole" class="block text-[11px] font-bold uppercase tracking-wider text-nimbus-muted mb-1">Peran</label>
+                <input id="filterActorRole" type="text" name="actorRole" value="{{ $filterActorRole }}" placeholder="mis. PM, TW" class="w-full rounded-lg border border-[#dce4f0] bg-white px-3 py-2 text-[12.5px] text-nimbus-ink focus:outline-none focus:border-nimbus-primary">
+            </div>
+
+            <div>
+                <label for="filterCorrelationId" class="block text-[11px] font-bold uppercase tracking-wider text-nimbus-muted mb-1">Correlation ID</label>
+                <input id="filterCorrelationId" type="text" name="correlationId" value="{{ $filterCorrelationId }}" placeholder="UUID atau ID korelasi" class="w-full rounded-lg border border-[#dce4f0] bg-white px-3 py-2 text-[12.5px] text-nimbus-ink focus:outline-none focus:border-nimbus-primary">
+            </div>
+
+            <div class="flex items-end gap-2 lg:col-span-3">
                 <div class="flex-1 min-w-[84px]">
                     <label for="filterLimit" class="block text-[11px] font-bold uppercase tracking-wider text-nimbus-muted mb-1">Jumlah</label>
                     <select id="filterLimit" name="limit" class="w-full rounded-lg border border-[#dce4f0] bg-white px-3 py-2 text-[12.5px] text-nimbus-ink focus:outline-none focus:border-nimbus-primary">

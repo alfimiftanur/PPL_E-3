@@ -21,7 +21,7 @@ class AuditLogger
             'event_id' => $attributes['event_id'] ?? Str::uuid7()->toString(),
             'occurred_at' => $attributes['occurred_at'] ?? Carbon::now('Asia/Jakarta'),
             'service' => self::SERVICE_NAME,
-            'service_version' => config('services.e3.version', '0.4.1'),
+            'service_version' => config('services.e3.version', '0.5.0'),
             'actor_id' => (string) ($attributes['actor_id'] ?? ProjectWorkflowService::DEFAULT_PM_USER_ID),
             'actor_role' => (string) ($attributes['actor_role'] ?? 'SERVICE'),
             'action' => (string) $attributes['action'],
@@ -56,6 +56,21 @@ class AuditLogger
         $result = trim((string) ($filters['result'] ?? ''));
         if ($result !== '') {
             $query->where('result', $result);
+        }
+
+        $actorRole = strtoupper(trim((string) ($filters['actorRole'] ?? '')));
+        if ($actorRole !== '') {
+            $query->where('actor_role', $actorRole);
+        }
+
+        $correlationId = trim((string) ($filters['correlationId'] ?? ''));
+        if ($correlationId !== '') {
+            $query->where('correlation_id', $correlationId);
+        }
+
+        $entityType = trim((string) ($filters['entityType'] ?? ''));
+        if ($entityType !== '') {
+            $query->where('entity_type', $entityType);
         }
 
         $fromRaw = trim((string) ($filters['from'] ?? ''));
@@ -125,6 +140,7 @@ class AuditLogger
             'SAVE_KICKOFF_AGENDA' => 'Simpan agenda dan materi kickoff',
             'SAVE_MOM' => 'Simpan progres MoM',
             'COMPLETE_KICKOFF' => 'Tetapkan kickoff selesai',
+            'ACCESS_DENIED' => 'Akses ditolak',
         ];
     }
 
@@ -144,6 +160,8 @@ class AuditLogger
             'KICKOFF_REQUIRED' => 'Agenda kickoff belum disimpan',
             'MOM_INCOMPLETE' => 'Lampiran MoM atau persetujuan stakeholder belum lengkap',
             'VALIDATION_ERROR' => 'Isian tidak valid',
+            'INVALID_PLANNED_DATE' => 'Format tanggal rencana tidak valid',
+            'FORBIDDEN' => 'Peran tidak memiliki izin untuk aksi ini',
         ];
     }
 
@@ -157,6 +175,7 @@ class AuditLogger
             'technical_plan' => 'Technical plan',
             'project_plan' => 'Project plan',
             'initial_analysis' => 'Analisis awal',
+            'authorization' => 'Otorisasi',
         ];
     }
 
