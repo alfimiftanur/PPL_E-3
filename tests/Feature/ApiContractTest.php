@@ -16,7 +16,7 @@ class ApiContractTest extends TestCase
 
     private const READY = '01924b1e-7f32-7a81-9b12-45e8a1234567';
 
-    private const NO_KICKOFF = '01924b1e-7f32-7a81-9b12-45e8a1234568';
+    private const NO_KICKOFF = '01924b1e-7f32-7a81-9b12-45e8a1234002';
 
     private const UNKNOWN = '01924b1e-7f32-7a81-9b12-45e8a9999999';
 

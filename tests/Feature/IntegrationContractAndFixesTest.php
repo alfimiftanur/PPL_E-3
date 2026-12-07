@@ -14,7 +14,11 @@ class IntegrationContractAndFixesTest extends TestCase
 
     private const READY_PROJECT_ID = '01924b1e-7f32-7a81-9b12-45e8a1234567';
 
-    private const DRAFT_PROJECT_ID = '01924b1e-7f32-7a81-9b12-45e8a1234568';
+    private const DRAFT_PROJECT_ID = '01924b1e-7f32-7a81-9b12-45e8a1234002';
+
+    private const LEGACY_REMOVED_PROJECT_ID = '01924b1e-7f32-7a81-9b12-45e8a1234568';
+
+    private const SAMPLE_CR_UUID_V7 = '01a250c7-3a67-7053-b227-8c644a62473f';
 
     protected function setUp(): void
     {
@@ -40,7 +44,7 @@ class IntegrationContractAndFixesTest extends TestCase
             ->assertExactJson([
                 'status' => 'ok',
                 'service' => 'e3-project-baseline',
-                'version' => '0.5.1',
+                'version' => '0.5.2',
             ]);
 
         $this->assertNotEmpty($response->headers->get('X-Request-Id'));
@@ -140,31 +144,74 @@ class IntegrationContractAndFixesTest extends TestCase
         $this->postJson('/api/v1/projects/'.self::READY_PROJECT_ID.'/baselines/approve', [], $this->authHeaders())
             ->assertOk();
 
+        $longReason = str_repeat('Penyesuaian lingkup dari E-5. ', 100); // > 2500 karakter (> batas lama 1000)
+
         $revResponse = $this->postJson('/api/v1/projects/'.self::READY_PROJECT_ID.'/baselines/revisions', [
-            'changeRequestId' => 'CR-2026-009',
-            'reason' => 'Penambahan modul audit eksternal',
+            'changeRequestId' => self::SAMPLE_CR_UUID_V7,
+            'reason' => $longReason,
         ], $this->authHeaders('corr-rev-meta-03'))
             ->assertCreated()
             ->assertJsonPath('baseline.version', 3)
-            ->assertJsonPath('baseline.changeRequestId', 'CR-2026-009')
-            ->assertJsonPath('baseline.revisionReason', 'Penambahan modul audit eksternal')
-            ->assertJsonPath('changeRequestId', 'CR-2026-009')
-            ->assertJsonPath('reason', 'Penambahan modul audit eksternal');
+            ->assertJsonPath('baseline.changeRequestId', self::SAMPLE_CR_UUID_V7)
+            ->assertJsonPath('baseline.revisionReason', trim($longReason))
+            ->assertJsonPath('changeRequestId', self::SAMPLE_CR_UUID_V7)
+            ->assertJsonPath('reason', trim($longReason));
 
         $v3 = Baseline::where('baseline_id', $revResponse->json('baseline.baselineId'))->firstOrFail();
-        $this->assertSame('CR-2026-009', $v3->change_request_id);
-        $this->assertSame('Penambahan modul audit eksternal', $v3->revision_reason);
+        $this->assertSame(self::SAMPLE_CR_UUID_V7, $v3->change_request_id);
+        $this->assertSame(trim($longReason), $v3->revision_reason);
 
         $logs = $this->getJson('/api/v1/projects/'.self::READY_PROJECT_ID.'/audit-logs?action=CREATE_BASELINE_REVISION&limit=1', $this->authHeaders())
             ->assertOk();
 
-        $this->assertSame('CR-2026-009', $logs->json('auditLogs.0.after.changeRequestId'));
-        $this->assertSame('Penambahan modul audit eksternal', $logs->json('auditLogs.0.after.reason'));
+        $this->assertSame(self::SAMPLE_CR_UUID_V7, $logs->json('auditLogs.0.after.changeRequestId'));
+        $this->assertSame(trim($longReason), $logs->json('auditLogs.0.after.reason'));
 
         $this->get('/projects/audit-log?projectId='.self::READY_PROJECT_ID)
             ->assertOk()
-            ->assertSee('CR: CR-2026-009', false)
-            ->assertSee('Alasan: Penambahan modul audit eksternal', false);
+            ->assertSee('CR: '.self::SAMPLE_CR_UUID_V7, false)
+            ->assertSee('Alasan: '.trim($longReason), false);
+    }
+
+    public function test_d1_seeder_alignment_and_cr_uuid_v7_validation_rules(): void
+    {
+        // Proyek 1 sesuai D-1 (canonicalCode 202601) & Proyek 2 (4002)
+        $this->getJson('/api/v1/projects/'.self::READY_PROJECT_ID.'/overview', $this->authHeaders())
+            ->assertOk()
+            ->assertJsonPath('state.project.canonicalCode', '202601')
+            ->assertJsonPath('state.project.projectName', 'Implementasi Sistem ERP Cloud Phase 1');
+
+        $this->getJson('/api/v1/projects/'.self::DRAFT_PROJECT_ID.'/overview', $this->authHeaders())
+            ->assertOk()
+            ->assertJsonPath('state.project.projectName', 'Integrasi Sistem Gudang & Otomasi Logistik');
+
+        // ID lama 4568 mengembalikan 404 PROJECT_NOT_FOUND untuk pengujian integrasi
+        $this->getJson('/api/v1/projects/'.self::LEGACY_REMOVED_PROJECT_ID.'/execution-readiness', $this->authHeaders())
+            ->assertNotFound()
+            ->assertJsonPath('code', 'PROJECT_NOT_FOUND');
+        $this->getJson('/api/v1/projects/'.self::LEGACY_REMOVED_PROJECT_ID.'/planning-references', $this->authHeaders())
+            ->assertNotFound()
+            ->assertJsonPath('code', 'PROJECT_NOT_FOUND');
+
+        $url = '/api/v1/projects/'.self::READY_PROJECT_ID.'/baselines/revisions';
+
+        // Non-UUID v7 ditolak 422 VALIDATION_ERROR
+        $this->postJson($url, [
+            'changeRequestId' => 'CR-2026-009',
+            'reason' => 'Alasan valid',
+        ], $this->authHeaders())->assertStatus(422)->assertJsonPath('code', 'VALIDATION_ERROR')->assertJsonStructure(['errors' => ['changeRequestId']]);
+
+        // UUID v7 tanpa reason wajib ditolak 422 VALIDATION_ERROR
+        $this->postJson($url, [
+            'changeRequestId' => self::SAMPLE_CR_UUID_V7,
+            'reason' => '   ',
+        ], $this->authHeaders())->assertStatus(422)->assertJsonPath('code', 'VALIDATION_ERROR')->assertJsonStructure(['errors' => ['reason']]);
+
+        // reason melebihi kapasitas TEXT (65535 byte) ditolak 422
+        $this->postJson($url, [
+            'changeRequestId' => self::SAMPLE_CR_UUID_V7,
+            'reason' => str_repeat('A', 65536),
+        ], $this->authHeaders())->assertStatus(422)->assertJsonPath('code', 'VALIDATION_ERROR')->assertJsonStructure(['errors' => ['reason']]);
     }
 
     public function test_audit_logs_capture_422_rejections_and_403_access_denied_with_filters(): void
