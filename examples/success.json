@@ -4,5 +4,7 @@
   "momId": "01938a2e-5c1b-7d44-9f0a-333333333333",
   "status": "COMPLETED",
   "completedAt": "2026-10-16T11:00:00+07:00",
-  "readyForExecution": true
+  "readyForExecution": true,
+  "baselineId": "01938a2e-5c1b-7d44-9f0a-111111111111",
+  "baselineVersion": 1
 }

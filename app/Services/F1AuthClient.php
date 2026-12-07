@@ -4,6 +4,7 @@ namespace App\Services;
 
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Klien login ke F-1 (POST /auth/login, kontrak F-1 v0.6.0).
@@ -28,6 +29,8 @@ class F1AuthClient
                     'rememberMe' => $rememberMe,
                 ]);
         } catch (ConnectionException) {
+            Log::warning('F-1 tidak terjangkau', ['url' => $url]);
+
             return ['ok' => false, 'status' => 0, 'code' => 'F1_UNREACHABLE', 'data' => null];
         }
 
@@ -38,10 +41,17 @@ class F1AuthClient
             return ['ok' => true, 'status' => $response->status(), 'code' => null, 'data' => $json];
         }
 
+        $code = isset($json['code']) ? (string) $json['code'] : null;
+        Log::warning('F-1 menolak login', [
+            'url' => $url,
+            'status' => $response->status(),
+            'code' => $code,
+        ]);
+
         return [
             'ok' => false,
             'status' => $response->status(),
-            'code' => isset($json['code']) ? (string) $json['code'] : null,
+            'code' => $code,
             'data' => null,
         ];
     }

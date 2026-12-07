@@ -4,5 +4,7 @@
   "momId": null,
   "status": null,
   "completedAt": null,
-  "readyForExecution": false
+  "readyForExecution": false,
+  "baselineId": null,
+  "baselineVersion": null
 }

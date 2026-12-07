@@ -5,9 +5,19 @@ use App\Http\Controllers\ExecutionReadinessController;
 use App\Http\Controllers\PlanningReferencesController;
 use App\Http\Controllers\ProjectWorkflowController;
 use App\Http\Middleware\StartSessionWhenCookiePresent;
+use App\Services\AuditLogger;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Support\Facades\Route;
+
+// Public health check endpoint (no auth required) for orchestration & integration verification.
+Route::get('health', function () {
+    return response()->json([
+        'status' => 'ok',
+        'service' => AuditLogger::SERVICE_NAME,
+        'version' => (string) config('services.e3.version', '0.5.0'),
+    ]);
+})->middleware(['correlation.id', 'api.access.log']);
 
 // Laravel prefixes API routes with /api, resulting in: /api/v1/projects/{projectId}/...
 // Cookie dan sesi hanya aktif bila browser membawa cookie sesi (login lewat form E-3);
@@ -17,6 +27,7 @@ Route::prefix('v1/projects/{projectId}')->middleware([
     AddQueuedCookiesToResponse::class,
     StartSessionWhenCookiePresent::class,
     'correlation.id',
+    'api.access.log',
     'mock.token',
 ])->group(function () {
     // Cross-service contract endpoints (openapi.yaml)

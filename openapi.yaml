@@ -1,13 +1,14 @@
 openapi: 3.0.3
 info:
   title: E-3 Planning and Execution Readiness API
-  version: 0.4.1
+  version: 0.5.0
   description: >
     Kontrak API kelompok E-3 (Analisis, Baseline, dan Perencanaan Proyek), ERP PT. Anaheim Nimbus Universal.
     Memuat spesifikasi kesiapan eksekusi (E-4, API-K-E3-01), rujukan baseline dan target progres (E-5 dan D-3, API-K-E3-02),
     operasi Analisis Awal Proyek, alur Baseline (BR-01 kelengkapan matriks, BR-02 penguncian APPROVED dan revisi),
     matriks hak akses peran per endpoint, jejak audit (audit-logs), dan pelacakan X-Request-Id. Seluruh contoh adalah data fiktif.
     Change Log:
+    - v0.5.0: Endpoint publik GET /api/health; penambahan baselineId dan baselineVersion pada ExecutionReadiness (BUG-INT-04); dukungan body opsional {changeRequestId, reason} pada POST baselines/revisions (BUG-INT-05); pembaruan UUID v7 contoh UI & pesan kunci UI baseline.
     - v0.4.1: Penerapan matriks hak akses per aksi/endpoint (Dokumen 02 v0.4); penolakan 422 BASELINE_NOT_APPROVED pada Technical Plan; penolakan 422 BASELINE_NOT_FOUND pada revisi tanpa baseline; penolakan 401 INVALID_TOKEN_CLAIMS pada klaim accountId non-UUID; penguncian transaksi lockForUpdate; penambahan DELIVERABLE pada BaselineItem.type; penghapusan kolom sisa simulator_mode.
     - v0.4.0: Migrasi seluruh ID internal dan referensi akun E-3 (analysisId, baselineId, rowId, estimateId, resourceId, raciId, planId, kickoffId, momId, approvalId, eventId, actorId, dll.) ke UUID v7 (format uuid, menggantikan string angka seperti "1", "101", "201", "301", "401"); basis data MySQL sebagai sumber utama state; penghapusan simulator; aturan kelengkapan matriks BR-01 (422 BASELINE_INCOMPLETE dengan missingMatrices); penguncian baseline APPROVED dan endpoint revisi (409 BASELINE_LOCKED, 409 BASELINE_ALREADY_APPROVED, 409 BASELINE_DRAFT_EXISTS); jejak audit kekal (GET audit-logs) dan header korelasi X-Request-Id.
     - v0.3.0: Penambahan baselineItems dan targetProgress pada planning-references untuk modul E-5.
@@ -20,6 +21,8 @@ servers:
   - url: http://localhost:4010
     description: Mock Prism (npx @stoplight/prism-cli mock openapi.yaml -p 4010).
 tags:
+  - name: health
+    description: Pemeriksaan kesehatan layanan publik tanpa autentikasi
   - name: initial-analysis
     description: Pencatatan dan Pengelolaan Analisis Awal Proyek (FTR-K-E3-01, ENT-K-E3-01)
   - name: baseline
@@ -33,6 +36,24 @@ tags:
   - name: planning-references
     description: Rujukan baseline dan project plan untuk E-5 dan D-3 (FTR-K-E3-04, FTR-K-E3-05, API-K-E3-02)
 paths:
+  /api/health:
+    get:
+      operationId: getHealthStatus
+      tags: [health]
+      summary: Cek status kesehatan layanan E-3 (publik)
+      description: Mengembalikan status operasional, nama layanan, dan versi kontrak aktif tanpa membutuhkan token autentikasi.
+      security: []
+      responses:
+        '200':
+          description: Layanan berjalan normal.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
   /api/v1/projects/{projectId}/initial-analysis:
     post:
       operationId: saveInitialAnalysis
@@ -295,6 +316,12 @@ paths:
       parameters:
         - $ref: '#/components/parameters/ProjectIdPath'
         - $ref: '#/components/parameters/CorrelationIdHeader'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BaselineRevisionInput'
       responses:
         '201':
           description: Revisi baseline DRAFT baru berhasil dibuat.
@@ -312,6 +339,14 @@ paths:
                     example: Revisi baseline versi 2 berhasil dibuat.
                   baseline:
                     $ref: '#/components/schemas/BaselineState'
+                  changeRequestId:
+                    type: string
+                    nullable: true
+                    example: CR-2026-001
+                  reason:
+                    type: string
+                    nullable: true
+                    example: Penambahan integrasi audit eksternal
         '400':
           $ref: '#/components/responses/InvalidRequest'
         '401':
@@ -334,6 +369,8 @@ paths:
                 message: Baseline versi 2 masih berstatus DRAFT. Selesaikan atau setujui draf tersebut terlebih dahulu.
                 baselineId: 01938a2e-5c1b-7d44-9f0a-2b6c8e1d4a88
                 version: 2
+        '422':
+          $ref: '#/components/responses/ValidationError'
 
   /api/v1/projects/{projectId}/audit-logs:
     get:
@@ -366,12 +403,30 @@ paths:
               - SAVE_KICKOFF_AGENDA
               - SAVE_MOM
               - COMPLETE_KICKOFF
+              - ACCESS_DENIED
         - name: result
           in: query
           required: false
           schema:
             type: string
             enum: [BERHASIL, DITOLAK]
+        - name: actorRole
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: correlationId
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 64
+        - name: entityType
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [baseline, kickoff, resource_matrix, technical_plan, project_plan, initial_analysis, authorization]
         - name: from
           in: query
           required: false
@@ -494,6 +549,8 @@ paths:
                     status: COMPLETED
                     completedAt: '2026-10-16T11:00:00+07:00'
                     readyForExecution: true
+                    baselineId: 01938a2e-5c1b-7d44-9f0a-111111111111
+                    baselineVersion: 1
                 belumSiap:
                   summary: MoM belum selesai (examples/success-not-ready.json)
                   value:
@@ -503,6 +560,8 @@ paths:
                     status: IN_PROGRESS
                     completedAt: null
                     readyForExecution: false
+                    baselineId: 01938a2e-5c1b-7d44-9f0a-111111111111
+                    baselineVersion: 1
         '400':
           $ref: '#/components/responses/InvalidRequest'
         '401':
@@ -698,7 +757,7 @@ components:
 
     ExecutionReadiness:
       type: object
-      required: [projectId, kickoffId, momId, status, completedAt, readyForExecution]
+      required: [projectId, kickoffId, momId, status, completedAt, readyForExecution, baselineId, baselineVersion]
       properties:
         projectId:
           type: string
@@ -735,6 +794,19 @@ components:
           type: boolean
           description: true hanya bila status adalah COMPLETED. Selain itu false.
           example: true
+        baselineId:
+          type: string
+          format: uuid
+          nullable: true
+          pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+          description: ID baseline APPROVED terbaru (ENT-K-E3-02), string UUID v7. Null bila belum ada baseline APPROVED.
+          example: 01938a2e-5c1b-7d44-9f0a-111111111111
+        baselineVersion:
+          type: integer
+          nullable: true
+          minimum: 1
+          description: Nomor versi baseline APPROVED terbaru. Null bila baselineId null.
+          example: 1
 
     PlanningReferences:
       type: object
@@ -855,6 +927,7 @@ components:
             - BASELINE_DRAFT_EXISTS
             - BASELINE_NOT_APPROVED
             - BASELINE_NOT_FOUND
+            - INVALID_PLANNED_DATE
         message:
           type: string
         details:
@@ -917,6 +990,8 @@ components:
           items: {type: string, enum: [scope, deliverable, timeline]}
         approvedBy: {type: string, format: uuid, nullable: true}
         approvedAt: {type: string, format: date-time, nullable: true}
+        changeRequestId: {type: string, nullable: true}
+        revisionReason: {type: string, nullable: true}
         matrices: {type: object}
 
     BaselineConflictError:
@@ -960,6 +1035,36 @@ components:
         correlationId: {type: string}
         requestMethod: {type: string}
         requestPath: {type: string}
+
+    HealthResponse:
+      type: object
+      required: [status, service, version]
+      properties:
+        status:
+          type: string
+          example: ok
+        service:
+          type: string
+          example: e3-project-baseline
+        version:
+          type: string
+          example: 0.5.0
+
+    BaselineRevisionInput:
+      type: object
+      properties:
+        changeRequestId:
+          type: string
+          nullable: true
+          maxLength: 100
+          description: ID Change Request lintas modul yang memicu revisi baseline (opsional).
+          example: CR-2026-001
+        reason:
+          type: string
+          nullable: true
+          maxLength: 1000
+          description: Alasan pembuatan revisi baseline (opsional).
+          example: Penambahan integrasi audit eksternal
 
     AuditLogListResponse:
       type: object

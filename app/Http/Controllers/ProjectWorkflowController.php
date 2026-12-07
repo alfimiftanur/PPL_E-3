@@ -209,6 +209,8 @@ class ProjectWorkflowController extends ProjectEndpoint
             'result' => (string) $request->query('result', ''),
             'from' => (string) $request->query('from', ''),
             'to' => (string) $request->query('to', ''),
+            'actorRole' => (string) $request->query('actorRole', ''),
+            'correlationId' => (string) $request->query('correlationId', ''),
             'limit' => (string) $request->query('limit', '50'),
         ];
 
@@ -272,6 +274,15 @@ class ProjectWorkflowController extends ProjectEndpoint
         }
 
         if (! empty($errors)) {
+            $this->recordRejectedAudit(
+                $request,
+                $projectId,
+                'SAVE_INITIAL_ANALYSIS',
+                'initial_analysis',
+                'VALIDATION_ERROR',
+                ['invalidFields' => array_keys($errors)]
+            );
+
             return response()->json([
                 'code' => 'VALIDATION_ERROR',
                 'message' => 'Isian wajib belum terpenuhi.',
@@ -338,7 +349,52 @@ class ProjectWorkflowController extends ProjectEndpoint
             return $error;
         }
 
-        $result = $this->workflow->createRevision($projectId, $this->auditContext($request));
+        $rawChangeRequestId = $request->input('changeRequestId');
+        $rawReason = $request->input('reason');
+        $errors = [];
+
+        if ($rawChangeRequestId !== null && ! is_string($rawChangeRequestId)) {
+            $errors['changeRequestId'] = 'changeRequestId harus berupa teks.';
+        } elseif (is_string($rawChangeRequestId) && mb_strlen(trim($rawChangeRequestId)) > 100) {
+            $errors['changeRequestId'] = 'changeRequestId maksimal 100 karakter.';
+        }
+
+        if ($rawReason !== null && ! is_string($rawReason)) {
+            $errors['reason'] = 'reason harus berupa teks.';
+        } elseif (is_string($rawReason) && mb_strlen(trim($rawReason)) > 1000) {
+            $errors['reason'] = 'reason maksimal 1000 karakter.';
+        }
+
+        if (! empty($errors)) {
+            $this->recordRejectedAudit(
+                $request,
+                $projectId,
+                'CREATE_BASELINE_REVISION',
+                'baseline',
+                'VALIDATION_ERROR',
+                ['invalidFields' => array_keys($errors)]
+            );
+
+            return response()->json([
+                'code' => 'VALIDATION_ERROR',
+                'message' => 'Data revisi baseline tidak valid.',
+                'errors' => $errors,
+            ], 422);
+        }
+
+        $changeRequestId = is_string($rawChangeRequestId) && trim($rawChangeRequestId) !== ''
+            ? trim($rawChangeRequestId)
+            : null;
+        $revisionReason = is_string($rawReason) && trim($rawReason) !== ''
+            ? trim($rawReason)
+            : null;
+
+        $result = $this->workflow->createRevision(
+            $projectId,
+            $this->auditContext($request),
+            $changeRequestId,
+            $revisionReason
+        );
 
         return response()->json($result['payload'], $result['status']);
     }
@@ -487,6 +543,32 @@ class ProjectWorkflowController extends ProjectEndpoint
             'id' => ProjectWorkflowService::DEFAULT_PM_USER_ID,
             'role' => (string) $request->attributes->get('actor_role', config('services.auth.mock_role', 'PM')),
         ];
+    }
+
+    private function recordRejectedAudit(
+        Request $request,
+        string $projectId,
+        string $action,
+        string $entityType,
+        string $reason,
+        ?array $details = null
+    ): void {
+        $context = $this->auditContext($request);
+        $this->auditLogger->record([
+            'actor_id' => $context['actor_id'],
+            'actor_role' => $context['actor_role'],
+            'action' => $action,
+            'entity_type' => $entityType,
+            'entity_id' => null,
+            'project_id' => $projectId,
+            'result' => 'DITOLAK',
+            'reason' => $reason,
+            'before' => null,
+            'after' => $details,
+            'correlation_id' => $context['correlation_id'],
+            'request_method' => $context['request_method'],
+            'request_path' => $context['request_path'],
+        ]);
     }
 
     /** @return array<string, string> */
