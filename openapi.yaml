@@ -1,13 +1,14 @@
 openapi: 3.0.3
 info:
   title: E-3 Planning and Execution Readiness API
-  version: 0.5.0
+  version: 0.5.1
   description: >
     Kontrak API kelompok E-3 (Analisis, Baseline, dan Perencanaan Proyek), ERP PT. Anaheim Nimbus Universal.
     Memuat spesifikasi kesiapan eksekusi (E-4, API-K-E3-01), rujukan baseline dan target progres (E-5 dan D-3, API-K-E3-02),
     operasi Analisis Awal Proyek, alur Baseline (BR-01 kelengkapan matriks, BR-02 penguncian APPROVED dan revisi),
     matriks hak akses peran per endpoint, jejak audit (audit-logs), dan pelacakan X-Request-Id. Seluruh contoh adalah data fiktif.
     Change Log:
+    - v0.5.1: Penambahan field opsional complexity (LOW, MEDIUM, MEDIUM_HIGH, HIGH, nullable) pada BaselineMatrixRowInput dan respons matriks baseline (BUG-14); ringkasan complexityCounts pada snapshot audit.
     - v0.5.0: Endpoint publik GET /api/health; penambahan baselineId dan baselineVersion pada ExecutionReadiness (BUG-INT-04); dukungan body opsional {changeRequestId, reason} pada POST baselines/revisions (BUG-INT-05); pembaruan UUID v7 contoh UI & pesan kunci UI baseline.
     - v0.4.1: Penerapan matriks hak akses per aksi/endpoint (Dokumen 02 v0.4); penolakan 422 BASELINE_NOT_APPROVED pada Technical Plan; penolakan 422 BASELINE_NOT_FOUND pada revisi tanpa baseline; penolakan 401 INVALID_TOKEN_CLAIMS pada klaim accountId non-UUID; penguncian transaksi lockForUpdate; penambahan DELIVERABLE pada BaselineItem.type; penghapusan kolom sisa simulator_mode.
     - v0.4.0: Migrasi seluruh ID internal dan referensi akun E-3 (analysisId, baselineId, rowId, estimateId, resourceId, raciId, planId, kickoffId, momId, approvalId, eventId, actorId, dll.) ke UUID v7 (format uuid, menggantikan string angka seperti "1", "101", "201", "301", "401"); basis data MySQL sebagai sumber utama state; penghapusan simulator; aturan kelengkapan matriks BR-01 (422 BASELINE_INCOMPLETE dengan missingMatrices); penguncian baseline APPROVED dan endpoint revisi (409 BASELINE_LOCKED, 409 BASELINE_ALREADY_APPROVED, 409 BASELINE_DRAFT_EXISTS); jejak audit kekal (GET audit-logs) dan header korelasi X-Request-Id.
@@ -233,6 +234,8 @@ paths:
                 message: Baseline versi 1 sudah disetujui dan terkunci. Buat revisi untuk mengubah.
                 baselineId: 01938a2e-5c1b-7d44-9f0a-2b6c8e1d4a77
                 version: 1
+        '422':
+          $ref: '#/components/responses/ValidationError'
 
   /api/v1/projects/{projectId}/baselines/approve:
     post:
@@ -958,6 +961,26 @@ components:
         picRole:
           type: string
           nullable: true
+        complexity:
+          type: string
+          enum: [LOW, MEDIUM, MEDIUM_HIGH, HIGH]
+          nullable: true
+          description: Tingkat kompleksitas baris matriks (Scope dan Deliverable). Null bila belum dinilai.
+
+    BaselineMatrixRow:
+      type: object
+      properties:
+        rowId: {type: string, format: uuid}
+        code: {type: string, nullable: true}
+        module: {type: string}
+        description: {type: string, nullable: true}
+        startDate: {type: string, format: date, nullable: true}
+        endDate: {type: string, format: date, nullable: true}
+        picRole: {type: string, nullable: true}
+        complexity:
+          type: string
+          enum: [LOW, MEDIUM, MEDIUM_HIGH, HIGH]
+          nullable: true
 
     BaselineInput:
       type: object
@@ -992,7 +1015,18 @@ components:
         approvedAt: {type: string, format: date-time, nullable: true}
         changeRequestId: {type: string, nullable: true}
         revisionReason: {type: string, nullable: true}
-        matrices: {type: object}
+        matrices:
+          type: object
+          properties:
+            scope:
+              type: array
+              items: {$ref: '#/components/schemas/BaselineMatrixRow'}
+            deliverable:
+              type: array
+              items: {$ref: '#/components/schemas/BaselineMatrixRow'}
+            timeline:
+              type: array
+              items: {$ref: '#/components/schemas/BaselineMatrixRow'}
 
     BaselineConflictError:
       type: object
@@ -1048,7 +1082,7 @@ components:
           example: e3-project-baseline
         version:
           type: string
-          example: 0.5.0
+          example: 0.5.1
 
     BaselineRevisionInput:
       type: object

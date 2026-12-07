@@ -15,7 +15,7 @@ Route::get('health', function () {
     return response()->json([
         'status' => 'ok',
         'service' => AuditLogger::SERVICE_NAME,
-        'version' => (string) config('services.e3.version', '0.5.0'),
+        'version' => (string) config('services.e3.version', '0.5.1'),
     ]);
 })->middleware(['correlation.id', 'api.access.log']);
 
