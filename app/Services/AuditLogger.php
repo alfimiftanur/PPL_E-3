@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\AuditLog;
 use App\Models\Baseline;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
 /**
@@ -21,7 +22,7 @@ class AuditLogger
             'event_id' => $attributes['event_id'] ?? Str::uuid7()->toString(),
             'occurred_at' => $attributes['occurred_at'] ?? Carbon::now('Asia/Jakarta'),
             'service' => self::SERVICE_NAME,
-            'service_version' => config('services.e3.version', '0.5.0'),
+            'service_version' => config('services.e3.version', '0.5.2'),
             'actor_id' => (string) ($attributes['actor_id'] ?? ProjectWorkflowService::DEFAULT_PM_USER_ID),
             'actor_role' => (string) ($attributes['actor_role'] ?? 'SERVICE'),
             'action' => (string) $attributes['action'],
@@ -45,6 +46,63 @@ class AuditLogger
      * @return array<int, array<string, mixed>>
      */
     public function queryLogs(string $projectId, array $filters = []): array
+    {
+        $limit = (int) ($filters['limit'] ?? 50);
+        if ($limit < 1) {
+            $limit = 1;
+        } elseif ($limit > 200) {
+            $limit = 200;
+        }
+
+        return $this->buildFilterQuery($projectId, $filters)
+            ->orderByDesc('occurred_at')
+            ->orderByDesc('event_id')
+            ->limit($limit)
+            ->get()
+            ->map(fn (AuditLog $log): array => $this->mapLogRow($log))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Mengambil entri audit berpaginasi sekaligus ringkasan hasil filter untuk halaman web.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array<string, mixed>
+     */
+    public function paginateLogs(string $projectId, array $filters = [], int $perPage = 25): array
+    {
+        $baseQuery = $this->buildFilterQuery($projectId, $filters);
+
+        $total = (clone $baseQuery)->count();
+        $berhasil = (clone $baseQuery)->where('result', 'BERHASIL')->count();
+        $ditolak = (clone $baseQuery)->where('result', 'DITOLAK')->count();
+        $latestLog = (clone $baseQuery)->orderByDesc('occurred_at')->orderByDesc('event_id')->first();
+        $latestAt = $latestLog ? $this->mapLogRow($latestLog)['occurredAtWib'] : '-';
+
+        $paginator = (clone $baseQuery)
+            ->orderByDesc('occurred_at')
+            ->orderByDesc('event_id')
+            ->paginate($perPage)
+            ->withQueryString();
+
+        $paginator->through(fn (AuditLog $log): array => $this->mapLogRow($log));
+
+        return [
+            'paginator' => $paginator,
+            'summary' => [
+                'total' => $total,
+                'berhasil' => $berhasil,
+                'ditolak' => $ditolak,
+                'latestAt' => $latestAt,
+            ],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    private function buildFilterQuery(string $projectId, array $filters = []): Builder
     {
         $query = AuditLog::where('project_id', $projectId);
 
@@ -83,45 +141,81 @@ class AuditLogger
             $query->where('occurred_at', '<=', $this->parseDateFilter($toRaw, true));
         }
 
-        $limit = (int) ($filters['limit'] ?? 50);
-        if ($limit < 1) {
-            $limit = 1;
-        } elseif ($limit > 200) {
-            $limit = 200;
+        $search = trim((string) ($filters['search'] ?? ''));
+        if ($search !== '') {
+            $needle = mb_strtolower($search);
+            $matchedActions = [];
+            foreach (self::actionLabels() as $code => $label) {
+                if (str_contains(mb_strtolower($label), $needle)) {
+                    $matchedActions[] = $code;
+                }
+            }
+            $matchedReasons = [];
+            foreach (self::reasonLabels() as $code => $label) {
+                if (str_contains(mb_strtolower($label), $needle)) {
+                    $matchedReasons[] = $code;
+                }
+            }
+            $matchedEntities = [];
+            foreach (self::entityLabels() as $code => $label) {
+                if (str_contains(mb_strtolower($label), $needle)) {
+                    $matchedEntities[] = $code;
+                }
+            }
+
+            $like = '%'.$needle.'%';
+            $query->where(function (Builder $q) use ($like, $matchedActions, $matchedReasons, $matchedEntities): void {
+                $q->whereRaw('LOWER(action) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(actor_role) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(actor_id) LIKE ?', [$like])
+                    ->orWhereRaw('LOWER(correlation_id) LIKE ?', [$like])
+                    ->orWhereRaw("LOWER(COALESCE(reason, '')) LIKE ?", [$like])
+                    ->orWhereRaw("LOWER(COALESCE(entity_type, '')) LIKE ?", [$like])
+                    ->orWhereRaw("LOWER(COALESCE(request_path, '')) LIKE ?", [$like])
+                    ->orWhereRaw('LOWER(event_id) LIKE ?', [$like]);
+
+                if ($matchedActions !== []) {
+                    $q->orWhereIn('action', $matchedActions);
+                }
+                if ($matchedReasons !== []) {
+                    $q->orWhereIn('reason', $matchedReasons);
+                }
+                if ($matchedEntities !== []) {
+                    $q->orWhereIn('entity_type', $matchedEntities);
+                }
+            });
         }
 
-        return $query->orderByDesc('occurred_at')
-            ->orderByDesc('event_id')
-            ->limit($limit)
-            ->get()
-            ->map(function (AuditLog $log): array {
-                $occurredJakarta = $log->occurred_at
-                    ? $log->occurred_at->copy()->setTimezone('Asia/Jakarta')
-                    : null;
+        return $query;
+    }
 
-                return [
-                    'eventId' => $log->event_id,
-                    'occurredAt' => $occurredJakarta?->format('Y-m-d\TH:i:sP'),
-                    'occurredAtWib' => $occurredJakarta?->format('d-m-Y H:i:s').($occurredJakarta ? ' WIB' : ''),
-                    'service' => $log->service,
-                    'serviceVersion' => $log->service_version,
-                    'actorId' => $log->actor_id,
-                    'actorRole' => $log->actor_role,
-                    'action' => $log->action,
-                    'entityType' => $log->entity_type,
-                    'entityId' => $log->entity_id,
-                    'projectId' => $log->project_id,
-                    'result' => $log->result,
-                    'reason' => $log->reason,
-                    'before' => $log->before,
-                    'after' => $log->after,
-                    'correlationId' => $log->correlation_id,
-                    'requestMethod' => $log->request_method,
-                    'requestPath' => $log->request_path,
-                ];
-            })
-            ->values()
-            ->all();
+    /** @return array<string, mixed> */
+    private function mapLogRow(AuditLog $log): array
+    {
+        $occurredJakarta = $log->occurred_at
+            ? $log->occurred_at->copy()->setTimezone('Asia/Jakarta')
+            : null;
+
+        return [
+            'eventId' => $log->event_id,
+            'occurredAt' => $occurredJakarta?->format('Y-m-d\TH:i:sP'),
+            'occurredAtWib' => $occurredJakarta?->format('d-m-Y H:i:s').($occurredJakarta ? ' WIB' : ''),
+            'service' => $log->service,
+            'serviceVersion' => $log->service_version,
+            'actorId' => $log->actor_id,
+            'actorRole' => $log->actor_role,
+            'action' => $log->action,
+            'entityType' => $log->entity_type,
+            'entityId' => $log->entity_id,
+            'projectId' => $log->project_id,
+            'result' => $log->result,
+            'reason' => $log->reason,
+            'before' => $log->before,
+            'after' => $log->after,
+            'correlationId' => $log->correlation_id,
+            'requestMethod' => $log->request_method,
+            'requestPath' => $log->request_path,
+        ];
     }
 
     /** @return array<string, string> */
@@ -196,13 +290,13 @@ class AuditLogger
         }
     }
 
-    public function snapshot(?Baseline $baseline, array $matrixCounts): ?array
+    public function snapshot(?Baseline $baseline, array $matrixCounts, ?array $complexityCounts = null): ?array
     {
         if (! $baseline) {
             return null;
         }
 
-        return [
+        $snapshot = [
             'status' => $baseline->status,
             'version' => (int) $baseline->version,
             'isComplete' => (bool) $baseline->is_complete,
@@ -212,5 +306,11 @@ class AuditLogger
                 'timeline' => (int) ($matrixCounts['timeline'] ?? 0),
             ],
         ];
+
+        if ($complexityCounts !== null) {
+            $snapshot['complexityCounts'] = $complexityCounts;
+        }
+
+        return $snapshot;
     }
 }

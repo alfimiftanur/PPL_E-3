@@ -170,7 +170,7 @@
                     <label for="projectNeed" class="text-[12.5px] font-bold text-nimbus-ink">
                         Kebutuhan Awal Proyek <span class="text-red-600">*</span>
                     </label>
-                    <span id="needCharCount" class="font-mono text-[11.5px] text-nimbus-muted">314 karakter</span>
+                    <span id="needCharCount" class="font-mono text-[11.5px] text-nimbus-muted">0 karakter</span>
                 </div>
                 <textarea
                     id="projectNeed"
@@ -190,7 +190,7 @@
                     <label for="projectCondition" class="text-[12.5px] font-bold text-nimbus-ink">
                         Kondisi Awal Proyek <span class="text-red-600">*</span>
                     </label>
-                    <span id="conditionCharCount" class="font-mono text-[11.5px] text-nimbus-muted">262 karakter</span>
+                    <span id="conditionCharCount" class="font-mono text-[11.5px] text-nimbus-muted">0 karakter</span>
                 </div>
                 <textarea
                     id="projectCondition"
@@ -219,16 +219,7 @@
             <div class="mt-6 pt-5 border-t border-[#f1f5f9] flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3">
                 @if ($canWrite ?? true)
                 <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
-                    <button type="button" id="btnLoadSample" class="flex-1 sm:flex-initial justify-center inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#f1f5f9] hover:bg-[#e2e8f0] border border-[#dce4f0] text-[12.5px] font-semibold text-nimbus-ink transition-colors">
-                        <svg class="w-3.5 h-3.5 text-nimbus-slate shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="3" y="4" width="18" height="16" rx="2"/>
-                            <path d="M7 8h10"/>
-                            <path d="M7 12h6"/>
-                        </svg>
-                        <span>Muat Contoh Data</span>
-                    </button>
-
-                    <button type="button" id="btnClearForm" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-[12.5px] font-medium text-nimbus-muted hover:text-nimbus-ink transition-colors">
+                    <button type="button" id="btnClearForm" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[#dce4f0] bg-[#f8fafc] hover:bg-slate-100 text-[12.5px] font-medium text-nimbus-slate hover:text-nimbus-ink transition-colors">
                         <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
                             <path d="M3 3v5h5"/>
@@ -237,7 +228,7 @@
                     </button>
                 </div>
 
-                <button type="submit" class="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-nimbus-primary hover:bg-nimbus-primaryHover text-white text-[13px] font-semibold shadow-xs transition-colors">
+                <button type="submit" id="btnSaveAnalysis" class="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-nimbus-primary hover:bg-nimbus-primaryHover text-white text-[13px] font-semibold shadow-xs transition-colors">
                     <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
                         <polyline points="17 21 17 13 7 13 7 21"/>
@@ -270,28 +261,20 @@
         const condCount = document.getElementById('conditionCharCount');
         const needError = document.getElementById('needError');
         const condError = document.getElementById('conditionError');
-        const btnLoadSample = document.getElementById('btnLoadSample');
         const btnClearForm = document.getElementById('btnClearForm');
+        const btnSaveAnalysis = document.getElementById('btnSaveAnalysis');
         const form = document.getElementById('analysisForm');
 
-        const samples = @json($state['initialAnalysisSamples'] ?? []);
-        let currentSampleIndex = 0;
-
-        function updateCounter(input, label, defaultCount) {
-            const len = input.value.length;
-            label.textContent = (len === 0 ? defaultCount : len) + ' karakter';
+        function updateCounter(input, label) {
+            label.textContent = input.value.length + ' karakter';
         }
 
         function renderAnalysisState(analysis) {
             if (!analysis) return;
-            if (analysis.projectNeed) {
-                needInput.value = analysis.projectNeed;
-                updateCounter(needInput, needCount, 314);
-            }
-            if (analysis.projectCondition) {
-                condInput.value = analysis.projectCondition;
-                updateCounter(condInput, condCount, 262);
-            }
+            needInput.value = analysis.projectNeed || '';
+            updateCounter(needInput, needCount);
+            condInput.value = analysis.projectCondition || '';
+            updateCounter(condInput, condCount);
 
             const badgeWrap = document.getElementById('analysisStatusBadgeWrap');
             if (analysis.isSaved) {
@@ -304,7 +287,7 @@
                         <span>Tersimpan</span>
                     </span>
                 `;
-                document.getElementById('analysisStatusSub').textContent = analysis.updatedAt || 'Tercatat pada ENT-K-E3-01';
+                document.getElementById('analysisStatusSub').textContent = analysis.updatedAt || 'Analisis awal tercatat';
                 document.getElementById('bannerTitle').textContent = 'Analisis awal tersimpan.';
                 document.getElementById('bannerDesc').textContent = 'Data analisis awal telah dikunci melalui API dan siap dijadikan acuan pada Penyusunan Baseline Proyek.';
             } else {
@@ -342,42 +325,81 @@
             condCount.textContent = condInput.value.length + ' karakter';
         });
 
-        btnLoadSample.addEventListener('click', () => {
-            if (!samples.length) return;
-            const item = samples[currentSampleIndex % samples.length];
-            currentSampleIndex++;
-            needInput.value = item.projectNeed;
-            condInput.value = item.projectCondition;
-            needError.classList.add('hidden');
-            condError.classList.add('hidden');
-            updateCounter(needInput, needCount, 314);
-            updateCounter(condInput, condCount, 262);
-        });
+        btnClearForm?.addEventListener('click', async () => {
+            const confirmed = await window.e3Confirm({
+                type: 'warning',
+                danger: true,
+                title: 'Kosongkan Analisis Awal?',
+                message: 'Data kebutuhan awal dan kondisi awal proyek yang tersimpan akan dihapus dari formulir dan database.',
+                confirmText: 'Ya, Kosongkan',
+                cancelText: 'Batal',
+            });
+            if (!confirmed) return;
 
-        btnClearForm.addEventListener('click', async () => {
-            needInput.value = '';
-            condInput.value = '';
-            needError.classList.add('hidden');
-            condError.classList.add('hidden');
-            needCount.textContent = '314 karakter';
-            condCount.textContent = '262 karakter';
-
+            btnClearForm.disabled = true;
             try {
                 const res = await fetch(`${API_BASE}/initial-analysis`, {
                     method: 'DELETE',
                     headers: HEADERS,
                 });
-                const payload = await res.json();
+                const payload = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    await window.e3Alert({
+                        type: 'error',
+                        title: 'Gagal Mengosongkan Data',
+                        message: window.e3ExtractError(payload, 'Gagal mengosongkan analisis awal. Coba lagi.'),
+                    });
+                    return;
+                }
+
+                needInput.value = '';
+                condInput.value = '';
+                needError.classList.add('hidden');
+                condError.classList.add('hidden');
+                needCount.textContent = '0 karakter';
+                condCount.textContent = '0 karakter';
                 if (payload.initialAnalysis) {
                     renderAnalysisState(payload.initialAnalysis);
                 }
-            } catch (e) {}
+                await window.e3Alert({
+                    type: 'success',
+                    title: 'Analisis Awal Dikosongkan',
+                    message: payload.message || 'Data analisis awal berhasil dikosongkan.',
+                });
+            } catch (e) {
+                await window.e3Alert({
+                    type: 'error',
+                    title: 'Gagal Menghubungi Server',
+                    message: 'Tidak dapat mengosongkan analisis awal. Periksa koneksi lalu coba lagi.',
+                });
+            } finally {
+                btnClearForm.disabled = false;
+            }
         });
 
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
             needError.classList.add('hidden');
             condError.classList.add('hidden');
+
+            const trimmedNeed = needInput.value.trim();
+            const trimmedCond = condInput.value.trim();
+            if (trimmedNeed !== '' && trimmedCond !== '') {
+                const confirmed = await window.e3Confirm({
+                    type: 'info',
+                    title: 'Simpan Data Analisis?',
+                    message: 'Pastikan kebutuhan awal dan kondisi awal proyek sudah sesuai. Data ini akan tercatat pada log audit dan menjadi acuan penyusunan baseline.',
+                    detail: `Kebutuhan: ${trimmedNeed.length} karakter | Kondisi: ${trimmedCond.length} karakter`,
+                    confirmText: 'Ya, Simpan',
+                    cancelText: 'Periksa Lagi',
+                });
+                if (!confirmed) return;
+            }
+
+            const saveLabel = btnSaveAnalysis?.querySelector('span');
+            const defaultSaveLabel = saveLabel ? saveLabel.textContent : '';
+            if (btnSaveAnalysis) btnSaveAnalysis.disabled = true;
+            if (saveLabel) saveLabel.textContent = 'Menyimpan...';
 
             try {
                 const res = await fetch(`${API_BASE}/initial-analysis`, {
@@ -388,7 +410,7 @@
                         projectCondition: condInput.value,
                     }),
                 });
-                const payload = await res.json();
+                const payload = await res.json().catch(() => ({}));
 
                 if (!res.ok) {
                     if (payload.errors?.projectNeed) {
@@ -399,11 +421,30 @@
                         condError.textContent = payload.errors.projectCondition;
                         condError.classList.remove('hidden');
                     }
+                    await window.e3Alert({
+                        type: 'error',
+                        title: 'Gagal Menyimpan Analisis Awal',
+                        message: window.e3ExtractError(payload, 'Periksa kembali kebutuhan awal dan kondisi awal proyek.'),
+                    });
                     return;
                 }
 
                 renderAnalysisState(payload.initialAnalysis);
-            } catch (err) {}
+                await window.e3Alert({
+                    type: 'success',
+                    title: 'Analisis Awal Tersimpan',
+                    message: payload.message || 'Kebutuhan dan kondisi awal proyek berhasil disimpan.',
+                });
+            } catch (err) {
+                await window.e3Alert({
+                    type: 'error',
+                    title: 'Gagal Menghubungi Server',
+                    message: 'Analisis awal belum tersimpan. Periksa koneksi lalu coba lagi.',
+                });
+            } finally {
+                if (btnSaveAnalysis) btnSaveAnalysis.disabled = false;
+                if (saveLabel) saveLabel.textContent = defaultSaveLabel;
+            }
         });
     })();
 </script>
