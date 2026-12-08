@@ -83,4 +83,28 @@ class D1IntegrationTest extends TestCase
 
         Http::assertNothingSent();
     }
+
+    public function test_overview_and_web_pages_return_400_for_invalid_project_id_instead_of_default_project(): void
+    {
+        Http::fake();
+
+        $this->get('/projects/overview?projectId=123')
+            ->assertStatus(400)
+            ->assertSee('INVALID_PROJECT_ID_FORMAT')
+            ->assertSee('123')
+            ->assertDontSee('Implementasi Sistem ERP Cloud Phase 1')
+            ->assertDontSee(self::ID);
+
+        Http::assertNothingSent();
+
+        $this->get('/projects/technical-plan?projectId=bukan-uuid')
+            ->assertStatus(400)
+            ->assertSee('INVALID_PROJECT_ID_FORMAT')
+            ->assertDontSee('Implementasi Sistem ERP Cloud Phase 1');
+
+        config(['services.d1.mode' => 'mock']);
+        $this->get('/projects/overview')
+            ->assertOk()
+            ->assertSee(self::ID);
+    }
 }
