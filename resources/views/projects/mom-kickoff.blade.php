@@ -208,6 +208,9 @@
             formData.append('approvals', JSON.stringify(approvals));
             formData.append('completeKickoff', completeKickoff ? '1' : '0');
 
+            if (btnDraft) btnDraft.disabled = true;
+            if (btnComplete) btnComplete.disabled = true;
+
             try {
                 const res = await fetch(`/api/v1/projects/${PROJECT_ID}/mom-kickoff`, {
                     method: 'POST',
@@ -217,8 +220,11 @@
                     },
                     body: formData,
                 });
-                const payload = await res.json();
-                feedback.textContent = payload.message || (res.ok ? 'Tersimpan.' : 'Gagal.');
+                const payload = await res.json().catch(() => ({}));
+                const msg = res.ok
+                    ? (payload.message || 'Tersimpan.')
+                    : window.e3ExtractError(payload, 'Gagal menyimpan MoM kickoff.');
+                feedback.textContent = msg;
                 feedback.className = res.ok
                     ? 'mt-4 text-[12px] font-semibold px-3 py-2 rounded-lg bg-[#d1fae5] text-[#047857]'
                     : 'mt-4 text-[12px] font-semibold px-3 py-2 rounded-lg bg-[#fee2e2] text-[#b91c1c]';
@@ -237,14 +243,41 @@
                     readyBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#d1fae5] text-[#047857]';
                     btnComplete.textContent = 'Kickoff Sudah Ditetapkan Selesai';
                 }
+
+                await window.e3Alert({
+                    type: res.ok ? 'success' : 'error',
+                    title: res.ok
+                        ? (completeKickoff ? 'Kickoff Ditetapkan Selesai' : 'Progres MoM Tersimpan')
+                        : 'Gagal Menyimpan MoM',
+                    message: msg,
+                });
             } catch (e) {
                 feedback.textContent = 'Data belum tersimpan. Coba lagi.';
                 feedback.className = 'mt-4 text-[12px] font-semibold px-3 py-2 rounded-lg bg-[#fee2e2] text-[#b91c1c]';
+                await window.e3Alert({
+                    type: 'error',
+                    title: 'Gagal Menghubungi Server',
+                    message: 'Data MoM kickoff belum tersimpan. Periksa koneksi lalu coba lagi.',
+                });
+            } finally {
+                if (btnDraft) btnDraft.disabled = false;
+                if (btnComplete) btnComplete.disabled = false;
             }
         }
 
         btnDraft?.addEventListener('click', () => submitMom(false));
-        btnComplete?.addEventListener('click', () => submitMom(true));
+        btnComplete?.addEventListener('click', async () => {
+            const confirmed = await window.e3Confirm({
+                type: 'info',
+                title: 'Tetapkan Kickoff Selesai?',
+                message: 'Status kickoff akan diselesaikan dan proyek ditandai siap eksekusi (readyForExecution = true) untuk modul E-4.',
+                confirmText: 'Ya, Tetapkan Selesai',
+                cancelText: 'Batal',
+            });
+            if (confirmed) {
+                await submitMom(true);
+            }
+        });
     })();
 </script>
 @endpush

@@ -527,27 +527,54 @@
             return (payload && payload.message) ? payload.message : fallbackMessage;
         }
 
-        function showSetupFeedback(kind, message, actionUrl = null, actionLabel = null) {
-            if (!feedbackEl) return;
-            feedbackEl.className = 'mt-5 rounded-xl border px-4 py-3 text-[12.5px] font-medium flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 ' + (
-                kind === 'success'
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                    : 'border-red-200 bg-red-50 text-red-900'
-            );
-            feedbackEl.innerHTML = '';
+        function showSetupFeedback(kind, message, actionUrl = null, actionLabel = null, modalTitle = null) {
+            if (feedbackEl) {
+                feedbackEl.className = 'mt-5 rounded-xl border px-4 py-3 text-[12.5px] font-medium flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 ' + (
+                    kind === 'success'
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                        : 'border-red-200 bg-red-50 text-red-900'
+                );
+                feedbackEl.innerHTML = '';
 
-            const textSpan = document.createElement('span');
-            textSpan.textContent = message;
-            feedbackEl.appendChild(textSpan);
+                const textSpan = document.createElement('span');
+                textSpan.textContent = message;
+                feedbackEl.appendChild(textSpan);
 
-            if (actionUrl && actionLabel) {
-                const link = document.createElement('a');
-                link.href = actionUrl;
-                link.className = 'shrink-0 inline-flex items-center px-3 py-1.5 rounded-lg bg-red-700 hover:bg-red-800 text-white text-[12px] font-bold transition-colors';
-                link.textContent = actionLabel;
-                feedbackEl.appendChild(link);
+                if (actionUrl && actionLabel) {
+                    const link = document.createElement('a');
+                    link.href = actionUrl;
+                    link.className = 'shrink-0 inline-flex items-center px-3 py-1.5 rounded-lg bg-red-700 hover:bg-red-800 text-white text-[12px] font-bold transition-colors';
+                    link.textContent = actionLabel;
+                    feedbackEl.appendChild(link);
+                }
+            }
+
+            if (typeof window.e3Alert === 'function') {
+                window.e3Alert({
+                    type: kind === 'success' ? 'success' : 'error',
+                    title: modalTitle || (kind === 'success' ? 'Berhasil Disimpan' : 'Gagal Menyimpan Baseline'),
+                    message,
+                    actionUrl,
+                    actionLabel,
+                });
             }
         }
+
+        const btnResetBaseline = document.getElementById('btnResetBaseline');
+        btnResetBaseline?.addEventListener('click', async () => {
+            if (isInitiallyLocked || btnResetBaseline.disabled) return;
+            const confirmed = await window.e3Confirm({
+                type: 'warning',
+                danger: true,
+                title: 'Batalkan Perubahan Baseline?',
+                message: 'Semua perubahan pada Scope, Deliverable, dan Timeline yang belum disimpan akan dibatalkan.',
+                confirmText: 'Ya, Reset Formulir',
+                cancelText: 'Batal',
+            });
+            if (confirmed) {
+                window.location.reload();
+            }
+        });
 
         btnAddScopeRow?.addEventListener('click', () => {
             if (isInitiallyLocked || btnAddScopeRow.disabled) return;
@@ -584,24 +611,39 @@
             `;
             scopeBody.appendChild(tr);
             renumberRows();
+            tr.querySelector('input[type="text"]')?.focus();
         });
 
         scopeBody.addEventListener('click', (e) => {
             const btn = e.target.closest('.btn-delete-row');
             if (!btn || btn.disabled || isInitiallyLocked) return;
             const rows = scopeBody.querySelectorAll('tr');
-            if (rows.length <= 1) return; // Minimal 1 baris
+            if (rows.length <= 1) {
+                window.e3Alert({
+                    type: 'warning',
+                    title: 'Minimal 1 Baris',
+                    message: 'Minimal harus ada 1 baris pada Scope Matrix.',
+                });
+                return;
+            }
             btn.closest('tr').remove();
             renumberRows();
         });
 
-        document.getElementById('btnSaveBaseline')?.addEventListener('click', async () => {
+        const btnSaveBaseline = document.getElementById('btnSaveBaseline');
+        const btnSaveDraft = document.getElementById('btnSaveDraft');
+
+        btnSaveBaseline?.addEventListener('click', async () => {
             const PROJECT_ID = @json($state['project']['projectId'] ?? '01924b1e-7f32-7a81-9b12-45e8a1234567');
             const collected = collectMatricesPayload();
             if (collected.error) {
-                showSetupFeedback('error', collected.error);
+                showSetupFeedback('error', collected.error, null, null, 'Validasi Matriks Gagal');
                 return;
             }
+
+            let lockedAfterResponse = isInitiallyLocked;
+            btnSaveBaseline.disabled = true;
+            if (btnSaveDraft) btnSaveDraft.disabled = true;
 
             try {
                 const res = await fetch(`/api/v1/projects/${PROJECT_ID}/baselines`, {
@@ -621,30 +663,41 @@
                     document.getElementById('baselineDateMain').textContent = payload.baseline.createdAt || '2026-10-12 09:40:00 WIB';
                     document.getElementById('baselineVersionBadge').textContent = payload.baseline.versionLabel || 'v1.0';
                     document.getElementById('baselineDraftStatus').textContent = 'Baseline ' + (payload.baseline.versionLabel || 'v1.0') + ' Tersimpan';
-                    showSetupFeedback('success', payload.message || 'Baseline berhasil disimpan.');
+                    showSetupFeedback('success', payload.message || 'Baseline berhasil disimpan.', null, null, 'Baseline Tersimpan');
                 } else if (payload.code === 'BASELINE_LOCKED') {
+                    lockedAfterResponse = true;
                     lockBaselineForm();
                     showSetupFeedback(
                         'error',
                         payload.message || 'Baseline sudah disetujui dan terkunci. Buat revisi baru terlebih dahulu.',
                         reviewUrl,
-                        'Buat Revisi di Peninjauan Baseline'
+                        'Buat Revisi di Peninjauan Baseline',
+                        'Baseline Terkunci'
                     );
                 } else {
-                    showSetupFeedback('error', firstPayloadError(payload, 'Gagal menyimpan baseline (HTTP ' + res.status + ').'));
+                    showSetupFeedback('error', firstPayloadError(payload, 'Gagal menyimpan baseline (HTTP ' + res.status + ').'), null, null, 'Gagal Menyimpan Baseline');
                 }
             } catch (e) {
-                showSetupFeedback('error', 'Terjadi kesalahan jaringan saat menyimpan baseline.');
+                showSetupFeedback('error', 'Terjadi kesalahan jaringan saat menyimpan baseline.', null, null, 'Gagal Menghubungi Server');
+            } finally {
+                if (!lockedAfterResponse) {
+                    btnSaveBaseline.disabled = false;
+                    if (btnSaveDraft) btnSaveDraft.disabled = false;
+                }
             }
         });
 
-        document.getElementById('btnSaveDraft')?.addEventListener('click', async () => {
+        btnSaveDraft?.addEventListener('click', async () => {
             const PROJECT_ID = @json($state['project']['projectId'] ?? '01924b1e-7f32-7a81-9b12-45e8a1234567');
             const collected = collectMatricesPayload();
             if (collected.error) {
-                showSetupFeedback('error', collected.error);
+                showSetupFeedback('error', collected.error, null, null, 'Validasi Matriks Gagal');
                 return;
             }
+
+            let lockedAfterResponse = isInitiallyLocked;
+            btnSaveDraft.disabled = true;
+            if (btnSaveBaseline) btnSaveBaseline.disabled = true;
 
             try {
                 const res = await fetch(`/api/v1/projects/${PROJECT_ID}/baselines`, {
@@ -660,20 +713,27 @@
                 if (res.ok && payload.baseline) {
                     document.getElementById('baselineDateMain').textContent = payload.baseline.createdAt;
                     document.getElementById('baselineDraftStatus').textContent = 'Draf Tersimpan';
-                    showSetupFeedback('success', payload.message || 'Draf baseline berhasil disimpan.');
+                    showSetupFeedback('success', payload.message || 'Draf baseline berhasil disimpan.', null, null, 'Draf Baseline Tersimpan');
                 } else if (payload.code === 'BASELINE_LOCKED') {
+                    lockedAfterResponse = true;
                     lockBaselineForm();
                     showSetupFeedback(
                         'error',
                         payload.message || 'Baseline sudah disetujui dan terkunci. Buat revisi baru terlebih dahulu.',
                         reviewUrl,
-                        'Buat Revisi di Peninjauan Baseline'
+                        'Buat Revisi di Peninjauan Baseline',
+                        'Baseline Terkunci'
                     );
                 } else {
-                    showSetupFeedback('error', firstPayloadError(payload, 'Gagal menyimpan draf baseline (HTTP ' + res.status + ').'));
+                    showSetupFeedback('error', firstPayloadError(payload, 'Gagal menyimpan draf baseline (HTTP ' + res.status + ').'), null, null, 'Gagal Menyimpan Draf');
                 }
             } catch (e) {
-                showSetupFeedback('error', 'Terjadi kesalahan jaringan saat menyimpan draf baseline.');
+                showSetupFeedback('error', 'Terjadi kesalahan jaringan saat menyimpan draf baseline.', null, null, 'Gagal Menghubungi Server');
+            } finally {
+                if (!lockedAfterResponse) {
+                    btnSaveDraft.disabled = false;
+                    if (btnSaveBaseline) btnSaveBaseline.disabled = false;
+                }
             }
         });
     })();

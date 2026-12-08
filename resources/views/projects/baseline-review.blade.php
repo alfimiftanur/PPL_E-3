@@ -553,6 +553,16 @@
         });
 
         btnApprove?.addEventListener('click', async () => {
+            const confirmed = await window.e3Confirm({
+                type: 'info',
+                title: 'Setujui Baseline Proyek?',
+                message: 'Setelah disetujui, baseline akan dikunci secara resmi sebagai acuan Project Plan dan referensi lintas modul.',
+                confirmText: 'Ya, Setujui Baseline',
+                cancelText: 'Batal',
+            });
+            if (!confirmed) return;
+
+            btnApprove.disabled = true;
             try {
                 const res = await fetch(`/api/v1/projects/${PROJECT_ID}/baselines/approve`, {
                     method: 'POST',
@@ -562,23 +572,54 @@
                         'Accept': 'application/json',
                     },
                 });
-                const payload = await res.json();
+                const payload = await res.json().catch(() => ({}));
                 if (res.ok && payload.baseline) {
                     renderApprovedState(payload.baseline);
-                    showFeedback(payload.message || 'Baseline disetujui.', false);
+                    const msg = payload.message || 'Baseline disetujui.';
+                    showFeedback(msg, false);
+                    await window.e3Alert({
+                        type: 'success',
+                        title: 'Baseline Disetujui',
+                        message: msg,
+                        detail: 'Versi: ' + (payload.baseline.versionLabel || '-'),
+                    });
                 } else {
+                    btnApprove.disabled = false;
                     const missing = Array.isArray(payload.missingMatrices) && payload.missingMatrices.length
                         ? ` (${payload.missingMatrices.join(', ')})`
                         : '';
-                    showFeedback((payload.message || 'Persetujuan baseline ditolak.') + missing, true);
+                    const errMsg = window.e3ExtractError(payload, 'Persetujuan baseline ditolak.') + missing;
+                    showFeedback(errMsg, true);
+                    await window.e3Alert({
+                        type: 'error',
+                        title: 'Persetujuan Baseline Ditolak',
+                        message: errMsg,
+                    });
                 }
             } catch (e) {
-                showFeedback('Gagal menghubungi server persetujuan baseline.', true);
+                btnApprove.disabled = false;
+                const errMsg = 'Gagal menghubungi server persetujuan baseline.';
+                showFeedback(errMsg, true);
+                await window.e3Alert({
+                    type: 'error',
+                    title: 'Gagal Menghubungi Server',
+                    message: errMsg,
+                });
             }
         });
 
         if (btnCreateRevision) {
             btnCreateRevision.addEventListener('click', async () => {
+                const confirmed = await window.e3Confirm({
+                    type: 'warning',
+                    title: 'Buat Revisi Baseline Baru?',
+                    message: 'Sistem akan membuat draf versi baru dari baseline yang sedang aktif agar matriks dapat diperbarui.',
+                    confirmText: 'Ya, Buat Revisi',
+                    cancelText: 'Batal',
+                });
+                if (!confirmed) return;
+
+                btnCreateRevision.disabled = true;
                 try {
                     const res = await fetch(`/api/v1/projects/${PROJECT_ID}/baselines/revisions`, {
                         method: 'POST',
@@ -588,14 +629,33 @@
                             'Accept': 'application/json',
                         },
                     });
-                    const payload = await res.json();
+                    const payload = await res.json().catch(() => ({}));
                     if (res.ok) {
+                        await window.e3Alert({
+                            type: 'success',
+                            title: 'Revisi Baseline Dibuat',
+                            message: payload.message || 'Draf revisi baseline baru berhasil dibuat. Halaman akan dimuat ulang.',
+                        });
                         window.location.reload();
                     } else {
-                        showFeedback(payload.message || 'Gagal membuat revisi baseline.', true);
+                        btnCreateRevision.disabled = false;
+                        const errMsg = window.e3ExtractError(payload, 'Gagal membuat revisi baseline.');
+                        showFeedback(errMsg, true);
+                        await window.e3Alert({
+                            type: 'error',
+                            title: 'Gagal Membuat Revisi',
+                            message: errMsg,
+                        });
                     }
                 } catch (e) {
-                    showFeedback('Gagal menghubungi server revisi baseline.', true);
+                    btnCreateRevision.disabled = false;
+                    const errMsg = 'Gagal menghubungi server revisi baseline.';
+                    showFeedback(errMsg, true);
+                    await window.e3Alert({
+                        type: 'error',
+                        title: 'Gagal Menghubungi Server',
+                        message: errMsg,
+                    });
                 }
             });
         }
@@ -613,18 +673,34 @@
                             headers: { ...window.e3AuthHeaders(), 'Accept': 'application/json' },
                         }),
                     ]);
+                    if (!planRes.ok || !execRes.ok) {
+                        throw new Error('HTTP_ERROR');
+                    }
                     const exportData = {
                         planningReferences: await planRes.json(),
                         executionReadiness: await execRes.json(),
                     };
+                    const fileName = `baseline-export-${PROJECT_ID}.json`;
                     const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
                     const url = URL.createObjectURL(blob);
                     const a = document.createElement('a');
                     a.href = url;
-                    a.download = `baseline-export-${PROJECT_ID}.json`;
+                    a.download = fileName;
                     a.click();
                     URL.revokeObjectURL(url);
-                } catch (e) {}
+                    await window.e3Alert({
+                        type: 'success',
+                        title: 'Ekspor JSON Berhasil',
+                        message: 'Berkas JSON referensi perencanaan dan kesiapan eksekusi berhasil diunduh.',
+                        detail: fileName,
+                    });
+                } catch (e) {
+                    await window.e3Alert({
+                        type: 'error',
+                        title: 'Gagal Mengekspor JSON',
+                        message: 'Tidak dapat mengunduh data referensi proyek. Coba lagi.',
+                    });
+                }
             });
         }
     })();

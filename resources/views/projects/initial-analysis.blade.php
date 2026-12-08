@@ -228,7 +228,7 @@
                     </button>
                 </div>
 
-                <button type="submit" class="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-nimbus-primary hover:bg-nimbus-primaryHover text-white text-[13px] font-semibold shadow-xs transition-colors">
+                <button type="submit" id="btnSaveAnalysis" class="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-nimbus-primary hover:bg-nimbus-primaryHover text-white text-[13px] font-semibold shadow-xs transition-colors">
                     <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
                         <polyline points="17 21 17 13 7 13 7 21"/>
@@ -262,6 +262,7 @@
         const needError = document.getElementById('needError');
         const condError = document.getElementById('conditionError');
         const btnClearForm = document.getElementById('btnClearForm');
+        const btnSaveAnalysis = document.getElementById('btnSaveAnalysis');
         const form = document.getElementById('analysisForm');
 
         function updateCounter(input, label) {
@@ -325,29 +326,66 @@
         });
 
         btnClearForm?.addEventListener('click', async () => {
-            needInput.value = '';
-            condInput.value = '';
-            needError.classList.add('hidden');
-            condError.classList.add('hidden');
-            needCount.textContent = '0 karakter';
-            condCount.textContent = '0 karakter';
+            const confirmed = await window.e3Confirm({
+                type: 'warning',
+                danger: true,
+                title: 'Kosongkan Analisis Awal?',
+                message: 'Data kebutuhan awal dan kondisi awal proyek yang tersimpan akan dihapus dari formulir dan database.',
+                confirmText: 'Ya, Kosongkan',
+                cancelText: 'Batal',
+            });
+            if (!confirmed) return;
 
+            btnClearForm.disabled = true;
             try {
                 const res = await fetch(`${API_BASE}/initial-analysis`, {
                     method: 'DELETE',
                     headers: HEADERS,
                 });
-                const payload = await res.json();
+                const payload = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    await window.e3Alert({
+                        type: 'error',
+                        title: 'Gagal Mengosongkan Data',
+                        message: window.e3ExtractError(payload, 'Gagal mengosongkan analisis awal. Coba lagi.'),
+                    });
+                    return;
+                }
+
+                needInput.value = '';
+                condInput.value = '';
+                needError.classList.add('hidden');
+                condError.classList.add('hidden');
+                needCount.textContent = '0 karakter';
+                condCount.textContent = '0 karakter';
                 if (payload.initialAnalysis) {
                     renderAnalysisState(payload.initialAnalysis);
                 }
-            } catch (e) {}
+                await window.e3Alert({
+                    type: 'success',
+                    title: 'Analisis Awal Dikosongkan',
+                    message: payload.message || 'Data analisis awal berhasil dikosongkan.',
+                });
+            } catch (e) {
+                await window.e3Alert({
+                    type: 'error',
+                    title: 'Gagal Menghubungi Server',
+                    message: 'Tidak dapat mengosongkan analisis awal. Periksa koneksi lalu coba lagi.',
+                });
+            } finally {
+                btnClearForm.disabled = false;
+            }
         });
 
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
             needError.classList.add('hidden');
             condError.classList.add('hidden');
+
+            const saveLabel = btnSaveAnalysis?.querySelector('span');
+            const defaultSaveLabel = saveLabel ? saveLabel.textContent : '';
+            if (btnSaveAnalysis) btnSaveAnalysis.disabled = true;
+            if (saveLabel) saveLabel.textContent = 'Menyimpan...';
 
             try {
                 const res = await fetch(`${API_BASE}/initial-analysis`, {
@@ -358,7 +396,7 @@
                         projectCondition: condInput.value,
                     }),
                 });
-                const payload = await res.json();
+                const payload = await res.json().catch(() => ({}));
 
                 if (!res.ok) {
                     if (payload.errors?.projectNeed) {
@@ -369,11 +407,30 @@
                         condError.textContent = payload.errors.projectCondition;
                         condError.classList.remove('hidden');
                     }
+                    await window.e3Alert({
+                        type: 'error',
+                        title: 'Gagal Menyimpan Analisis Awal',
+                        message: window.e3ExtractError(payload, 'Periksa kembali kebutuhan awal dan kondisi awal proyek.'),
+                    });
                     return;
                 }
 
                 renderAnalysisState(payload.initialAnalysis);
-            } catch (err) {}
+                await window.e3Alert({
+                    type: 'success',
+                    title: 'Analisis Awal Tersimpan',
+                    message: payload.message || 'Kebutuhan dan kondisi awal proyek berhasil disimpan.',
+                });
+            } catch (err) {
+                await window.e3Alert({
+                    type: 'error',
+                    title: 'Gagal Menghubungi Server',
+                    message: 'Analisis awal belum tersimpan. Periksa koneksi lalu coba lagi.',
+                });
+            } finally {
+                if (btnSaveAnalysis) btnSaveAnalysis.disabled = false;
+                if (saveLabel) saveLabel.textContent = defaultSaveLabel;
+            }
         });
     })();
 </script>

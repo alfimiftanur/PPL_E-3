@@ -169,4 +169,59 @@ class UiConsistencyAndUploadsTest extends TestCase
             $this->assertStringNotContainsString('bg-[#e3edff] text-nimbus-primary', $html, "Badge breadcrumb soft lama masih tampil pada {$path}");
         }
     }
+
+    public function test_planned_date_page_uses_html5_date_picker_and_accepts_iso_date(): void
+    {
+        $html = $this->get('/projects/planned-date?projectId='.self::READY_PROJECT_ID)
+            ->assertOk()
+            ->assertSee('value="2026-10-19"', false)
+            ->getContent();
+
+        $this->assertMatchesRegularExpression('/type="date"[^>]*id="plannedDateInput"/s', $html);
+        $this->assertDoesNotMatchRegularExpression('/type="text"[^>]*id="plannedDateInput"/s', $html);
+
+        $this->postJson('/api/v1/projects/'.self::READY_PROJECT_ID.'/planned-date', [
+            'plannedDate' => '2026-10-26',
+        ], $this->authHeaders())
+            ->assertOk()
+            ->assertJsonPath('projectPlan.plannedDate', '2026-10-26')
+            ->assertJsonPath('projectPlan.dueDateH1', '2026-10-23')
+            ->assertJsonPath('projectPlan.dueDayName', 'Jumat');
+    }
+
+    public function test_global_centered_modal_and_action_alerts_are_wired_across_workflow_pages(): void
+    {
+        config(['services.auth.mock_role' => 'PM']);
+
+        $interactiveRoutes = [
+            '/projects/initial-analysis',
+            '/projects/baseline-setup',
+            '/projects/planned-date',
+            '/projects/baseline-review',
+            '/projects/technical-plan',
+            '/projects/resource-matrix',
+            '/projects/kickoff-agenda',
+            '/projects/mom-kickoff',
+        ];
+
+        foreach ($interactiveRoutes as $path) {
+            $html = $this->get($path)->assertOk()->getContent();
+            $this->assertStringContainsString('id="e3ModalBackdrop"', $html, "Modal global tidak ditemukan pada {$path}");
+            $this->assertStringContainsString('window.e3Alert', $html, "Helper window.e3Alert tidak ditemukan pada {$path}");
+            $this->assertStringContainsString('window.e3Confirm', $html, "Helper window.e3Confirm tidak ditemukan pada {$path}");
+            $this->assertStringContainsString('window.e3Alert(', $html, "Pemanggilan window.e3Alert( belum terpasang pada {$path}");
+        }
+
+        $confirmRoutes = [
+            '/projects/initial-analysis',
+            '/projects/baseline-setup',
+            '/projects/baseline-review',
+            '/projects/mom-kickoff',
+        ];
+
+        foreach ($confirmRoutes as $path) {
+            $html = $this->get($path)->assertOk()->getContent();
+            $this->assertStringContainsString('window.e3Confirm(', $html, "Pemanggilan window.e3Confirm( belum terpasang pada {$path}");
+        }
+    }
 }
