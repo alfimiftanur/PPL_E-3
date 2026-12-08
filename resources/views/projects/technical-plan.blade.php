@@ -120,14 +120,27 @@
                     },
                     body: JSON.stringify({ estimates }),
                 });
-                const payload = await res.json();
-                feedback.textContent = payload.message || (res.ok ? 'Estimasi tersimpan.' : 'Estimasi tidak valid.');
+                const payload = await res.json().catch(() => ({}));
+                const msg = res.ok
+                    ? (payload.message || 'Estimasi tersimpan.')
+                    : window.e3ExtractError(payload, 'Estimasi tidak valid.');
+                feedback.textContent = msg;
                 feedback.className = res.ok
                     ? 'mt-4 text-[12px] font-semibold px-3 py-2 rounded-lg bg-[#d1fae5] text-[#047857]'
                     : 'mt-4 text-[12px] font-semibold px-3 py-2 rounded-lg bg-[#fee2e2] text-[#b91c1c]';
+                await window.e3Alert({
+                    type: res.ok ? 'success' : 'error',
+                    title: res.ok ? 'Estimasi Tersimpan' : 'Gagal Menyimpan Estimasi',
+                    message: msg,
+                });
             } catch (e) {
                 feedback.textContent = 'Data belum tersimpan. Coba lagi.';
                 feedback.className = 'mt-4 text-[12px] font-semibold px-3 py-2 rounded-lg bg-[#fee2e2] text-[#b91c1c]';
+                await window.e3Alert({
+                    type: 'error',
+                    title: 'Gagal Menghubungi Server',
+                    message: 'Estimasi belum tersimpan. Periksa koneksi lalu coba lagi.',
+                });
             } finally {
                 btnSave.disabled = false;
                 btnSave.textContent = 'Simpan Estimasi';

@@ -273,6 +273,23 @@
         </main>
     </div>
 
+    <!-- GLOBAL CENTERED MODAL (ALERT & CONFIRMATION) -->
+    <div id="e3ModalBackdrop" class="fixed inset-0 z-[100] hidden items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4" role="dialog" aria-modal="true" aria-labelledby="e3ModalTitle" aria-describedby="e3ModalMessage">
+        <div id="e3ModalCard" class="w-full max-w-md rounded-2xl bg-white border border-nimbus-border shadow-2xl overflow-hidden">
+            <div class="p-6 text-center">
+                <div id="e3ModalIconWrap" class="mx-auto w-14 h-14 rounded-2xl flex items-center justify-center bg-[#eef4ff] text-nimbus-primary"></div>
+                <h3 id="e3ModalTitle" class="mt-4 text-[17px] font-display font-extrabold text-nimbus-ink tracking-tight"></h3>
+                <p id="e3ModalMessage" class="mt-2 text-[13px] text-nimbus-slate leading-relaxed whitespace-pre-line"></p>
+                <div id="e3ModalMeta" class="hidden mt-3 rounded-lg bg-[#f8fafc] border border-[#e6ecf5] px-3 py-2 text-[12px] font-mono text-nimbus-ink break-words"></div>
+            </div>
+            <div class="px-6 pb-6 pt-1 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-center gap-2.5">
+                <button type="button" id="e3ModalCancelBtn" class="hidden w-full sm:w-auto sm:min-w-[116px] justify-center inline-flex items-center px-4 py-2.5 rounded-lg border border-[#dce4f0] bg-[#f8fafc] hover:bg-slate-100 text-nimbus-slate text-[13px] font-semibold transition-colors">Batal</button>
+                <a id="e3ModalActionLink" href="#" class="hidden w-full sm:w-auto justify-center inline-flex items-center px-4 py-2.5 rounded-lg bg-red-700 hover:bg-red-800 text-white text-[13px] font-bold transition-colors"></a>
+                <button type="button" id="e3ModalConfirmBtn" class="w-full sm:w-auto sm:min-w-[124px] justify-center inline-flex items-center px-5 py-2.5 rounded-lg bg-nimbus-primary hover:bg-nimbus-primaryHover text-white text-[13px] font-bold shadow-xs transition-colors">OK</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         (function () {
             const sidebar = document.getElementById('appSidebar');
@@ -293,6 +310,188 @@
             btnOpen?.addEventListener('click', openSidebar);
             btnClose?.addEventListener('click', closeSidebar);
             backdrop?.addEventListener('click', closeSidebar);
+        })();
+
+        (function () {
+            const modalBackdrop = document.getElementById('e3ModalBackdrop');
+            const iconWrap = document.getElementById('e3ModalIconWrap');
+            const titleEl = document.getElementById('e3ModalTitle');
+            const messageEl = document.getElementById('e3ModalMessage');
+            const metaEl = document.getElementById('e3ModalMeta');
+            const cancelBtn = document.getElementById('e3ModalCancelBtn');
+            const actionLink = document.getElementById('e3ModalActionLink');
+            const confirmBtn = document.getElementById('e3ModalConfirmBtn');
+
+            const ICON_SVGS = {
+                success: '<svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>',
+                error: '<svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+                warning: '<svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+                info: '<svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
+            };
+
+            const ICON_WRAP_CLASSES = {
+                success: 'mx-auto w-14 h-14 rounded-2xl flex items-center justify-center bg-[#d1fae5] text-[#059669]',
+                error: 'mx-auto w-14 h-14 rounded-2xl flex items-center justify-center bg-[#fee2e2] text-[#dc2626]',
+                warning: 'mx-auto w-14 h-14 rounded-2xl flex items-center justify-center bg-[#fef3c7] text-[#b45309]',
+                info: 'mx-auto w-14 h-14 rounded-2xl flex items-center justify-center bg-[#eef4ff] text-nimbus-primary',
+            };
+
+            const CONFIRM_BTN_CLASSES = {
+                success: 'w-full sm:w-auto sm:min-w-[124px] justify-center inline-flex items-center px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[13px] font-bold shadow-xs transition-colors',
+                error: 'w-full sm:w-auto sm:min-w-[124px] justify-center inline-flex items-center px-5 py-2.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[13px] font-bold shadow-xs transition-colors',
+                warning: 'w-full sm:w-auto sm:min-w-[124px] justify-center inline-flex items-center px-5 py-2.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[13px] font-bold shadow-xs transition-colors',
+                info: 'w-full sm:w-auto sm:min-w-[124px] justify-center inline-flex items-center px-5 py-2.5 rounded-lg bg-nimbus-primary hover:bg-nimbus-primaryHover text-white text-[13px] font-bold shadow-xs transition-colors',
+            };
+
+            let activeResolver = null;
+            let activeMode = 'alert';
+
+            function closeModal(result) {
+                if (!modalBackdrop) return;
+                modalBackdrop.classList.add('hidden');
+                modalBackdrop.classList.remove('flex');
+                const resolver = activeResolver;
+                activeResolver = null;
+                if (typeof resolver === 'function') {
+                    resolver(result);
+                }
+            }
+
+            confirmBtn?.addEventListener('click', () => {
+                closeModal(activeMode === 'confirm' ? true : undefined);
+            });
+
+            cancelBtn?.addEventListener('click', () => {
+                closeModal(activeMode === 'confirm' ? false : undefined);
+            });
+
+            modalBackdrop?.addEventListener('click', (e) => {
+                if (e.target === modalBackdrop) {
+                    closeModal(activeMode === 'confirm' ? false : undefined);
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && modalBackdrop && !modalBackdrop.classList.contains('hidden')) {
+                    closeModal(activeMode === 'confirm' ? false : undefined);
+                }
+            });
+
+            function openModal({ mode, type, title, message, detail, confirmText, cancelText, danger, actionUrl, actionLabel }) {
+                if (!modalBackdrop) {
+                    return Promise.resolve(mode === 'confirm' ? true : undefined);
+                }
+
+                if (typeof activeResolver === 'function') {
+                    const prevResolver = activeResolver;
+                    const prevMode = activeMode;
+                    activeResolver = null;
+                    prevResolver(prevMode === 'confirm' ? false : undefined);
+                }
+
+                activeMode = mode;
+                const resolvedType = ICON_SVGS[type] ? type : 'info';
+
+                if (iconWrap) {
+                    iconWrap.className = ICON_WRAP_CLASSES[resolvedType];
+                    iconWrap.innerHTML = ICON_SVGS[resolvedType];
+                }
+                if (titleEl) {
+                    titleEl.textContent = title || (mode === 'confirm' ? 'Konfirmasi Tindakan' : 'Informasi');
+                }
+                if (messageEl) {
+                    messageEl.textContent = message || '';
+                }
+                if (metaEl) {
+                    if (detail) {
+                        metaEl.textContent = detail;
+                        metaEl.classList.remove('hidden');
+                    } else {
+                        metaEl.textContent = '';
+                        metaEl.classList.add('hidden');
+                    }
+                }
+                if (actionLink) {
+                    if (actionUrl && actionLabel) {
+                        actionLink.href = actionUrl;
+                        actionLink.textContent = actionLabel;
+                        actionLink.classList.remove('hidden');
+                    } else {
+                        actionLink.href = '#';
+                        actionLink.textContent = '';
+                        actionLink.classList.add('hidden');
+                    }
+                }
+                if (cancelBtn) {
+                    if (mode === 'confirm') {
+                        cancelBtn.textContent = cancelText || 'Batal';
+                        cancelBtn.classList.remove('hidden');
+                    } else {
+                        cancelBtn.classList.add('hidden');
+                    }
+                }
+                if (confirmBtn) {
+                    confirmBtn.textContent = confirmText || (mode === 'confirm' ? 'Lanjutkan' : 'OK');
+                    if (mode === 'confirm') {
+                        confirmBtn.className = danger ? CONFIRM_BTN_CLASSES.error : CONFIRM_BTN_CLASSES.info;
+                    } else {
+                        confirmBtn.className = CONFIRM_BTN_CLASSES[resolvedType];
+                    }
+                }
+
+                modalBackdrop.classList.remove('hidden');
+                modalBackdrop.classList.add('flex');
+                setTimeout(() => confirmBtn?.focus(), 0);
+
+                return new Promise((resolve) => {
+                    activeResolver = resolve;
+                });
+            }
+
+            window.e3ExtractError = function (payload, fallbackMessage = 'Terjadi kesalahan. Coba lagi.') {
+                if (payload && payload.errors && typeof payload.errors === 'object') {
+                    const vals = Object.values(payload.errors);
+                    if (vals.length > 0) {
+                        const first = vals[0];
+                        if (typeof first === 'string' && first.trim() !== '') {
+                            return first;
+                        }
+                        if (Array.isArray(first) && typeof first[0] === 'string' && first[0].trim() !== '') {
+                            return first[0];
+                        }
+                    }
+                }
+                if (payload && typeof payload.message === 'string' && payload.message.trim() !== '') {
+                    return payload.message;
+                }
+                return fallbackMessage;
+            };
+
+            window.e3Alert = function (options = {}) {
+                return openModal({
+                    mode: 'alert',
+                    type: options.type || 'info',
+                    title: options.title || 'Informasi',
+                    message: options.message || '',
+                    detail: options.detail || '',
+                    confirmText: options.confirmText || 'OK',
+                    actionUrl: options.actionUrl || null,
+                    actionLabel: options.actionLabel || null,
+                });
+            };
+
+            window.e3Confirm = function (options = {}) {
+                return openModal({
+                    mode: 'confirm',
+                    type: options.type || 'warning',
+                    title: options.title || 'Konfirmasi Tindakan',
+                    message: options.message || '',
+                    detail: options.detail || '',
+                    confirmText: options.confirmText || 'Lanjutkan',
+                    cancelText: options.cancelText || 'Batal',
+                    danger: Boolean(options.danger),
+                });
+            };
         })();
     </script>
 

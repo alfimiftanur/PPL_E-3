@@ -117,12 +117,20 @@
                 <td class="py-3 px-2 text-center"><button type="button" class="btn-rm-delete text-red-600 text-[12px] font-semibold hover:underline">Hapus</button></td>
             `;
             tbody.appendChild(tr);
+            tr.querySelector('.rm-role')?.focus();
         });
 
         tbody?.addEventListener('click', (e) => {
             const btn = e.target.closest('.btn-rm-delete');
             if (!btn) return;
-            if (tbody.querySelectorAll('tr').length <= 1) return;
+            if (tbody.querySelectorAll('tr').length <= 1) {
+                window.e3Alert({
+                    type: 'warning',
+                    title: 'Minimal 1 Baris',
+                    message: 'Minimal harus ada 1 baris alokasi pada Resource Matrix.',
+                });
+                return;
+            }
             btn.closest('tr').remove();
         });
 
@@ -152,14 +160,27 @@
                     },
                     body: JSON.stringify({ rows }),
                 });
-                const payload = await res.json();
-                feedback.textContent = payload.message || (res.ok ? 'Resource matrix tersimpan.' : 'Gagal menyimpan.');
+                const payload = await res.json().catch(() => ({}));
+                const msg = res.ok
+                    ? (payload.message || 'Resource matrix tersimpan.')
+                    : window.e3ExtractError(payload, 'Gagal menyimpan resource matrix.');
+                feedback.textContent = msg;
                 feedback.className = res.ok
                     ? 'mt-4 text-[12px] font-semibold px-3 py-2 rounded-lg bg-[#d1fae5] text-[#047857]'
                     : 'mt-4 text-[12px] font-semibold px-3 py-2 rounded-lg bg-[#fee2e2] text-[#b91c1c]';
+                await window.e3Alert({
+                    type: res.ok ? 'success' : 'error',
+                    title: res.ok ? 'Resource Matrix Tersimpan' : 'Gagal Menyimpan Resource Matrix',
+                    message: msg,
+                });
             } catch (e) {
                 feedback.textContent = 'Data belum tersimpan. Coba lagi.';
                 feedback.className = 'mt-4 text-[12px] font-semibold px-3 py-2 rounded-lg bg-[#fee2e2] text-[#b91c1c]';
+                await window.e3Alert({
+                    type: 'error',
+                    title: 'Gagal Menghubungi Server',
+                    message: 'Resource matrix belum tersimpan. Periksa koneksi lalu coba lagi.',
+                });
             } finally {
                 btnSave.disabled = false;
                 btnSave.textContent = 'Simpan Resource Matrix';
