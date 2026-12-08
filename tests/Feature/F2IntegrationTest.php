@@ -83,4 +83,65 @@ class F2IntegrationTest extends TestCase
 
         Http::assertNothingSent();
     }
+
+    public function test_overview_forwards_f1_session_jwt_to_f2_and_maps_jabatan_field(): void
+    {
+        $pmUuid = '01924b1e-7f32-7c40-8a01-9c0010100188';
+        $secret = 'ganti-dengan-rahasia-acak-minimal-32-karakter';
+        config([
+            'services.f1.mode' => 'real',
+            'services.f1.jwt_secret' => $secret,
+        ]);
+
+        $headerB64 = rtrim(strtr(base64_encode(json_encode(['alg' => 'HS256', 'typ' => 'JWT'])), '+/', '-_'), '=');
+        $payloadB64 = rtrim(strtr(base64_encode(json_encode([
+            'accountId' => $pmUuid,
+            'roleCode' => 'PM',
+            'iat' => time(),
+            'exp' => time() + 3600,
+        ])), '+/', '-_'), '=');
+        $sigB64 = rtrim(strtr(base64_encode(hash_hmac('sha256', "{$headerB64}.{$payloadB64}", $secret, true)), '+/', '-_'), '=');
+        $sessionJwt = "{$headerB64}.{$payloadB64}.{$sigB64}";
+
+        Http::fake([
+            'f2.test/api/v1/referensi/sdm/*' => Http::response([
+                'employeeId' => self::EMPLOYEE_ID,
+                'nomorPegawai' => 'SDM-2026-001',
+                'namaLengkap' => 'Sandy Walsh',
+                'jabatan' => 'Senior Project Manager',
+                'statusKerja' => 'karyawan',
+                'isArsip' => false,
+            ], 200),
+        ]);
+
+        $this->withSession([
+            'f1' => [
+                'jwt' => $sessionJwt,
+                'accountId' => $pmUuid,
+                'roleCode' => 'PM',
+                'name' => 'PM Uji',
+                'expiresAt' => time() + 3600,
+            ],
+        ])->get('/projects/overview')
+            ->assertOk()
+            ->assertSee('Sandy Walsh')
+            ->assertSee('Senior Project Manager')
+            ->assertSee('Sumber data SDM: F-2');
+
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'referensi/sdm')
+            && $r->header('Authorization')[0] === 'Bearer '.$sessionJwt);
+    }
+
+    public function test_f2_401_displays_unauthorized_message_instead_of_unreachable(): void
+    {
+        Http::fake([
+            'f2.test/api/v1/referensi/sdm/*' => Http::response(['message' => 'Token invalid'], 401),
+        ]);
+
+        $this->get('/projects/overview')
+            ->assertOk()
+            ->assertSee('Akses referensi SDM ditolak oleh F-2')
+            ->assertSee('F2_UNAUTHORIZED')
+            ->assertDontSee('Referensi SDM F-2 tidak terjangkau');
+    }
 }

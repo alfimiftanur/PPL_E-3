@@ -21,13 +21,16 @@ class D1ProjectClient
     }
 
     /** @return array{ok: bool, status: int|null, code: string|null, project: array|null} */
-    public function find(string $projectId): array
+    public function find(string $projectId, ?string $bearerToken = null): array
     {
         $url = rtrim((string) config('services.d1.base_url'), '/').'/projects/'.rawurlencode($projectId);
+        $token = ($bearerToken !== null && trim($bearerToken) !== '')
+            ? trim($bearerToken)
+            : (string) config('services.d1.token');
 
         try {
             $response = Http::acceptJson()
-                ->withToken((string) config('services.d1.token'))
+                ->withToken($token)
                 ->timeout((int) config('services.d1.timeout'))
                 ->get($url);
         } catch (ConnectionException $e) {
@@ -38,6 +41,14 @@ class D1ProjectClient
 
         // Jejak sisi E-3 untuk bukti (token tidak dicatat).
         Log::info('D-1 GET', ['url' => $url, 'status' => $response->status()]);
+
+        if ($response->status() === 401) {
+            return $this->fail('D1_UNAUTHORIZED', 401);
+        }
+
+        if ($response->status() === 403) {
+            return $this->fail('D1_FORBIDDEN', 403);
+        }
 
         if ($response->status() === 404) {
             return $this->fail('PROJECT_NOT_FOUND', 404);

@@ -19,6 +19,7 @@ class F2SdmClient
         'namaLengkap',
         'jabatanId',
         'namaJabatan',
+        'jabatan',
         'statusKerja',
     ];
 
@@ -29,15 +30,19 @@ class F2SdmClient
 
     /**
      * Mengambil data referensi SDM berdasarkan employeeId.
+     *
      * @return array{ok: bool, status: int|null, code: string|null, employee: array<string, mixed>|null}
      */
-    public function find(string $employeeId): array
+    public function find(string $employeeId, ?string $bearerToken = null): array
     {
         $url = rtrim((string) config('services.f2.base_url'), '/').'/referensi/sdm/'.rawurlencode($employeeId);
+        $token = ($bearerToken !== null && trim($bearerToken) !== '')
+            ? trim($bearerToken)
+            : (string) config('services.f2.token');
 
         try {
             $response = Http::acceptJson()
-                ->withToken((string) config('services.f2.token'))
+                ->withToken($token)
                 ->timeout((int) config('services.f2.timeout', 3))
                 ->get($url);
         } catch (ConnectionException $e) {
@@ -47,6 +52,14 @@ class F2SdmClient
         }
 
         Log::info('F-2 GET SDM', ['url' => $url, 'status' => $response->status()]);
+
+        if ($response->status() === 401) {
+            return $this->fail('F2_UNAUTHORIZED', 401);
+        }
+
+        if ($response->status() === 403) {
+            return $this->fail('F2_FORBIDDEN', 403);
+        }
 
         if ($response->status() === 404) {
             return $this->fail('EMPLOYEE_NOT_FOUND', 404);
@@ -61,11 +74,14 @@ class F2SdmClient
             return $this->fail('F2_INVALID_RESPONSE', $response->status());
         }
 
+        $employee = Arr::only($body, self::FIELDS);
+        $employee['namaJabatan'] = $body['namaJabatan'] ?? ($body['jabatan'] ?? null);
+
         return [
             'ok' => true,
             'status' => $response->status(),
             'code' => null,
-            'employee' => Arr::only($body, self::FIELDS),
+            'employee' => $employee,
         ];
     }
 
