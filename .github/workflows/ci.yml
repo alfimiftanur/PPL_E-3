@@ -27,9 +27,10 @@ jobs:
         with:
           node-version: 20
           cache: npm
+      - run: cp .env.example .env
       - run: composer install --no-interaction --prefer-dist
       - name: Build tampilan (Vite)
         run: npm ci && npm run build
-      - run: cp .env.example .env && php artisan key:generate
+      - run: php artisan key:generate
       - name: Tes kontrak dan alur tampilan
         run: php artisan test

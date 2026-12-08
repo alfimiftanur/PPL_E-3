@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\AuditLogger;
 use App\Services\D1ProjectClient;
 use App\Services\F2SdmClient;
 use App\Services\ProjectData;
@@ -17,6 +18,7 @@ class ProjectWorkflowController extends ProjectEndpoint
     public function __construct(
         ProjectData $data,
         private readonly ProjectWorkflowService $workflow,
+        private readonly AuditLogger $auditLogger,
         private readonly D1ProjectClient $d1,
         private readonly F2SdmClient $f2
     ) {
@@ -199,6 +201,44 @@ class ProjectWorkflowController extends ProjectEndpoint
         ]);
     }
 
+    public function showAuditLog(Request $request): View
+    {
+        $projectId = $this->resolveWebProjectId($request);
+        $filters = [
+            'action' => (string) $request->query('action', ''),
+            'result' => (string) $request->query('result', ''),
+            'from' => (string) $request->query('from', ''),
+            'to' => (string) $request->query('to', ''),
+            'actorRole' => (string) $request->query('actorRole', ''),
+            'correlationId' => (string) $request->query('correlationId', ''),
+            'limit' => (string) $request->query('limit', '50'),
+        ];
+
+        $logs = $this->auditLogger->queryLogs($projectId, $filters);
+        $berhasilCount = count(array_filter($logs, fn (array $row) => $row['result'] === 'BERHASIL'));
+        $ditolakCount = count(array_filter($logs, fn (array $row) => $row['result'] === 'DITOLAK'));
+
+        return view('projects.audit-log', [
+            'activeMenu' => 'audit-log',
+            'breadcrumb' => 'Log Audit',
+            'breadcrumbSeparator' => '/',
+            'breadcrumbActiveStyle' => 'solid',
+            'state' => $this->workflow->getState($projectId),
+            'projectId' => $projectId,
+            'filters' => $filters,
+            'logs' => $logs,
+            'summary' => [
+                'total' => count($logs),
+                'berhasil' => $berhasilCount,
+                'ditolak' => $ditolakCount,
+                'latestAt' => $logs[0]['occurredAtWib'] ?? '-',
+            ],
+            'actionLabels' => AuditLogger::actionLabels(),
+            'reasonLabels' => AuditLogger::reasonLabels(),
+            'entityLabels' => AuditLogger::entityLabels(),
+        ]);
+    }
+
     // -------------------------------------------------------------------------
     // REST API Actions (/api/v1/projects/{projectId}/...)
     // -------------------------------------------------------------------------
@@ -234,6 +274,15 @@ class ProjectWorkflowController extends ProjectEndpoint
         }
 
         if (! empty($errors)) {
+            $this->recordRejectedAudit(
+                $request,
+                $projectId,
+                'SAVE_INITIAL_ANALYSIS',
+                'initial_analysis',
+                'VALIDATION_ERROR',
+                ['invalidFields' => array_keys($errors)]
+            );
+
             return response()->json([
                 'code' => 'VALIDATION_ERROR',
                 'message' => 'Isian wajib belum terpenuhi.',
@@ -245,7 +294,7 @@ class ProjectWorkflowController extends ProjectEndpoint
             $projectId,
             $need,
             $condition,
-            $this->resolveActor($request)
+            $this->auditContext($request)
         );
 
         return response()->json([
@@ -254,7 +303,7 @@ class ProjectWorkflowController extends ProjectEndpoint
         ]);
     }
 
-    public function clearInitialAnalysis(string $projectId): JsonResponse
+    public function clearInitialAnalysis(Request $request, string $projectId): JsonResponse
     {
         if ($error = $this->guard($projectId)) {
             return $error;
@@ -262,7 +311,7 @@ class ProjectWorkflowController extends ProjectEndpoint
 
         return response()->json([
             'message' => 'Formulir analisis awal dikosongkan.',
-            'initialAnalysis' => $this->workflow->clearInitialAnalysis($projectId),
+            'initialAnalysis' => $this->workflow->clearInitialAnalysis($projectId, $this->auditContext($request)),
         ]);
     }
 
@@ -300,7 +349,52 @@ class ProjectWorkflowController extends ProjectEndpoint
             return $error;
         }
 
-        $result = $this->workflow->createRevision($projectId, $this->auditContext($request));
+        $rawChangeRequestId = $request->input('changeRequestId');
+        $rawReason = $request->input('reason');
+        $errors = [];
+
+        if ($rawChangeRequestId !== null && ! is_string($rawChangeRequestId)) {
+            $errors['changeRequestId'] = 'changeRequestId harus berupa teks.';
+        } elseif (is_string($rawChangeRequestId) && mb_strlen(trim($rawChangeRequestId)) > 100) {
+            $errors['changeRequestId'] = 'changeRequestId maksimal 100 karakter.';
+        }
+
+        if ($rawReason !== null && ! is_string($rawReason)) {
+            $errors['reason'] = 'reason harus berupa teks.';
+        } elseif (is_string($rawReason) && mb_strlen(trim($rawReason)) > 1000) {
+            $errors['reason'] = 'reason maksimal 1000 karakter.';
+        }
+
+        if (! empty($errors)) {
+            $this->recordRejectedAudit(
+                $request,
+                $projectId,
+                'CREATE_BASELINE_REVISION',
+                'baseline',
+                'VALIDATION_ERROR',
+                ['invalidFields' => array_keys($errors)]
+            );
+
+            return response()->json([
+                'code' => 'VALIDATION_ERROR',
+                'message' => 'Data revisi baseline tidak valid.',
+                'errors' => $errors,
+            ], 422);
+        }
+
+        $changeRequestId = is_string($rawChangeRequestId) && trim($rawChangeRequestId) !== ''
+            ? trim($rawChangeRequestId)
+            : null;
+        $revisionReason = is_string($rawReason) && trim($rawReason) !== ''
+            ? trim($rawReason)
+            : null;
+
+        $result = $this->workflow->createRevision(
+            $projectId,
+            $this->auditContext($request),
+            $changeRequestId,
+            $revisionReason
+        );
 
         return response()->json($result['payload'], $result['status']);
     }
@@ -312,7 +406,7 @@ class ProjectWorkflowController extends ProjectEndpoint
         }
 
         $rawDate = (string) $request->input('plannedDate', '');
-        $plan = $this->workflow->savePlannedDate($projectId, $rawDate, $this->resolveActor($request));
+        $plan = $this->workflow->savePlannedDate($projectId, $rawDate, $this->auditContext($request));
 
         if (! $plan) {
             return response()->json([
@@ -340,7 +434,7 @@ class ProjectWorkflowController extends ProjectEndpoint
             'roadmapSection' => $request->input('roadmapSection', ''),
         ];
 
-        $result = $this->workflow->saveProjectPlanDetail($projectId, $sections, $this->resolveActor($request));
+        $result = $this->workflow->saveProjectPlanDetail($projectId, $sections, $this->auditContext($request));
 
         return response()->json($result['payload'], $result['status']);
     }
@@ -352,7 +446,7 @@ class ProjectWorkflowController extends ProjectEndpoint
         }
 
         $estimates = (array) $request->input('estimates', []);
-        $result = $this->workflow->saveTechnicalPlan($projectId, $estimates, $this->resolveActor($request));
+        $result = $this->workflow->saveTechnicalPlan($projectId, $estimates, $this->auditContext($request));
 
         return response()->json($result['payload'], $result['status']);
     }
@@ -364,7 +458,7 @@ class ProjectWorkflowController extends ProjectEndpoint
         }
 
         $rows = (array) $request->input('rows', []);
-        $result = $this->workflow->saveResourceMatrix($projectId, $rows, $this->resolveActor($request));
+        $result = $this->workflow->saveResourceMatrix($projectId, $rows, $this->auditContext($request));
 
         return response()->json($result['payload'], $result['status']);
     }
@@ -377,7 +471,7 @@ class ProjectWorkflowController extends ProjectEndpoint
 
         $agendaItems = (array) $request->input('agendaItems', []);
         $materialPoints = (array) $request->input('materialPoints', []);
-        $result = $this->workflow->saveKickoffAgenda($projectId, $agendaItems, $materialPoints, $this->resolveActor($request));
+        $result = $this->workflow->saveKickoffAgenda($projectId, $agendaItems, $materialPoints, $this->auditContext($request));
 
         return response()->json($result['payload'], $result['status']);
     }
@@ -392,7 +486,7 @@ class ProjectWorkflowController extends ProjectEndpoint
         $approvals = (array) $request->input('approvals', []);
         $complete = (bool) $request->input('completeKickoff', false);
 
-        $result = $this->workflow->saveMomKickoff($projectId, $attachment, $approvals, $complete, $this->resolveActor($request));
+        $result = $this->workflow->saveMomKickoff($projectId, $attachment, $approvals, $complete, $this->auditContext($request));
         $payload = $result['payload'];
         if ($result['ok']) {
             $payload['executionReadiness'] = $this->data->executionReadiness($projectId);
@@ -449,6 +543,32 @@ class ProjectWorkflowController extends ProjectEndpoint
             'id' => ProjectWorkflowService::DEFAULT_PM_USER_ID,
             'role' => (string) $request->attributes->get('actor_role', config('services.auth.mock_role', 'PM')),
         ];
+    }
+
+    private function recordRejectedAudit(
+        Request $request,
+        string $projectId,
+        string $action,
+        string $entityType,
+        string $reason,
+        ?array $details = null
+    ): void {
+        $context = $this->auditContext($request);
+        $this->auditLogger->record([
+            'actor_id' => $context['actor_id'],
+            'actor_role' => $context['actor_role'],
+            'action' => $action,
+            'entity_type' => $entityType,
+            'entity_id' => null,
+            'project_id' => $projectId,
+            'result' => 'DITOLAK',
+            'reason' => $reason,
+            'before' => null,
+            'after' => $details,
+            'correlation_id' => $context['correlation_id'],
+            'request_method' => $context['request_method'],
+            'request_path' => $context['request_path'],
+        ]);
     }
 
     /** @return array<string, string> */
