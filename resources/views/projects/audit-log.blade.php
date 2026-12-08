@@ -6,13 +6,16 @@
     @php
         $project = $state['project'] ?? [];
         $activeProjectId = $projectId ?? ($project['projectId'] ?? '');
+        $filterSearch = $filters['search'] ?? '';
         $filterAction = $filters['action'] ?? '';
         $filterResult = $filters['result'] ?? '';
         $filterFrom = $filters['from'] ?? '';
         $filterTo = $filters['to'] ?? '';
         $filterActorRole = $filters['actorRole'] ?? '';
         $filterCorrelationId = $filters['correlationId'] ?? '';
-        $filterLimit = (int) ($filters['limit'] ?? 50);
+        $filterPerPage = (int) ($perPage ?? ($filters['perPage'] ?? 25));
+        $perPageOptions = $perPageOptions ?? [25, 50, 100];
+        $roleOptions = $roleOptions ?? [];
 
         $formatSnapshotSummary = function (?array $snap, string $entityType): string {
             if (! $snap) {
@@ -35,6 +38,15 @@
                 $d = (int) ($counts['deliverable'] ?? 0);
                 $t = (int) ($counts['timeline'] ?? 0);
                 $summary = "{$status} {$version} ({$complete}; Scope {$s}, Deliverable {$d}, Timeline {$t})";
+                if (! empty($snap['complexityCounts']) && is_array($snap['complexityCounts'])) {
+                    $cxParts = [];
+                    foreach ($snap['complexityCounts'] as $cxKey => $cxVal) {
+                        $cxParts[] = "{$cxKey} ".(int) $cxVal;
+                    }
+                    if (! empty($cxParts)) {
+                        $summary .= ' | Kompleksitas: '.implode(', ', $cxParts);
+                    }
+                }
                 if (! empty($snap['changeRequestId'])) {
                     $summary .= ' | CR: '.$snap['changeRequestId'];
                 }
@@ -145,66 +157,97 @@
 
     <!-- Filter Form (GET query string) -->
     <section class="bg-white border border-nimbus-border rounded-xl p-4 sm:p-5 mb-5 shadow-card">
-        <form method="GET" action="{{ route('projects.audit-log') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+        <form id="auditFilterForm" method="GET" action="{{ route('projects.audit-log') }}">
             @if (request()->filled('projectId'))
                 <input type="hidden" name="projectId" value="{{ $activeProjectId }}">
             @endif
+            @if ($filterCorrelationId !== '')
+                <input type="hidden" name="correlationId" value="{{ $filterCorrelationId }}">
+            @endif
 
-            <div>
-                <label for="filterAction" class="block text-[11px] font-bold uppercase tracking-wider text-nimbus-muted mb-1">Aksi</label>
-                <select id="filterAction" name="action" class="w-full rounded-lg border border-[#dce4f0] bg-white px-3 py-2 text-[12.5px] text-nimbus-ink focus:outline-none focus:border-nimbus-primary">
-                    <option value="">Semua Aksi</option>
-                    @foreach ($actionLabels as $code => $label)
-                        <option value="{{ $code }}" @selected($filterAction === $code)>{{ $label }}</option>
-                    @endforeach
-                </select>
-            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+                <div class="sm:col-span-2 lg:col-span-5">
+                    <label for="filterSearch" class="block text-[11px] font-bold uppercase tracking-wider text-nimbus-muted mb-1">Pencarian</label>
+                    <div class="relative">
+                        <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-nimbus-muted">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="11" cy="11" r="8"/>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                            </svg>
+                        </span>
+                        <input id="filterSearch" type="search" name="search" value="{{ $filterSearch }}" placeholder="Cari aktivitas, peran, alasan, atau Correlation ID..." class="w-full rounded-lg border border-[#dce4f0] bg-white pl-9 pr-3 py-2 text-[12.5px] text-nimbus-ink focus:outline-none focus:border-nimbus-primary">
+                    </div>
+                </div>
 
-            <div>
-                <label for="filterResult" class="block text-[11px] font-bold uppercase tracking-wider text-nimbus-muted mb-1">Hasil</label>
-                <select id="filterResult" name="result" class="w-full rounded-lg border border-[#dce4f0] bg-white px-3 py-2 text-[12.5px] text-nimbus-ink focus:outline-none focus:border-nimbus-primary">
-                    <option value="">Semua Hasil</option>
-                    <option value="BERHASIL" @selected($filterResult === 'BERHASIL')>Berhasil</option>
-                    <option value="DITOLAK" @selected($filterResult === 'DITOLAK')>Ditolak</option>
-                </select>
-            </div>
-
-            <div>
-                <label for="filterFrom" class="block text-[11px] font-bold uppercase tracking-wider text-nimbus-muted mb-1">Dari Tanggal</label>
-                <input id="filterFrom" type="date" name="from" value="{{ $filterFrom }}" class="w-full rounded-lg border border-[#dce4f0] bg-white px-3 py-2 text-[12.5px] text-nimbus-ink focus:outline-none focus:border-nimbus-primary">
-            </div>
-
-            <div>
-                <label for="filterTo" class="block text-[11px] font-bold uppercase tracking-wider text-nimbus-muted mb-1">Sampai Tanggal</label>
-                <input id="filterTo" type="date" name="to" value="{{ $filterTo }}" class="w-full rounded-lg border border-[#dce4f0] bg-white px-3 py-2 text-[12.5px] text-nimbus-ink focus:outline-none focus:border-nimbus-primary">
-            </div>
-
-            <div>
-                <label for="filterActorRole" class="block text-[11px] font-bold uppercase tracking-wider text-nimbus-muted mb-1">Peran</label>
-                <input id="filterActorRole" type="text" name="actorRole" value="{{ $filterActorRole }}" placeholder="mis. PM, TW" class="w-full rounded-lg border border-[#dce4f0] bg-white px-3 py-2 text-[12.5px] text-nimbus-ink focus:outline-none focus:border-nimbus-primary">
-            </div>
-
-            <div>
-                <label for="filterCorrelationId" class="block text-[11px] font-bold uppercase tracking-wider text-nimbus-muted mb-1">Correlation ID</label>
-                <input id="filterCorrelationId" type="text" name="correlationId" value="{{ $filterCorrelationId }}" placeholder="UUID atau ID korelasi" class="w-full rounded-lg border border-[#dce4f0] bg-white px-3 py-2 text-[12.5px] text-nimbus-ink focus:outline-none focus:border-nimbus-primary">
-            </div>
-
-            <div class="flex items-end gap-2 lg:col-span-3">
-                <div class="flex-1 min-w-[84px]">
-                    <label for="filterLimit" class="block text-[11px] font-bold uppercase tracking-wider text-nimbus-muted mb-1">Jumlah</label>
-                    <select id="filterLimit" name="limit" class="w-full rounded-lg border border-[#dce4f0] bg-white px-3 py-2 text-[12.5px] text-nimbus-ink focus:outline-none focus:border-nimbus-primary">
-                        @foreach ([20, 50, 100, 200] as $opt)
-                            <option value="{{ $opt }}" @selected($filterLimit === $opt)>{{ $opt }}</option>
+                <div class="lg:col-span-3">
+                    <label for="filterAction" class="block text-[11px] font-bold uppercase tracking-wider text-nimbus-muted mb-1">Aksi</label>
+                    <select id="filterAction" name="action" class="w-full rounded-lg border border-[#dce4f0] bg-white px-3 py-2 text-[12.5px] text-nimbus-ink focus:outline-none focus:border-nimbus-primary">
+                        <option value="">Semua Aksi</option>
+                        @foreach ($actionLabels as $code => $label)
+                            <option value="{{ $code }}" @selected($filterAction === $code)>{{ $label }}</option>
                         @endforeach
                     </select>
                 </div>
-                <button type="submit" class="px-4 py-2 rounded-lg bg-nimbus-primary hover:bg-nimbus-primaryHover text-white text-[12.5px] font-semibold transition-colors">
-                    Terapkan
-                </button>
-                <a href="{{ route('projects.audit-log', request()->filled('projectId') ? ['projectId' => $activeProjectId] : []) }}" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-nimbus-slate text-[12.5px] font-semibold transition-colors">
-                    Reset
-                </a>
+
+                <div class="lg:col-span-2">
+                    <label for="filterResult" class="block text-[11px] font-bold uppercase tracking-wider text-nimbus-muted mb-1">Hasil</label>
+                    <select id="filterResult" name="result" class="w-full rounded-lg border border-[#dce4f0] bg-white px-3 py-2 text-[12.5px] text-nimbus-ink focus:outline-none focus:border-nimbus-primary">
+                        <option value="">Semua Hasil</option>
+                        <option value="BERHASIL" @selected($filterResult === 'BERHASIL')>Berhasil</option>
+                        <option value="DITOLAK" @selected($filterResult === 'DITOLAK')>Ditolak</option>
+                    </select>
+                </div>
+
+                <div class="lg:col-span-2">
+                    <label for="filterActorRole" class="block text-[11px] font-bold uppercase tracking-wider text-nimbus-muted mb-1">Peran</label>
+                    <select id="filterActorRole" name="actorRole" class="w-full rounded-lg border border-[#dce4f0] bg-white px-3 py-2 text-[12.5px] text-nimbus-ink focus:outline-none focus:border-nimbus-primary">
+                        <option value="">Semua Peran</option>
+                        @foreach ($roleOptions as $roleOpt)
+                            <option value="{{ $roleOpt }}" @selected(strtoupper($filterActorRole) === $roleOpt)>{{ $roleOpt }}</option>
+                        @endforeach
+                        @if ($filterActorRole !== '' && ! in_array(strtoupper($filterActorRole), $roleOptions, true))
+                            <option value="{{ strtoupper($filterActorRole) }}" selected>{{ strtoupper($filterActorRole) }}</option>
+                        @endif
+                    </select>
+                </div>
             </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end pt-3 mt-3 border-t border-[#f1f5f9]">
+                <div class="lg:col-span-3">
+                    <label for="filterFrom" class="block text-[11px] font-bold uppercase tracking-wider text-nimbus-muted mb-1">Dari Tanggal</label>
+                    <input id="filterFrom" type="date" name="from" value="{{ $filterFrom }}" class="w-full rounded-lg border border-[#dce4f0] bg-white px-3 py-2 text-[12.5px] text-nimbus-ink focus:outline-none focus:border-nimbus-primary">
+                </div>
+
+                <div class="lg:col-span-3">
+                    <label for="filterTo" class="block text-[11px] font-bold uppercase tracking-wider text-nimbus-muted mb-1">Sampai Tanggal</label>
+                    <input id="filterTo" type="date" name="to" value="{{ $filterTo }}" class="w-full rounded-lg border border-[#dce4f0] bg-white px-3 py-2 text-[12.5px] text-nimbus-ink focus:outline-none focus:border-nimbus-primary">
+                </div>
+
+                <div class="lg:col-span-2">
+                    <label for="filterPerPage" class="block text-[11px] font-bold uppercase tracking-wider text-nimbus-muted mb-1">Tampilkan</label>
+                    <select id="filterPerPage" name="perPage" class="w-full rounded-lg border border-[#dce4f0] bg-white px-3 py-2 text-[12.5px] text-nimbus-ink focus:outline-none focus:border-nimbus-primary">
+                        @foreach ($perPageOptions as $opt)
+                            <option value="{{ $opt }}" @selected($filterPerPage === $opt)>{{ $opt }} baris</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center justify-end gap-2">
+                    <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-nimbus-primary hover:bg-nimbus-primaryHover text-white text-[12.5px] font-semibold shadow-xs transition-colors">
+                        Terapkan
+                    </button>
+                    <a href="{{ route('projects.audit-log', request()->filled('projectId') ? ['projectId' => $activeProjectId] : []) }}" class="inline-flex items-center px-3.5 py-2 rounded-lg border border-[#dce4f0] bg-white hover:bg-slate-50 text-nimbus-slate text-[12.5px] font-semibold transition-colors">
+                        Reset
+                    </a>
+                </div>
+            </div>
+
+            @if ($filterCorrelationId !== '')
+                <div class="mt-3 pt-2.5 border-t border-[#f1f5f9] flex items-center justify-between gap-2 text-[12px] text-nimbus-slate">
+                    <span>Filter Correlation ID aktif: <span class="font-mono font-semibold text-nimbus-ink">{{ $filterCorrelationId }}</span></span>
+                    <a href="{{ route('projects.audit-log', array_filter(['projectId' => request()->filled('projectId') ? $activeProjectId : null, 'perPage' => $filterPerPage])) }}" class="text-nimbus-primary font-semibold hover:underline">Hapus filter ID</a>
+                </div>
+            @endif
         </form>
     </section>
 
@@ -266,7 +309,6 @@
                                 </td>
                                 <td class="py-3 px-4">
                                     <div class="font-semibold text-nimbus-ink">{{ $actionLabel }}</div>
-                                    <div class="font-mono text-[10.5px] text-nimbus-muted mt-0.5">{{ $actionCode }}</div>
                                 </td>
                                 <td class="py-3 px-4 text-nimbus-ink whitespace-nowrap">
                                     {{ $entityLabel }}
@@ -329,6 +371,52 @@
                     </tbody>
                 </table>
             </div>
+
+            @if (isset($paginator) && $paginator->total() > 0)
+                @php
+                    $currentPage = $paginator->currentPage();
+                    $lastPage = $paginator->lastPage();
+                    $windowPages = [];
+                    for ($p = 1; $p <= $lastPage; $p++) {
+                        if ($p === 1 || $p === $lastPage || ($p >= $currentPage - 1 && $p <= $currentPage + 1)) {
+                            $windowPages[] = $p;
+                        }
+                    }
+                @endphp
+                <div id="auditPaginationBar" class="px-4 sm:px-5 py-3.5 bg-[#f8fafc] border-t border-[#e2e8f0] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="text-[12px] text-nimbus-slate">
+                        Menampilkan <strong class="font-semibold text-nimbus-ink">{{ $paginator->firstItem() }}-{{ $paginator->lastItem() }}</strong> dari <strong class="font-semibold text-nimbus-ink">{{ $paginator->total() }}</strong> entri
+                        <span class="text-nimbus-muted">(Halaman {{ $currentPage }} dari {{ $lastPage }})</span>
+                    </div>
+
+                    <nav aria-label="Navigasi halaman log audit" class="flex flex-wrap items-center gap-1.5">
+                        @if ($paginator->onFirstPage())
+                            <span class="px-3 py-1.5 rounded-lg border border-[#e2e8f0] bg-slate-100 text-slate-400 text-[12px] font-semibold cursor-not-allowed">Sebelumnya</span>
+                        @else
+                            <a href="{{ $paginator->previousPageUrl() }}" class="px-3 py-1.5 rounded-lg border border-[#dce4f0] bg-white hover:bg-slate-100 text-nimbus-ink text-[12px] font-semibold transition-colors">Sebelumnya</a>
+                        @endif
+
+                        @php $prevPage = null; @endphp
+                        @foreach ($windowPages as $pageNo)
+                            @if ($prevPage !== null && $pageNo - $prevPage > 1)
+                                <span class="px-2 py-1 text-[12px] text-nimbus-muted">...</span>
+                            @endif
+                            @if ($pageNo === $currentPage)
+                                <span aria-current="page" class="min-w-[32px] text-center px-2.5 py-1.5 rounded-lg border border-nimbus-primary bg-nimbus-primary text-white text-[12px] font-bold">{{ $pageNo }}</span>
+                            @else
+                                <a href="{{ $paginator->url($pageNo) }}" class="min-w-[32px] text-center px-2.5 py-1.5 rounded-lg border border-[#dce4f0] bg-white hover:bg-slate-100 text-nimbus-ink text-[12px] font-semibold transition-colors">{{ $pageNo }}</a>
+                            @endif
+                            @php $prevPage = $pageNo; @endphp
+                        @endforeach
+
+                        @if ($paginator->hasMorePages())
+                            <a href="{{ $paginator->nextPageUrl() }}" class="px-3 py-1.5 rounded-lg border border-[#dce4f0] bg-white hover:bg-slate-100 text-nimbus-ink text-[12px] font-semibold transition-colors">Berikutnya</a>
+                        @else
+                            <span class="px-3 py-1.5 rounded-lg border border-[#e2e8f0] bg-slate-100 text-slate-400 text-[12px] font-semibold cursor-not-allowed">Berikutnya</span>
+                        @endif
+                    </nav>
+                </div>
+            @endif
         @endif
     </section>
 @endsection
@@ -336,6 +424,12 @@
 @push('scripts')
 <script>
     (function () {
+        const filterForm = document.getElementById('auditFilterForm');
+        const perPageSelect = document.getElementById('filterPerPage');
+        perPageSelect?.addEventListener('change', () => {
+            filterForm?.submit();
+        });
+
         document.querySelectorAll('.btn-toggle-detail').forEach((btn) => {
             btn.addEventListener('click', () => {
                 const target = document.getElementById(btn.dataset.target);

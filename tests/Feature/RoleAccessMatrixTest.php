@@ -13,7 +13,7 @@ class RoleAccessMatrixTest extends TestCase
 
     private const APPROVED_PROJECT_ID = '01924b1e-7f32-7a81-9b12-45e8a1234567';
 
-    private const DRAFT_PROJECT_ID = '01924b1e-7f32-7a81-9b12-45e8a1234568';
+    private const DRAFT_PROJECT_ID = '01924b1e-7f32-7a81-9b12-45e8a1234002';
 
     private const CLEAN_PROJECT_ID = '01924b1e-7f32-7a81-9b12-45e8a1234570';
 

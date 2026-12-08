@@ -39,10 +39,17 @@
         <section class="lg:col-span-5 bg-white border border-nimbus-border rounded-xl p-5 shadow-card flex flex-col justify-between gap-5">
             <div>
                 <h2 class="text-[15px] font-display font-bold text-nimbus-ink">Lampiran MoM</h2>
-                <p class="text-[12px] text-nimbus-muted mt-0.5">Wajib dilampirkan (nama berkas / tautan dokumen PDF MoM).</p>
-                <input type="text" id="momAttachmentInput" value="{{ $momAttachment ?: 'MoM_Kickoff_'.$project['canonicalCode'].'.pdf' }}"
-                    placeholder="contoh: MoM_Kickoff_PRJ.pdf"
-                    class="mt-3 w-full rounded-lg border border-[#dce4f0] px-3.5 py-2.5 text-[13px] font-mono text-nimbus-ink focus:outline-none focus:border-nimbus-primary">
+                <p class="text-[12px] text-nimbus-muted mt-0.5">Unggah dokumen MoM (PDF, DOC/DOCX, atau gambar, maks. 10 MB).</p>
+                <input type="hidden" id="momAttachmentExisting" value="{{ $momAttachment }}">
+                <input type="file" id="momAttachmentFile" name="momFile" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" @disabled(! ($canWrite ?? true))
+                    class="mt-3 block w-full text-[12.5px] text-nimbus-slate file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-[12px] file:font-semibold file:bg-[#e8f0fe] file:text-nimbus-primary hover:file:bg-[#dbeafe] border border-[#dce4f0] rounded-lg p-1.5 bg-white cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                <div id="momAttachmentCurrent" class="mt-2.5 text-[12px] text-nimbus-slate bg-[#f8fafc] border border-[#e6ecf5] rounded-lg px-3 py-2 flex items-center justify-between gap-2">
+                    @if ($momAttachment !== '')
+                        <span>Berkas terlampir: <span id="momAttachmentName" class="font-mono font-semibold text-nimbus-ink">{{ basename($momAttachment) }}</span></span>
+                    @else
+                        <span id="momAttachmentName">Belum ada berkas MoM terlampir.</span>
+                    @endif
+                </div>
             </div>
 
             <div class="border-t border-[#f1f5f9] pt-4">
@@ -146,6 +153,43 @@
 
         document.querySelectorAll('.ap-check').forEach((cb) => cb.addEventListener('change', updateProgress));
 
+        const fileInput = document.getElementById('momAttachmentFile');
+        const existingInput = document.getElementById('momAttachmentExisting');
+        const currentAttachmentBox = document.getElementById('momAttachmentCurrent');
+
+        function renderAttachmentInfo(label, fileName = null) {
+            if (!currentAttachmentBox) return;
+            currentAttachmentBox.innerHTML = '';
+            if (fileName) {
+                const span = document.createElement('span');
+                span.textContent = label + ' ';
+                const strong = document.createElement('span');
+                strong.id = 'momAttachmentName';
+                strong.className = 'font-mono font-semibold text-nimbus-ink';
+                strong.textContent = fileName;
+                span.appendChild(strong);
+                currentAttachmentBox.appendChild(span);
+            } else {
+                const span = document.createElement('span');
+                span.id = 'momAttachmentName';
+                span.textContent = label;
+                currentAttachmentBox.appendChild(span);
+            }
+        }
+
+        fileInput?.addEventListener('change', () => {
+            const file = fileInput.files?.[0];
+            if (file) {
+                const sizeKb = Math.max(1, Math.round(file.size / 1024));
+                renderAttachmentInfo('Berkas siap diunggah:', `${file.name} (${sizeKb} KB)`);
+            } else if (existingInput?.value) {
+                const base = existingInput.value.split(/[\\/]/).pop();
+                renderAttachmentInfo('Berkas terlampir:', base);
+            } else {
+                renderAttachmentInfo('Belum ada berkas MoM terlampir.');
+            }
+        });
+
         async function submitMom(completeKickoff) {
             const approvals = [];
             document.querySelectorAll('.ap-check').forEach((cb) => {
@@ -156,25 +200,41 @@
                 });
             });
 
+            const formData = new FormData();
+            if (fileInput?.files?.[0]) {
+                formData.append('momFile', fileInput.files[0]);
+            }
+            formData.append('momAttachment', existingInput?.value || '');
+            formData.append('approvals', JSON.stringify(approvals));
+            formData.append('completeKickoff', completeKickoff ? '1' : '0');
+
+            if (btnDraft) btnDraft.disabled = true;
+            if (btnComplete) btnComplete.disabled = true;
+
             try {
                 const res = await fetch(`/api/v1/projects/${PROJECT_ID}/mom-kickoff`, {
                     method: 'POST',
                     headers: {
                         ...window.e3AuthHeaders(),
-                        'Content-Type': 'application/json',
                         'Accept': 'application/json',
                     },
-                    body: JSON.stringify({
-                        momAttachment: document.getElementById('momAttachmentInput')?.value || '',
-                        approvals,
-                        completeKickoff,
-                    }),
+                    body: formData,
                 });
-                const payload = await res.json();
-                feedback.textContent = payload.message || (res.ok ? 'Tersimpan.' : 'Gagal.');
+                const payload = await res.json().catch(() => ({}));
+                const msg = res.ok
+                    ? (payload.message || 'Tersimpan.')
+                    : window.e3ExtractError(payload, 'Gagal menyimpan MoM kickoff.');
+                feedback.textContent = msg;
                 feedback.className = res.ok
                     ? 'mt-4 text-[12px] font-semibold px-3 py-2 rounded-lg bg-[#d1fae5] text-[#047857]'
                     : 'mt-4 text-[12px] font-semibold px-3 py-2 rounded-lg bg-[#fee2e2] text-[#b91c1c]';
+
+                if (res.ok && payload.kickoff?.momAttachment) {
+                    if (existingInput) existingInput.value = payload.kickoff.momAttachment;
+                    const base = String(payload.kickoff.momAttachment).split(/[\\/]/).pop();
+                    renderAttachmentInfo('Berkas terlampir:', base);
+                    if (fileInput) fileInput.value = '';
+                }
 
                 if (res.ok && payload.kickoff?.readyForExecution) {
                     statusBadge.textContent = 'Kickoff selesai';
@@ -183,14 +243,51 @@
                     readyBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#d1fae5] text-[#047857]';
                     btnComplete.textContent = 'Kickoff Sudah Ditetapkan Selesai';
                 }
+
+                await window.e3Alert({
+                    type: res.ok ? 'success' : 'error',
+                    title: res.ok
+                        ? (completeKickoff ? 'Kickoff Ditetapkan Selesai' : 'Progres MoM Tersimpan')
+                        : 'Gagal Menyimpan MoM',
+                    message: msg,
+                });
             } catch (e) {
                 feedback.textContent = 'Data belum tersimpan. Coba lagi.';
                 feedback.className = 'mt-4 text-[12px] font-semibold px-3 py-2 rounded-lg bg-[#fee2e2] text-[#b91c1c]';
+                await window.e3Alert({
+                    type: 'error',
+                    title: 'Gagal Menghubungi Server',
+                    message: 'Data MoM kickoff belum tersimpan. Periksa koneksi lalu coba lagi.',
+                });
+            } finally {
+                if (btnDraft) btnDraft.disabled = false;
+                if (btnComplete) btnComplete.disabled = false;
             }
         }
 
         btnDraft?.addEventListener('click', () => submitMom(false));
-        btnComplete?.addEventListener('click', () => submitMom(true));
+        btnComplete?.addEventListener('click', async () => {
+            const checks = document.querySelectorAll('.ap-check');
+            let approvedCount = 0;
+            checks.forEach((cb) => {
+                if (cb.checked) approvedCount++;
+            });
+            const pickedFile = fileInput?.files?.[0]?.name || '';
+            const existingFile = existingInput?.value ? String(existingInput.value).split(/[\\/]/).pop() : '';
+            const attachmentSummary = pickedFile || existingFile || 'Belum dipilih';
+
+            const confirmed = await window.e3Confirm({
+                type: 'info',
+                title: 'Tetapkan Kickoff Selesai?',
+                message: 'Status kickoff akan diselesaikan dan proyek ditandai siap eksekusi (readyForExecution = true) untuk modul E-4.',
+                detail: `Persetujuan: ${approvedCount} dari ${checks.length} stakeholder | Lampiran: ${attachmentSummary}`,
+                confirmText: 'Ya, Tetapkan Selesai',
+                cancelText: 'Batal',
+            });
+            if (confirmed) {
+                await submitMom(true);
+            }
+        });
     })();
 </script>
 @endpush

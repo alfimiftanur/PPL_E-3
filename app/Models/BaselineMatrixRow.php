@@ -22,6 +22,7 @@ class BaselineMatrixRow extends Model
         'start_date',
         'end_date',
         'pic_role',
+        'complexity',
     ];
 
     protected $casts = [

@@ -10,6 +10,7 @@ use App\Services\ProjectWorkflowService;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -64,8 +65,8 @@ class ProjectWorkflowController extends ProjectEndpoint
         return view('projects.planned-date', [
             'activeMenu' => 'planned-date',
             'breadcrumb' => 'Penentuan Tanggal Rencana',
-            'breadcrumbSeparator' => '>',
-            'breadcrumbActiveStyle' => 'soft',
+            'breadcrumbSeparator' => '/',
+            'breadcrumbActiveStyle' => 'solid',
             'state' => $this->workflow->getState($projectId),
             'canWrite' => $this->hasPermission($request, 'plan.write'),
         ]);
@@ -78,8 +79,8 @@ class ProjectWorkflowController extends ProjectEndpoint
         return view('projects.baseline-review', [
             'activeMenu' => 'baseline-review',
             'breadcrumb' => 'Peninjauan & Persetujuan Baseline',
-            'breadcrumbSeparator' => '>',
-            'breadcrumbActiveStyle' => 'soft',
+            'breadcrumbSeparator' => '/',
+            'breadcrumbActiveStyle' => 'solid',
             'state' => $this->workflow->getState($projectId),
             'planningReferences' => $this->data->planningReferences($projectId),
             'executionReadiness' => $this->data->executionReadiness($projectId),
@@ -204,19 +205,24 @@ class ProjectWorkflowController extends ProjectEndpoint
     public function showAuditLog(Request $request): View
     {
         $projectId = $this->resolveWebProjectId($request);
+        $allowedPerPage = [25, 50, 100];
+        $rawPerPage = (int) $request->query('perPage', $request->query('limit', '25'));
+        $perPage = in_array($rawPerPage, $allowedPerPage, true) ? $rawPerPage : 25;
+
         $filters = [
+            'search' => (string) $request->query('search', ''),
             'action' => (string) $request->query('action', ''),
             'result' => (string) $request->query('result', ''),
             'from' => (string) $request->query('from', ''),
             'to' => (string) $request->query('to', ''),
             'actorRole' => (string) $request->query('actorRole', ''),
             'correlationId' => (string) $request->query('correlationId', ''),
-            'limit' => (string) $request->query('limit', '50'),
+            'perPage' => $perPage,
         ];
 
-        $logs = $this->auditLogger->queryLogs($projectId, $filters);
-        $berhasilCount = count(array_filter($logs, fn (array $row) => $row['result'] === 'BERHASIL'));
-        $ditolakCount = count(array_filter($logs, fn (array $row) => $row['result'] === 'DITOLAK'));
+        $paginated = $this->auditLogger->paginateLogs($projectId, $filters, $perPage);
+        $paginator = $paginated['paginator'];
+        $roleOptions = array_values(array_unique(array_merge((array) config('e3_access.roles', []), ['SERVICE'])));
 
         return view('projects.audit-log', [
             'activeMenu' => 'audit-log',
@@ -226,13 +232,12 @@ class ProjectWorkflowController extends ProjectEndpoint
             'state' => $this->workflow->getState($projectId),
             'projectId' => $projectId,
             'filters' => $filters,
-            'logs' => $logs,
-            'summary' => [
-                'total' => count($logs),
-                'berhasil' => $berhasilCount,
-                'ditolak' => $ditolakCount,
-                'latestAt' => $logs[0]['occurredAtWib'] ?? '-',
-            ],
+            'logs' => $paginator->items(),
+            'paginator' => $paginator,
+            'perPage' => $perPage,
+            'perPageOptions' => $allowedPerPage,
+            'roleOptions' => $roleOptions,
+            'summary' => $paginated['summary'],
             'actionLabels' => AuditLogger::actionLabels(),
             'reasonLabels' => AuditLogger::reasonLabels(),
             'entityLabels' => AuditLogger::entityLabels(),
@@ -354,15 +359,26 @@ class ProjectWorkflowController extends ProjectEndpoint
         $errors = [];
 
         if ($rawChangeRequestId !== null && ! is_string($rawChangeRequestId)) {
-            $errors['changeRequestId'] = 'changeRequestId harus berupa teks.';
-        } elseif (is_string($rawChangeRequestId) && mb_strlen(trim($rawChangeRequestId)) > 100) {
-            $errors['changeRequestId'] = 'changeRequestId maksimal 100 karakter.';
+            $errors['changeRequestId'] = 'changeRequestId harus berupa teks UUID v7.';
+        } elseif (is_string($rawChangeRequestId) && trim($rawChangeRequestId) !== '' && ! ProjectData::isValidId(trim($rawChangeRequestId))) {
+            $errors['changeRequestId'] = 'changeRequestId harus berformat UUID v7.';
         }
 
         if ($rawReason !== null && ! is_string($rawReason)) {
             $errors['reason'] = 'reason harus berupa teks.';
-        } elseif (is_string($rawReason) && mb_strlen(trim($rawReason)) > 1000) {
-            $errors['reason'] = 'reason maksimal 1000 karakter.';
+        } elseif (is_string($rawReason) && strlen(trim($rawReason)) > 65535) {
+            $errors['reason'] = 'reason melebihi kapasitas penyimpanan TEXT (maksimal 65.535 byte).';
+        }
+
+        $changeRequestId = is_string($rawChangeRequestId) && trim($rawChangeRequestId) !== ''
+            ? trim($rawChangeRequestId)
+            : null;
+        $revisionReason = is_string($rawReason) && trim($rawReason) !== ''
+            ? trim($rawReason)
+            : null;
+
+        if ($changeRequestId !== null && ! isset($errors['changeRequestId']) && $revisionReason === null && ! isset($errors['reason'])) {
+            $errors['reason'] = 'reason wajib diisi ketika changeRequestId disertakan (sumber dari decisionNote E-5).';
         }
 
         if (! empty($errors)) {
@@ -381,13 +397,6 @@ class ProjectWorkflowController extends ProjectEndpoint
                 'errors' => $errors,
             ], 422);
         }
-
-        $changeRequestId = is_string($rawChangeRequestId) && trim($rawChangeRequestId) !== ''
-            ? trim($rawChangeRequestId)
-            : null;
-        $revisionReason = is_string($rawReason) && trim($rawReason) !== ''
-            ? trim($rawReason)
-            : null;
 
         $result = $this->workflow->createRevision(
             $projectId,
@@ -482,9 +491,51 @@ class ProjectWorkflowController extends ProjectEndpoint
             return $error;
         }
 
-        $attachment = (string) $request->input('momAttachment', '');
-        $approvals = (array) $request->input('approvals', []);
-        $complete = (bool) $request->input('completeKickoff', false);
+        if ($request->hasFile('momFile')) {
+            $validator = Validator::make($request->all(), [
+                'momFile' => ['file', 'max:10240', 'mimes:pdf,doc,docx,png,jpg,jpeg'],
+            ], [
+                'momFile.file' => 'Lampiran MoM harus berupa berkas yang valid.',
+                'momFile.max' => 'Ukuran berkas MoM maksimal 10 MB.',
+                'momFile.mimes' => 'Format berkas MoM harus PDF, DOC, DOCX, PNG, atau JPG.',
+            ]);
+
+            if ($validator->fails()) {
+                $firstError = $validator->errors()->first('momFile') ?: 'Berkas MoM tidak valid.';
+                $this->recordRejectedAudit(
+                    $request,
+                    $projectId,
+                    'SAVE_MOM',
+                    'kickoff',
+                    'VALIDATION_ERROR',
+                    ['invalidFields' => ['momFile']]
+                );
+
+                return response()->json([
+                    'code' => 'VALIDATION_ERROR',
+                    'message' => $firstError,
+                    'errors' => ['momFile' => $firstError],
+                ], 422);
+            }
+
+            $file = $request->file('momFile');
+            $origBase = Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) ?: 'mom-kickoff';
+            $ext = strtolower($file->getClientOriginalExtension() ?: 'pdf');
+            $storedName = $origBase.'-'.now('Asia/Jakarta')->format('YmdHis').'.'.$ext;
+            $attachment = (string) $file->storeAs("mom-attachments/{$projectId}", $storedName, 'public');
+        } else {
+            $attachment = (string) $request->input('momAttachment', '');
+        }
+
+        $rawApprovals = $request->input('approvals', []);
+        if (is_string($rawApprovals)) {
+            $decoded = json_decode($rawApprovals, true);
+            $approvals = is_array($decoded) ? $decoded : [];
+        } else {
+            $approvals = (array) $rawApprovals;
+        }
+
+        $complete = $request->boolean('completeKickoff', false);
 
         $result = $this->workflow->saveMomKickoff($projectId, $attachment, $approvals, $complete, $this->auditContext($request));
         $payload = $result['payload'];

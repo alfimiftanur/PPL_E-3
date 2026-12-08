@@ -78,7 +78,7 @@
                     </span>
                 </div>
                 <div class="text-[11px] text-nimbus-muted mt-1">
-                    Validasi struktur WI-02 lulus
+                    Validasi struktur baseline lulus
                 </div>
             </div>
 
@@ -86,7 +86,7 @@
             <div>
                 <div class="text-[10.5px] font-bold tracking-wider text-nimbus-muted uppercase">KETERANGAN OTORITAS</div>
                 <div class="text-[13.5px] font-display font-bold text-nimbus-ink mt-1.5">
-                    ENT-K-E3-02: Baseline
+                    Baseline Proyek
                 </div>
                 <div class="text-[11px] text-nimbus-muted mt-0.5">
                     Project Manager
@@ -148,13 +148,15 @@
                             <th class="py-3 px-4 rounded-l-lg w-[72px]">NO</th>
                             <th class="py-3 px-4 w-[280px]">MODULE</th>
                             <th class="py-3 px-4">SCOPE DESCRIPTION</th>
-                            <th class="py-3 px-4 w-[210px] text-center">PIC</th>
+                            <th class="py-3 px-4 w-[180px] text-center">PIC</th>
+                            <th class="py-3 px-4 w-[170px] text-center">KOMPLEKSITAS</th>
                             <th class="py-3 px-4 rounded-r-lg w-[80px] text-center">AKSI</th>
                         </tr>
                     </thead>
                     <tbody id="scopeTableBody" class="divide-y divide-[#f1f5f9] text-[13px]">
                         @foreach($scopeRows as $idx => $row)
-                        <tr class="group">
+                        @php $rowComplexity = (string) ($row['complexity'] ?? ''); @endphp
+                        <tr class="group" data-code="{{ $row['code'] ?? '' }}">
                             <td class="py-4 px-4 font-mono text-[12.5px] font-semibold text-nimbus-slate">#{{ str_pad((string) ($idx + 1), 2, '0', STR_PAD_LEFT) }}</td>
                             <td class="py-4 px-4">
                                 <input type="text" value="{{ $row['module'] }}" @disabled($isBaselineLocked) class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink focus:outline-none focus:border-nimbus-primary disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" />
@@ -164,6 +166,15 @@
                             </td>
                             <td class="py-4 px-4">
                                 <input type="text" value="{{ $row['picRole'] }}" @disabled($isBaselineLocked) class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink text-center focus:outline-none focus:border-nimbus-primary disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" />
+                            </td>
+                            <td class="py-4 px-4">
+                                <select @disabled($isBaselineLocked) class="scope-complexity w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-2.5 py-2.5 text-[12.5px] font-medium text-nimbus-ink focus:outline-none focus:border-nimbus-primary disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed">
+                                    <option value="" @selected($rowComplexity === '')>Belum dinilai</option>
+                                    <option value="LOW" @selected($rowComplexity === 'LOW')>Low</option>
+                                    <option value="MEDIUM" @selected($rowComplexity === 'MEDIUM')>Medium</option>
+                                    <option value="MEDIUM_HIGH" @selected($rowComplexity === 'MEDIUM_HIGH')>Medium-High</option>
+                                    <option value="HIGH" @selected($rowComplexity === 'HIGH')>High</option>
+                                </select>
                             </td>
                             <td class="py-4 px-4 text-center">
                                 <button type="button" @disabled($isBaselineLocked) class="btn-delete-row inline-flex items-center justify-center p-2 rounded-lg text-red-600 hover:bg-red-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none" title="Hapus Baris">
@@ -201,7 +212,7 @@
                     Spesifikasi Artefak Serah Terima (Deliverable Matrix)
                 </h2>
                 <p class="text-[12px] sm:text-[12.5px] text-nimbus-muted mt-0.5">
-                    Daftar luaran dokumen dan artefak teknis per modul sesuai standar WI-02.
+                    Daftar luaran dokumen dan artefak teknis per modul.
                 </p>
             </div>
             <div class="mt-5 overflow-x-auto">
@@ -211,17 +222,28 @@
                             <th class="py-3 px-4 rounded-l-lg w-[72px]">NO</th>
                             <th class="py-3 px-4 w-[280px]">MODULE</th>
                             <th class="py-3 px-4">DELIVERABLE SPECIFICATION</th>
-                            <th class="py-3 px-4 w-[210px] text-center">PIC</th>
+                            <th class="py-3 px-4 w-[180px] text-center">PIC</th>
+                            <th class="py-3 px-4 w-[170px] text-center">KOMPLEKSITAS</th>
                             <th class="py-3 px-4 rounded-r-lg w-[80px] text-center">AKSI</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-[#f1f5f9] text-[13px]">
+                    <tbody id="deliverableTableBody" class="divide-y divide-[#f1f5f9] text-[13px]">
                         @foreach($deliverableRows as $idx => $row)
-                        <tr>
+                        @php $rowComplexity = (string) ($row['complexity'] ?? ''); @endphp
+                        <tr data-code="{{ $row['code'] ?? '' }}">
                             <td class="py-4 px-4 font-mono text-[12.5px] font-semibold text-nimbus-slate">#{{ str_pad((string) ($idx + 1), 2, '0', STR_PAD_LEFT) }}</td>
                             <td class="py-4 px-4"><input type="text" value="{{ $row['module'] }}" @disabled($isBaselineLocked) class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" /></td>
                             <td class="py-4 px-4"><input type="text" value="{{ $row['description'] }}" @disabled($isBaselineLocked) class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" /></td>
                             <td class="py-4 px-4"><input type="text" value="{{ $row['picRole'] }}" @disabled($isBaselineLocked) class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink text-center disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" /></td>
+                            <td class="py-4 px-4">
+                                <select @disabled($isBaselineLocked) class="deliverable-complexity w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-2.5 py-2.5 text-[12.5px] font-medium text-nimbus-ink focus:outline-none focus:border-nimbus-primary disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed">
+                                    <option value="" @selected($rowComplexity === '')>Belum dinilai</option>
+                                    <option value="LOW" @selected($rowComplexity === 'LOW')>Low</option>
+                                    <option value="MEDIUM" @selected($rowComplexity === 'MEDIUM')>Medium</option>
+                                    <option value="MEDIUM_HIGH" @selected($rowComplexity === 'MEDIUM_HIGH')>Medium-High</option>
+                                    <option value="HIGH" @selected($rowComplexity === 'HIGH')>High</option>
+                                </select>
+                            </td>
                             <td class="py-4 px-4 text-center">
                                 <span class="inline-flex items-center justify-center p-2 text-red-600 {{ $isBaselineLocked ? 'opacity-40' : '' }}"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></span>
                             </td>
@@ -253,13 +275,28 @@
                             <th class="py-3 px-4 rounded-r-lg w-[80px] text-center">AKSI</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-[#f1f5f9] text-[13px]">
+                    <tbody id="timelineTableBody" class="divide-y divide-[#f1f5f9] text-[13px]">
                         @foreach($timelineRows as $idx => $row)
-                        <tr>
+                        @php
+                            $startVal = (string) ($row['startDate'] ?? '');
+                            $endVal = (string) ($row['endDate'] ?? '');
+                            if (($startVal === '' || $endVal === '') && preg_match_all('/\d{4}-\d{2}-\d{2}/', (string) ($row['description'] ?? ''), $dateMatches)) {
+                                $startVal = $startVal !== '' ? $startVal : ($dateMatches[0][0] ?? '');
+                                $endVal = $endVal !== '' ? $endVal : ($dateMatches[0][1] ?? '');
+                            }
+                        @endphp
+                        <tr data-code="{{ $row['code'] ?? '' }}">
                             <td class="py-4 px-4 font-mono text-[12.5px] font-semibold text-nimbus-slate">#{{ str_pad((string) ($idx + 1), 2, '0', STR_PAD_LEFT) }}</td>
-                            <td class="py-4 px-4"><input type="text" value="{{ $row['module'] }}" @disabled($isBaselineLocked) class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" /></td>
-                            <td class="py-4 px-4"><input type="text" value="{{ $row['description'] }}" @disabled($isBaselineLocked) class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-mono font-medium text-nimbus-ink disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" /></td>
-                            <td class="py-4 px-4"><input type="text" value="{{ $row['picRole'] }}" @disabled($isBaselineLocked) class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink text-center disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" /></td>
+                            <td class="py-4 px-4"><input type="text" value="{{ $row['module'] }}" @disabled($isBaselineLocked) class="timeline-module w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" /></td>
+                            <td class="py-4 px-4">
+                                <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                                    <input type="date" value="{{ $startVal }}" aria-label="Tanggal mulai" @disabled($isBaselineLocked) class="timeline-start flex-1 min-w-[135px] rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-2.5 py-2 text-[12.5px] font-mono font-medium text-nimbus-ink focus:outline-none focus:border-nimbus-primary disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" />
+                                    <span class="text-[11.5px] font-semibold text-nimbus-muted shrink-0">s/d</span>
+                                    <input type="date" value="{{ $endVal }}" aria-label="Tanggal selesai" @disabled($isBaselineLocked) class="timeline-end flex-1 min-w-[135px] rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-2.5 py-2 text-[12.5px] font-mono font-medium text-nimbus-ink focus:outline-none focus:border-nimbus-primary disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" />
+                                    <span class="timeline-duration inline-flex items-center px-2 py-1 rounded-md bg-[#eef4ff] text-nimbus-primary font-mono text-[11px] font-semibold whitespace-nowrap shrink-0">-</span>
+                                </div>
+                            </td>
+                            <td class="py-4 px-4"><input type="text" value="{{ $row['picRole'] }}" @disabled($isBaselineLocked) class="timeline-pic w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink text-center disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" /></td>
                             <td class="py-4 px-4 text-center">
                                 <span class="inline-flex items-center justify-center p-2 text-red-600 {{ $isBaselineLocked ? 'opacity-40' : '' }}"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></span>
                             </td>
@@ -357,32 +394,187 @@
                 const el = document.getElementById(id);
                 if (el) el.disabled = true;
             });
-            document.querySelectorAll('.matrix-tab-panel input, .btn-delete-row').forEach((el) => {
+            document.querySelectorAll('.matrix-tab-panel input, .matrix-tab-panel select, .btn-delete-row').forEach((el) => {
                 el.disabled = true;
             });
         }
 
-        function showSetupFeedback(kind, message, actionUrl = null, actionLabel = null) {
-            if (!feedbackEl) return;
-            feedbackEl.className = 'mt-5 rounded-xl border px-4 py-3 text-[12.5px] font-medium flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 ' + (
-                kind === 'success'
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                    : 'border-red-200 bg-red-50 text-red-900'
-            );
-            feedbackEl.innerHTML = '';
+        const deliverableBody = document.getElementById('deliverableTableBody');
+        const timelineBody = document.getElementById('timelineTableBody');
 
-            const textSpan = document.createElement('span');
-            textSpan.textContent = message;
-            feedbackEl.appendChild(textSpan);
+        function countWorkDays(startStr, endStr) {
+            if (!startStr || !endStr) return null;
+            const start = new Date(startStr + 'T00:00:00');
+            const end = new Date(endStr + 'T00:00:00');
+            if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start) {
+                return null;
+            }
+            let days = 0;
+            const cur = new Date(start);
+            while (cur <= end) {
+                const day = cur.getDay();
+                if (day !== 0 && day !== 6) days++;
+                cur.setDate(cur.getDate() + 1);
+            }
+            return days;
+        }
 
-            if (actionUrl && actionLabel) {
-                const link = document.createElement('a');
-                link.href = actionUrl;
-                link.className = 'shrink-0 inline-flex items-center px-3 py-1.5 rounded-lg bg-red-700 hover:bg-red-800 text-white text-[12px] font-bold transition-colors';
-                link.textContent = actionLabel;
-                feedbackEl.appendChild(link);
+        function updateTimelineDuration(tr) {
+            const badge = tr.querySelector('.timeline-duration');
+            if (!badge) return;
+            const startStr = tr.querySelector('.timeline-start')?.value || '';
+            const endStr = tr.querySelector('.timeline-end')?.value || '';
+            if (startStr && endStr && endStr < startStr) {
+                badge.textContent = 'Tanggal tidak valid';
+                badge.className = 'timeline-duration inline-flex items-center px-2 py-1 rounded-md bg-red-100 text-red-700 font-mono text-[11px] font-semibold whitespace-nowrap shrink-0';
+                return;
+            }
+            const days = countWorkDays(startStr, endStr);
+            badge.className = 'timeline-duration inline-flex items-center px-2 py-1 rounded-md bg-[#eef4ff] text-nimbus-primary font-mono text-[11px] font-semibold whitespace-nowrap shrink-0';
+            badge.textContent = days !== null ? `${days} Hari Kerja` : '-';
+        }
+
+        if (timelineBody) {
+            timelineBody.querySelectorAll('tr').forEach(updateTimelineDuration);
+            timelineBody.addEventListener('change', (e) => {
+                const tr = e.target.closest('tr');
+                if (tr) updateTimelineDuration(tr);
+            });
+        }
+
+        function readMatrixRows(tbody) {
+            const rows = [];
+            if (!tbody) return rows;
+            tbody.querySelectorAll('tr').forEach((tr, idx) => {
+                const inputs = tr.querySelectorAll('input');
+                const select = tr.querySelector('select');
+                rows.push({
+                    rowId: idx + 1,
+                    code: tr.dataset.code || null,
+                    module: inputs[0]?.value || '',
+                    description: inputs[1]?.value || '',
+                    picRole: inputs[2]?.value || '',
+                    complexity: select && select.value !== '' ? select.value : null,
+                });
+            });
+
+            return rows;
+        }
+
+        function readTimelineRows(tbody) {
+            const rows = [];
+            if (!tbody) return { rows, error: null };
+            let error = null;
+
+            tbody.querySelectorAll('tr').forEach((tr, idx) => {
+                const moduleVal = tr.querySelector('.timeline-module')?.value || '';
+                const startVal = tr.querySelector('.timeline-start')?.value || '';
+                const endVal = tr.querySelector('.timeline-end')?.value || '';
+                const picVal = tr.querySelector('.timeline-pic')?.value || '';
+
+                if (startVal && endVal && endVal < startVal && !error) {
+                    error = `Tanggal selesai timeline baris #${idx + 1} harus sama atau setelah tanggal mulai.`;
+                }
+
+                const days = countWorkDays(startVal, endVal);
+                let description = '';
+                if (startVal && endVal) {
+                    description = `${startVal} s/d ${endVal}` + (days !== null ? ` (${days} Hari Kerja)` : '');
+                } else if (startVal || endVal) {
+                    description = startVal || endVal;
+                }
+
+                rows.push({
+                    rowId: idx + 1,
+                    code: tr.dataset.code || null,
+                    module: moduleVal,
+                    description,
+                    startDate: startVal || null,
+                    endDate: endVal || null,
+                    picRole: picVal,
+                });
+            });
+
+            return { rows, error };
+        }
+
+        function collectMatricesPayload() {
+            const matrices = { scope: readMatrixRows(scopeBody) };
+            if (deliverableBody) {
+                matrices.deliverable = readMatrixRows(deliverableBody);
+            }
+            if (timelineBody) {
+                const timelineResult = readTimelineRows(timelineBody);
+                if (timelineResult.error) {
+                    return { matrices: null, error: timelineResult.error };
+                }
+                if (timelineResult.rows.length > 0) {
+                    matrices.timeline = timelineResult.rows;
+                }
+            }
+
+            return { matrices, error: null };
+        }
+
+        function firstPayloadError(payload, fallbackMessage) {
+            if (payload && payload.errors && typeof payload.errors === 'object') {
+                const vals = Object.values(payload.errors);
+                if (vals.length > 0 && typeof vals[0] === 'string') {
+                    return vals[0];
+                }
+            }
+
+            return (payload && payload.message) ? payload.message : fallbackMessage;
+        }
+
+        function showSetupFeedback(kind, message, actionUrl = null, actionLabel = null, modalTitle = null) {
+            if (feedbackEl) {
+                feedbackEl.className = 'mt-5 rounded-xl border px-4 py-3 text-[12.5px] font-medium flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 ' + (
+                    kind === 'success'
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                        : 'border-red-200 bg-red-50 text-red-900'
+                );
+                feedbackEl.innerHTML = '';
+
+                const textSpan = document.createElement('span');
+                textSpan.textContent = message;
+                feedbackEl.appendChild(textSpan);
+
+                if (actionUrl && actionLabel) {
+                    const link = document.createElement('a');
+                    link.href = actionUrl;
+                    link.className = 'shrink-0 inline-flex items-center px-3 py-1.5 rounded-lg bg-red-700 hover:bg-red-800 text-white text-[12px] font-bold transition-colors';
+                    link.textContent = actionLabel;
+                    feedbackEl.appendChild(link);
+                }
+            }
+
+            if (typeof window.e3Alert === 'function') {
+                window.e3Alert({
+                    type: kind === 'success' ? 'success' : 'error',
+                    title: modalTitle || (kind === 'success' ? 'Berhasil Disimpan' : 'Gagal Menyimpan Baseline'),
+                    message,
+                    actionUrl,
+                    actionLabel,
+                });
             }
         }
+
+        const btnResetBaseline = document.getElementById('btnResetBaseline');
+        btnResetBaseline?.addEventListener('click', async () => {
+            if (isInitiallyLocked || btnResetBaseline.disabled) return;
+            const confirmed = await window.e3Confirm({
+                type: 'warning',
+                danger: true,
+                title: 'Batalkan Perubahan Baseline?',
+                message: 'Semua perubahan pada Scope, Deliverable, dan Timeline yang belum disimpan akan dibatalkan.',
+                confirmText: 'Ya, Reset Formulir',
+                cancelText: 'Batal',
+            });
+            if (confirmed) {
+                window.location.reload();
+            }
+        });
 
         btnAddScopeRow?.addEventListener('click', () => {
             if (isInitiallyLocked || btnAddScopeRow.disabled) return;
@@ -400,6 +592,15 @@
                 <td class="py-4 px-4">
                     <input type="text" value="Technical Lead" class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink text-center focus:outline-none focus:border-nimbus-primary" />
                 </td>
+                <td class="py-4 px-4">
+                    <select class="scope-complexity w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-2.5 py-2.5 text-[12.5px] font-medium text-nimbus-ink focus:outline-none focus:border-nimbus-primary">
+                        <option value="" selected>Belum dinilai</option>
+                        <option value="LOW">Low</option>
+                        <option value="MEDIUM">Medium</option>
+                        <option value="MEDIUM_HIGH">Medium-High</option>
+                        <option value="HIGH">High</option>
+                    </select>
+                </td>
                 <td class="py-4 px-4 text-center">
                     <button type="button" class="btn-delete-row inline-flex items-center justify-center p-2 rounded-lg text-red-600 hover:bg-red-50 transition-colors" title="Hapus Baris">
                         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -410,29 +611,52 @@
             `;
             scopeBody.appendChild(tr);
             renumberRows();
+            tr.querySelector('input[type="text"]')?.focus();
         });
 
         scopeBody.addEventListener('click', (e) => {
             const btn = e.target.closest('.btn-delete-row');
             if (!btn || btn.disabled || isInitiallyLocked) return;
             const rows = scopeBody.querySelectorAll('tr');
-            if (rows.length <= 1) return; // Minimal 1 baris
+            if (rows.length <= 1) {
+                window.e3Alert({
+                    type: 'warning',
+                    title: 'Minimal 1 Baris',
+                    message: 'Minimal harus ada 1 baris pada Scope Matrix.',
+                });
+                return;
+            }
             btn.closest('tr').remove();
             renumberRows();
         });
 
-        document.getElementById('btnSaveBaseline')?.addEventListener('click', async () => {
+        const btnSaveBaseline = document.getElementById('btnSaveBaseline');
+        const btnSaveDraft = document.getElementById('btnSaveDraft');
+
+        btnSaveBaseline?.addEventListener('click', async () => {
             const PROJECT_ID = @json($state['project']['projectId'] ?? '01924b1e-7f32-7a81-9b12-45e8a1234567');
-            const rows = [];
-            scopeBody.querySelectorAll('tr').forEach((tr, idx) => {
-                const inputs = tr.querySelectorAll('input');
-                rows.push({
-                    rowId: idx + 1,
-                    module: inputs[0]?.value || '',
-                    description: inputs[1]?.value || '',
-                    picRole: inputs[2]?.value || '',
-                });
+            const collected = collectMatricesPayload();
+            if (collected.error) {
+                showSetupFeedback('error', collected.error, null, null, 'Validasi Matriks Gagal');
+                return;
+            }
+
+            const scopeCount = collected.matrices.scope ? collected.matrices.scope.length : 0;
+            const delivCount = collected.matrices.deliverable ? collected.matrices.deliverable.length : 0;
+            const timeCount = collected.matrices.timeline ? collected.matrices.timeline.length : 0;
+            const confirmed = await window.e3Confirm({
+                type: 'info',
+                title: 'Simpan Versi Baseline?',
+                message: 'Perubahan pada Scope, Deliverable, dan Timeline akan disimpan sebagai versi baseline terbaru untuk ditinjau dan disetujui.',
+                detail: `Scope: ${scopeCount} baris | Deliverable: ${delivCount} baris | Timeline: ${timeCount} baris`,
+                confirmText: 'Ya, Simpan Baseline',
+                cancelText: 'Periksa Lagi',
             });
+            if (!confirmed) return;
+
+            let lockedAfterResponse = isInitiallyLocked;
+            btnSaveBaseline.disabled = true;
+            if (btnSaveDraft) btnSaveDraft.disabled = true;
 
             try {
                 const res = await fetch(`/api/v1/projects/${PROJECT_ID}/baselines`, {
@@ -444,7 +668,7 @@
                     },
                     body: JSON.stringify({
                         incrementVersion: true,
-                        matrices: { scope: rows },
+                        matrices: collected.matrices,
                     }),
                 });
                 const payload = await res.json().catch(() => ({}));
@@ -452,25 +676,42 @@
                     document.getElementById('baselineDateMain').textContent = payload.baseline.createdAt || '2026-10-12 09:40:00 WIB';
                     document.getElementById('baselineVersionBadge').textContent = payload.baseline.versionLabel || 'v1.0';
                     document.getElementById('baselineDraftStatus').textContent = 'Baseline ' + (payload.baseline.versionLabel || 'v1.0') + ' Tersimpan';
-                    showSetupFeedback('success', payload.message || 'Baseline berhasil disimpan.');
+                    showSetupFeedback('success', payload.message || 'Baseline berhasil disimpan.', null, null, 'Baseline Tersimpan');
                 } else if (payload.code === 'BASELINE_LOCKED') {
+                    lockedAfterResponse = true;
                     lockBaselineForm();
                     showSetupFeedback(
                         'error',
                         payload.message || 'Baseline sudah disetujui dan terkunci. Buat revisi baru terlebih dahulu.',
                         reviewUrl,
-                        'Buat Revisi di Peninjauan Baseline'
+                        'Buat Revisi di Peninjauan Baseline',
+                        'Baseline Terkunci'
                     );
                 } else {
-                    showSetupFeedback('error', payload.message || ('Gagal menyimpan baseline (HTTP ' + res.status + ').'));
+                    showSetupFeedback('error', firstPayloadError(payload, 'Gagal menyimpan baseline (HTTP ' + res.status + ').'), null, null, 'Gagal Menyimpan Baseline');
                 }
             } catch (e) {
-                showSetupFeedback('error', 'Terjadi kesalahan jaringan saat menyimpan baseline.');
+                showSetupFeedback('error', 'Terjadi kesalahan jaringan saat menyimpan baseline.', null, null, 'Gagal Menghubungi Server');
+            } finally {
+                if (!lockedAfterResponse) {
+                    btnSaveBaseline.disabled = false;
+                    if (btnSaveDraft) btnSaveDraft.disabled = false;
+                }
             }
         });
 
-        document.getElementById('btnSaveDraft')?.addEventListener('click', async () => {
+        btnSaveDraft?.addEventListener('click', async () => {
             const PROJECT_ID = @json($state['project']['projectId'] ?? '01924b1e-7f32-7a81-9b12-45e8a1234567');
+            const collected = collectMatricesPayload();
+            if (collected.error) {
+                showSetupFeedback('error', collected.error, null, null, 'Validasi Matriks Gagal');
+                return;
+            }
+
+            let lockedAfterResponse = isInitiallyLocked;
+            btnSaveDraft.disabled = true;
+            if (btnSaveBaseline) btnSaveBaseline.disabled = true;
+
             try {
                 const res = await fetch(`/api/v1/projects/${PROJECT_ID}/baselines`, {
                     method: 'POST',
@@ -479,26 +720,33 @@
                         'Content-Type': 'application/json',
                         'Accept': 'application/json',
                     },
-                    body: JSON.stringify({ incrementVersion: false }),
+                    body: JSON.stringify({ incrementVersion: false, matrices: collected.matrices }),
                 });
                 const payload = await res.json().catch(() => ({}));
                 if (res.ok && payload.baseline) {
                     document.getElementById('baselineDateMain').textContent = payload.baseline.createdAt;
                     document.getElementById('baselineDraftStatus').textContent = 'Draf Tersimpan';
-                    showSetupFeedback('success', payload.message || 'Draf baseline berhasil disimpan.');
+                    showSetupFeedback('success', payload.message || 'Draf baseline berhasil disimpan.', null, null, 'Draf Baseline Tersimpan');
                 } else if (payload.code === 'BASELINE_LOCKED') {
+                    lockedAfterResponse = true;
                     lockBaselineForm();
                     showSetupFeedback(
                         'error',
                         payload.message || 'Baseline sudah disetujui dan terkunci. Buat revisi baru terlebih dahulu.',
                         reviewUrl,
-                        'Buat Revisi di Peninjauan Baseline'
+                        'Buat Revisi di Peninjauan Baseline',
+                        'Baseline Terkunci'
                     );
                 } else {
-                    showSetupFeedback('error', payload.message || ('Gagal menyimpan draf baseline (HTTP ' + res.status + ').'));
+                    showSetupFeedback('error', firstPayloadError(payload, 'Gagal menyimpan draf baseline (HTTP ' + res.status + ').'), null, null, 'Gagal Menyimpan Draf');
                 }
             } catch (e) {
-                showSetupFeedback('error', 'Terjadi kesalahan jaringan saat menyimpan draf baseline.');
+                showSetupFeedback('error', 'Terjadi kesalahan jaringan saat menyimpan draf baseline.', null, null, 'Gagal Menghubungi Server');
+            } finally {
+                if (!lockedAfterResponse) {
+                    btnSaveDraft.disabled = false;
+                    if (btnSaveBaseline) btnSaveBaseline.disabled = false;
+                }
             }
         });
     })();
