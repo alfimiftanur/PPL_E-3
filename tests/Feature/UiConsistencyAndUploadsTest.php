@@ -1,0 +1,172 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Baseline;
+use App\Models\Kickoff;
+use App\Models\MomKickoff;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class UiConsistencyAndUploadsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const READY_PROJECT_ID = '01924b1e-7f32-7a81-9b12-45e8a1234567';
+
+    private const DRAFT_PROJECT_ID = '01924b1e-7f32-7a81-9b12-45e8a1234002';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed();
+    }
+
+    private function authHeaders(): array
+    {
+        return ['Authorization' => 'Bearer mock-token'];
+    }
+
+    public function test_initial_analysis_page_hides_load_sample_button(): void
+    {
+        $this->get('/projects/initial-analysis')
+            ->assertOk()
+            ->assertDontSee('Muat Contoh Data', false)
+            ->assertDontSee('btnLoadSample', false)
+            ->assertSee('Kosongkan', false)
+            ->assertSee('0 karakter', false);
+    }
+
+    public function test_baseline_setup_timeline_uses_date_pickers_and_validates_date_range(): void
+    {
+        $approvedHtml = $this->get('/projects/baseline-setup?projectId='.self::READY_PROJECT_ID)
+            ->assertOk()
+            ->assertSee('id="timelineTableBody"', false)
+            ->assertSee('<input type="date"', false)
+            ->getContent();
+
+        $this->assertMatchesRegularExpression('/type="date"[^>]*disabled[^>]*class="timeline-start/', $approvedHtml);
+
+        $url = '/api/v1/projects/'.self::DRAFT_PROJECT_ID.'/baselines';
+
+        // Tanggal selesai lebih awal dari tanggal mulai ditolak 422
+        $this->postJson($url, [
+            'matrices' => [
+                'timeline' => [
+                    [
+                        'module' => 'Modul Integrasi',
+                        'startDate' => '2026-10-25',
+                        'endDate' => '2026-10-20',
+                        'picRole' => 'PM',
+                    ],
+                ],
+            ],
+        ], $this->authHeaders())
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'VALIDATION_ERROR')
+            ->assertJsonStructure(['code', 'message', 'errors' => ['matrices.timeline.0.endDate']]);
+
+        // Tanggal valid disimpan dan diformat, lalu halaman setup DRAFT menampilkan date picker aktif
+        $this->postJson($url, [
+            'matrices' => [
+                'timeline' => [
+                    [
+                        'module' => 'Modul Integrasi',
+                        'startDate' => '2026-10-19',
+                        'endDate' => '2026-10-23',
+                        'picRole' => 'PM',
+                    ],
+                ],
+            ],
+        ], $this->authHeaders())
+            ->assertOk()
+            ->assertJsonPath('baseline.matrices.timeline.0.startDate', '2026-10-19')
+            ->assertJsonPath('baseline.matrices.timeline.0.endDate', '2026-10-23')
+            ->assertJsonPath('baseline.matrices.timeline.0.description', '2026-10-19 s/d 2026-10-23');
+
+        $draftHtml = $this->get('/projects/baseline-setup?projectId='.self::DRAFT_PROJECT_ID)
+            ->assertOk()
+            ->assertSee('id="timelineTableBody"', false)
+            ->assertSee('<input type="date"', false)
+            ->assertSee('value="2026-10-19"', false)
+            ->assertSee('value="2026-10-23"', false)
+            ->getContent();
+
+        $this->assertDoesNotMatchRegularExpression('/type="date"[^>]*disabled[^>]*class="timeline-start/', $draftHtml);
+    }
+
+    public function test_mom_kickoff_page_uses_file_input_and_accepts_multipart_file_upload(): void
+    {
+        $this->get('/projects/mom-kickoff?projectId='.self::READY_PROJECT_ID)
+            ->assertOk()
+            ->assertSee('type="file" id="momAttachmentFile"', false)
+            ->assertSee('name="momFile"', false)
+            ->assertDontSee('id="momAttachmentInput"', false);
+
+        Storage::fake('public');
+
+        $url = '/api/v1/projects/'.self::READY_PROJECT_ID.'/mom-kickoff';
+
+        // Ekstensi terlarang ditolak 422
+        $badFile = UploadedFile::fake()->create('malicious.exe', 50);
+        $this->post($url, [
+            'momFile' => $badFile,
+            'approvals' => json_encode([
+                ['participantName' => 'PM', 'participantRole' => 'PM', 'isApproved' => true],
+            ]),
+            'completeKickoff' => '0',
+        ], array_merge($this->authHeaders(), ['Accept' => 'application/json']))
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'VALIDATION_ERROR')
+            ->assertJsonStructure(['errors' => ['momFile']]);
+
+        // Berkas PDF sah tersimpan ke public disk
+        $pdf = UploadedFile::fake()->create('MoM_Kickoff_Resmi.pdf', 120, 'application/pdf');
+        $res = $this->post($url, [
+            'momFile' => $pdf,
+            'approvals' => json_encode([
+                ['participantName' => 'Project Manager', 'participantRole' => 'PM', 'isApproved' => true],
+            ]),
+            'completeKickoff' => '1',
+        ], array_merge($this->authHeaders(), ['Accept' => 'application/json']))
+            ->assertOk()
+            ->assertJsonPath('executionReadiness.readyForExecution', true);
+
+        $storedPath = (string) $res->json('kickoff.momAttachment');
+        $this->assertStringStartsWith('mom-attachments/'.self::READY_PROJECT_ID.'/mom-kickoff-resmi-', $storedPath);
+        $this->assertStringEndsWith('.pdf', $storedPath);
+        Storage::disk('public')->assertExists($storedPath);
+
+        $kickoff = Kickoff::where('project_id', self::READY_PROJECT_ID)->latest('kickoff_id')->firstOrFail();
+        $latestMom = MomKickoff::where('kickoff_id', $kickoff->kickoff_id)->firstOrFail();
+        $this->assertSame($storedPath, $latestMom->mom_attachment);
+    }
+
+    public function test_all_project_pages_render_consistent_solid_breadcrumb_with_slash_separator(): void
+    {
+        config(['services.auth.mock_role' => 'PM']);
+
+        $routes = [
+            '/projects/initial-analysis',
+            '/projects/baseline-setup',
+            '/projects/planned-date',
+            '/projects/baseline-review',
+            '/projects/technical-plan',
+            '/projects/resource-matrix',
+            '/projects/raci-matrix',
+            '/projects/kickoff-agenda',
+            '/projects/mom-kickoff',
+            '/projects/audit-log',
+            '/projects/overview',
+        ];
+
+        foreach ($routes as $path) {
+            $html = $this->get($path)->assertOk()->getContent();
+            $this->assertMatchesRegularExpression('/<span[^>]*>\s*\/\s*<\/span>/', $html, "Separator breadcrumb tidak '/' pada {$path}");
+            $this->assertStringContainsString('rounded-full bg-nimbus-primary text-white', $html, "Badge breadcrumb solid tidak ditemukan pada {$path}");
+            $this->assertStringNotContainsString('bg-[#e3edff] text-nimbus-primary', $html, "Badge breadcrumb soft lama masih tampil pada {$path}");
+        }
+    }
+}
