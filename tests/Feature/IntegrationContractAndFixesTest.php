@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\AuditLog;
 use App\Models\Baseline;
+use App\Models\Project;
 use App\Services\ProjectData;
+use App\Services\ProjectWorkflowService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -275,5 +277,20 @@ class IntegrationContractAndFixesTest extends TestCase
         $this->assertSame('FORBIDDEN', $filtered->json('auditLogs.0.reason'));
         $this->assertSame('authorization', $filtered->json('auditLogs.0.entityType'));
         $this->assertSame('TW', $filtered->json('auditLogs.0.actorRole'));
+    }
+
+    public function test_seeded_pm_account_id_and_default_actor_align_with_f1_active_pm(): void
+    {
+        $f1ActivePmAccountId = '01929b4a-e567-73bb-8c78-6a7b8c9d0e14';
+
+        $this->assertSame($f1ActivePmAccountId, ProjectWorkflowService::DEFAULT_PM_USER_ID);
+        $this->assertSame($f1ActivePmAccountId, Project::findOrFail(self::READY_PROJECT_ID)->pm_user_id);
+        $this->assertSame($f1ActivePmAccountId, Project::findOrFail(self::DRAFT_PROJECT_ID)->pm_user_id);
+
+        $approvedBaseline = Baseline::where('project_id', self::READY_PROJECT_ID)
+            ->where('version', 1)
+            ->firstOrFail();
+        $this->assertSame($f1ActivePmAccountId, $approvedBaseline->created_by);
+        $this->assertSame($f1ActivePmAccountId, $approvedBaseline->approved_by);
     }
 }

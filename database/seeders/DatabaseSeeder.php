@@ -19,7 +19,7 @@ class DatabaseSeeder extends Seeder
 {
     private const MAIN_PROJECT_ID = '01924b1e-7f32-7a81-9b12-45e8a1234567';
 
-    private const SEED_PM_USER_ID = '01924b1e-7f32-7c40-8a01-9c0010100101';
+    private const SEED_PM_USER_ID = '01929b4a-e567-73bb-8c78-6a7b8c9d0e14';
 
     public function run(): void
     {

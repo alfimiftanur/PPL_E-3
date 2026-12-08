@@ -29,7 +29,7 @@ class ProjectWorkflowService
 {
     public const DEFAULT_PROJECT_ID = '01924b1e-7f32-7a81-9b12-45e8a1234567';
 
-    public const DEFAULT_PM_USER_ID = '01924b1e-7f32-7c40-8a01-9c0010100101';
+    public const DEFAULT_PM_USER_ID = '01929b4a-e567-73bb-8c78-6a7b8c9d0e14';
 
     public const MATRIX_TYPES = ['scope', 'deliverable', 'timeline'];
 
