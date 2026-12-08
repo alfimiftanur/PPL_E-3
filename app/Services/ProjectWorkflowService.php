@@ -250,7 +250,7 @@ class ProjectWorkflowService
             }
 
             $normalizedComplexity = [];
-            $complexityErrors = [];
+            $validationErrors = [];
             foreach (['scope', 'deliverable'] as $type) {
                 if (! array_key_exists($type, $matrices) || ! is_array($matrices[$type])) {
                     continue;
@@ -261,16 +261,38 @@ class ProjectWorkflowService
                     }
                     $parsed = $this->normalizeComplexity($row['complexity'] ?? null);
                     if (! $parsed['ok']) {
-                        $complexityErrors["matrices.{$type}.{$idx}.complexity"] = 'Kompleksitas baris '.($idx + 1).' pada '.$type.' harus bernilai LOW, MEDIUM, MEDIUM_HIGH, HIGH, atau kosong.';
+                        $validationErrors["matrices.{$type}.{$idx}.complexity"] = 'Kompleksitas baris '.($idx + 1).' pada '.$type.' harus bernilai LOW, MEDIUM, MEDIUM_HIGH, HIGH, atau kosong.';
                     } else {
                         $normalizedComplexity[$type][$idx] = $parsed['value'];
                     }
                 }
             }
 
+            if (array_key_exists('timeline', $matrices) && is_array($matrices['timeline'])) {
+                foreach ($matrices['timeline'] as $idx => $row) {
+                    if (! is_array($row)) {
+                        continue;
+                    }
+                    $startRaw = isset($row['startDate']) ? trim((string) $row['startDate']) : '';
+                    $endRaw = isset($row['endDate']) ? trim((string) $row['endDate']) : '';
+                    $startParsed = $startRaw !== '' ? $this->parseDate($startRaw) : null;
+                    $endParsed = $endRaw !== '' ? $this->parseDate($endRaw) : null;
+
+                    if ($startRaw !== '' && ! $startParsed) {
+                        $validationErrors["matrices.timeline.{$idx}.startDate"] = 'Tanggal mulai timeline baris '.($idx + 1).' tidak valid (YYYY-MM-DD).';
+                    }
+                    if ($endRaw !== '' && ! $endParsed) {
+                        $validationErrors["matrices.timeline.{$idx}.endDate"] = 'Tanggal selesai timeline baris '.($idx + 1).' tidak valid (YYYY-MM-DD).';
+                    }
+                    if ($startParsed && $endParsed && $endParsed->lt($startParsed)) {
+                        $validationErrors["matrices.timeline.{$idx}.endDate"] = 'Tanggal selesai timeline baris '.($idx + 1).' harus sama atau setelah tanggal mulai.';
+                    }
+                }
+            }
+
             $before = $this->baselineSnapshot($latest);
 
-            if (! empty($complexityErrors)) {
+            if (! empty($validationErrors)) {
                 $this->recordAudit($context, [
                     'action' => 'SAVE_BASELINE',
                     'entity_id' => $latest ? (string) $latest->baseline_id : null,
@@ -286,8 +308,8 @@ class ProjectWorkflowService
                     'status' => 422,
                     'payload' => [
                         'code' => 'VALIDATION_ERROR',
-                        'message' => 'Nilai kompleksitas pada matriks baseline tidak valid.',
-                        'errors' => $complexityErrors,
+                        'message' => reset($validationErrors),
+                        'errors' => $validationErrors,
                     ],
                 ];
             }
@@ -330,12 +352,16 @@ class ProjectWorkflowService
                         if (! is_array($row)) {
                             continue;
                         }
+                        $desc = $row['description'] ?? null;
+                        if ($type === 'timeline' && trim((string) $desc) === '' && ! empty($row['startDate']) && ! empty($row['endDate'])) {
+                            $desc = trim((string) $row['startDate']).' s/d '.trim((string) $row['endDate']);
+                        }
                         BaselineMatrixRow::create([
                             'baseline_id' => $baseline->baseline_id,
                             'item_code' => $row['code'] ?? ($row['baselineItemId'] ?? null),
                             'matrix_type' => $type,
                             'module' => (string) ($row['module'] ?? ''),
-                            'description' => $row['description'] ?? null,
+                            'description' => $desc,
                             'start_date' => $row['startDate'] ?? null,
                             'end_date' => $row['endDate'] ?? null,
                             'pic_role' => (string) ($row['picRole'] ?? 'TL'),
