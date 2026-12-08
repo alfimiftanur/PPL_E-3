@@ -205,19 +205,24 @@ class ProjectWorkflowController extends ProjectEndpoint
     public function showAuditLog(Request $request): View
     {
         $projectId = $this->resolveWebProjectId($request);
+        $allowedPerPage = [25, 50, 100];
+        $rawPerPage = (int) $request->query('perPage', $request->query('limit', '25'));
+        $perPage = in_array($rawPerPage, $allowedPerPage, true) ? $rawPerPage : 25;
+
         $filters = [
+            'search' => (string) $request->query('search', ''),
             'action' => (string) $request->query('action', ''),
             'result' => (string) $request->query('result', ''),
             'from' => (string) $request->query('from', ''),
             'to' => (string) $request->query('to', ''),
             'actorRole' => (string) $request->query('actorRole', ''),
             'correlationId' => (string) $request->query('correlationId', ''),
-            'limit' => (string) $request->query('limit', '50'),
+            'perPage' => $perPage,
         ];
 
-        $logs = $this->auditLogger->queryLogs($projectId, $filters);
-        $berhasilCount = count(array_filter($logs, fn (array $row) => $row['result'] === 'BERHASIL'));
-        $ditolakCount = count(array_filter($logs, fn (array $row) => $row['result'] === 'DITOLAK'));
+        $paginated = $this->auditLogger->paginateLogs($projectId, $filters, $perPage);
+        $paginator = $paginated['paginator'];
+        $roleOptions = array_values(array_unique(array_merge((array) config('e3_access.roles', []), ['SERVICE'])));
 
         return view('projects.audit-log', [
             'activeMenu' => 'audit-log',
@@ -227,13 +232,12 @@ class ProjectWorkflowController extends ProjectEndpoint
             'state' => $this->workflow->getState($projectId),
             'projectId' => $projectId,
             'filters' => $filters,
-            'logs' => $logs,
-            'summary' => [
-                'total' => count($logs),
-                'berhasil' => $berhasilCount,
-                'ditolak' => $ditolakCount,
-                'latestAt' => $logs[0]['occurredAtWib'] ?? '-',
-            ],
+            'logs' => $paginator->items(),
+            'paginator' => $paginator,
+            'perPage' => $perPage,
+            'perPageOptions' => $allowedPerPage,
+            'roleOptions' => $roleOptions,
+            'summary' => $paginated['summary'],
             'actionLabels' => AuditLogger::actionLabels(),
             'reasonLabels' => AuditLogger::reasonLabels(),
             'entityLabels' => AuditLogger::entityLabels(),

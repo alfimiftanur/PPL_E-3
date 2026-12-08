@@ -266,4 +266,95 @@ class AuditLogPageAndCompleteAuditTest extends TestCase
             ->assertSee('Simpan estimasi Technical Plan')
             ->assertSee('Simpan analisis awal');
     }
+
+    public function test_audit_log_page_supports_pagination_25_50_100_search_and_hides_raw_action_code_in_table(): void
+    {
+        config(['services.auth.mock_role' => 'PM']);
+        AuditLog::query()->delete();
+
+        $logger = $this->app->make(AuditLogger::class);
+        $baseTime = now('Asia/Jakarta');
+
+        for ($i = 1; $i <= 29; $i++) {
+            $logger->record([
+                'occurred_at' => $baseTime->copy()->subSeconds($i),
+                'actor_id' => '01924b1e-7f32-7c40-8a01-9c0010100101',
+                'actor_role' => 'PM',
+                'action' => 'SAVE_BASELINE',
+                'entity_type' => 'baseline',
+                'project_id' => self::APPROVED_PROJECT_ID,
+                'result' => 'BERHASIL',
+                'correlation_id' => 'corr-batch-'.str_pad((string) $i, 2, '0', STR_PAD_LEFT),
+                'request_method' => 'POST',
+                'request_path' => '/api/v1/projects/'.self::APPROVED_PROJECT_ID.'/baselines',
+            ]);
+        }
+
+        $logger->record([
+            'occurred_at' => $baseTime->copy()->subSeconds(30),
+            'actor_id' => '01924b1e-7f32-7c40-8a01-9c0010100102',
+            'actor_role' => 'TL',
+            'action' => 'SAVE_PLANNED_DATE',
+            'entity_type' => 'project_plan',
+            'project_id' => self::APPROVED_PROJECT_ID,
+            'result' => 'BERHASIL',
+            'correlation_id' => 'corr-search-target-99',
+            'request_method' => 'POST',
+            'request_path' => '/api/v1/projects/'.self::APPROVED_PROJECT_ID.'/planned-date',
+        ]);
+
+        // Halaman 1 default: batas 25 baris, pilihan 25/50/100, ringkasan tetap 30, kode SAVE_BASELINE tidak muncul di tbody
+        $page1 = $this->get('/projects/audit-log')
+            ->assertOk()
+            ->assertSee('<option value="25" selected>25 baris</option>', false)
+            ->assertSee('<option value="50"', false)
+            ->assertSee('<option value="100"', false)
+            ->assertDontSee('<option value="20"', false)
+            ->assertDontSee('<option value="200"', false)
+            ->assertSee('id="auditPaginationBar"', false)
+            ->assertSeeInOrder(['1-25', '30', 'Halaman 1 dari 2'])
+            ->assertSee('page=2', false)
+            ->getContent();
+
+        $this->assertSame(25, substr_count($page1, 'class="btn-toggle-detail'));
+        $this->assertMatchesRegularExpression('/<tbody[^>]*>(.*?)<\/tbody>/s', $page1);
+        preg_match('/<tbody[^>]*>(.*?)<\/tbody>/s', $page1, $tbodyMatch);
+        $tbodyHtml = $tbodyMatch[1] ?? '';
+        $this->assertStringContainsString('Simpan baseline', $tbodyHtml);
+        $this->assertStringNotContainsString('SAVE_BASELINE', $tbodyHtml);
+
+        // Halaman 2: sisa 5 baris (termasuk entri ke-30)
+        $page2 = $this->get('/projects/audit-log?page=2')
+            ->assertOk()
+            ->assertSeeInOrder(['26-30', '30', 'Halaman 2 dari 2'])
+            ->assertSee('Simpan tanggal rencana')
+            ->getContent();
+        $this->assertSame(5, substr_count($page2, 'class="btn-toggle-detail'));
+
+        // Ubah perPage=50: seluruh 30 entri tampil di halaman 1
+        $per50 = $this->get('/projects/audit-log?perPage=50')
+            ->assertOk()
+            ->assertSee('<option value="50" selected>50 baris</option>', false)
+            ->assertSeeInOrder(['1-30', '30', 'Halaman 1 dari 1'])
+            ->getContent();
+        $this->assertSame(30, substr_count($per50, 'class="btn-toggle-detail'));
+
+        // Pencarian lewat Correlation ID maupun label aksi bahasa Indonesia
+        $searchCorr = $this->get('/projects/audit-log?search=corr-search-target-99')
+            ->assertOk()
+            ->getContent();
+        preg_match('/<tbody[^>]*>(.*?)<\/tbody>/s', $searchCorr, $corrBodyMatch);
+        $corrBody = $corrBodyMatch[1] ?? '';
+        $this->assertStringContainsString('Simpan tanggal rencana', $corrBody);
+        $this->assertStringNotContainsString('Simpan baseline', $corrBody);
+
+        $searchLabel = $this->get('/projects/audit-log?search=tanggal+rencana')
+            ->assertOk()
+            ->assertSee('corr-search-target-99')
+            ->getContent();
+        preg_match('/<tbody[^>]*>(.*?)<\/tbody>/s', $searchLabel, $labelBodyMatch);
+        $labelBody = $labelBodyMatch[1] ?? '';
+        $this->assertStringContainsString('Simpan tanggal rencana', $labelBody);
+        $this->assertStringNotContainsString('Simpan baseline', $labelBody);
+    }
 }
