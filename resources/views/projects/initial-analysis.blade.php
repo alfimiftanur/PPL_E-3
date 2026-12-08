@@ -170,7 +170,7 @@
                     <label for="projectNeed" class="text-[12.5px] font-bold text-nimbus-ink">
                         Kebutuhan Awal Proyek <span class="text-red-600">*</span>
                     </label>
-                    <span id="needCharCount" class="font-mono text-[11.5px] text-nimbus-muted">314 karakter</span>
+                    <span id="needCharCount" class="font-mono text-[11.5px] text-nimbus-muted">0 karakter</span>
                 </div>
                 <textarea
                     id="projectNeed"
@@ -190,7 +190,7 @@
                     <label for="projectCondition" class="text-[12.5px] font-bold text-nimbus-ink">
                         Kondisi Awal Proyek <span class="text-red-600">*</span>
                     </label>
-                    <span id="conditionCharCount" class="font-mono text-[11.5px] text-nimbus-muted">262 karakter</span>
+                    <span id="conditionCharCount" class="font-mono text-[11.5px] text-nimbus-muted">0 karakter</span>
                 </div>
                 <textarea
                     id="projectCondition"
@@ -219,16 +219,7 @@
             <div class="mt-6 pt-5 border-t border-[#f1f5f9] flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3">
                 @if ($canWrite ?? true)
                 <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
-                    <button type="button" id="btnLoadSample" class="flex-1 sm:flex-initial justify-center inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#f1f5f9] hover:bg-[#e2e8f0] border border-[#dce4f0] text-[12.5px] font-semibold text-nimbus-ink transition-colors">
-                        <svg class="w-3.5 h-3.5 text-nimbus-slate shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="3" y="4" width="18" height="16" rx="2"/>
-                            <path d="M7 8h10"/>
-                            <path d="M7 12h6"/>
-                        </svg>
-                        <span>Muat Contoh Data</span>
-                    </button>
-
-                    <button type="button" id="btnClearForm" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-[12.5px] font-medium text-nimbus-muted hover:text-nimbus-ink transition-colors">
+                    <button type="button" id="btnClearForm" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[#dce4f0] bg-[#f8fafc] hover:bg-slate-100 text-[12.5px] font-medium text-nimbus-slate hover:text-nimbus-ink transition-colors">
                         <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
                             <path d="M3 3v5h5"/>
@@ -270,28 +261,19 @@
         const condCount = document.getElementById('conditionCharCount');
         const needError = document.getElementById('needError');
         const condError = document.getElementById('conditionError');
-        const btnLoadSample = document.getElementById('btnLoadSample');
         const btnClearForm = document.getElementById('btnClearForm');
         const form = document.getElementById('analysisForm');
 
-        const samples = @json($state['initialAnalysisSamples'] ?? []);
-        let currentSampleIndex = 0;
-
-        function updateCounter(input, label, defaultCount) {
-            const len = input.value.length;
-            label.textContent = (len === 0 ? defaultCount : len) + ' karakter';
+        function updateCounter(input, label) {
+            label.textContent = input.value.length + ' karakter';
         }
 
         function renderAnalysisState(analysis) {
             if (!analysis) return;
-            if (analysis.projectNeed) {
-                needInput.value = analysis.projectNeed;
-                updateCounter(needInput, needCount, 314);
-            }
-            if (analysis.projectCondition) {
-                condInput.value = analysis.projectCondition;
-                updateCounter(condInput, condCount, 262);
-            }
+            needInput.value = analysis.projectNeed || '';
+            updateCounter(needInput, needCount);
+            condInput.value = analysis.projectCondition || '';
+            updateCounter(condInput, condCount);
 
             const badgeWrap = document.getElementById('analysisStatusBadgeWrap');
             if (analysis.isSaved) {
@@ -342,25 +324,13 @@
             condCount.textContent = condInput.value.length + ' karakter';
         });
 
-        btnLoadSample.addEventListener('click', () => {
-            if (!samples.length) return;
-            const item = samples[currentSampleIndex % samples.length];
-            currentSampleIndex++;
-            needInput.value = item.projectNeed;
-            condInput.value = item.projectCondition;
-            needError.classList.add('hidden');
-            condError.classList.add('hidden');
-            updateCounter(needInput, needCount, 314);
-            updateCounter(condInput, condCount, 262);
-        });
-
-        btnClearForm.addEventListener('click', async () => {
+        btnClearForm?.addEventListener('click', async () => {
             needInput.value = '';
             condInput.value = '';
             needError.classList.add('hidden');
             condError.classList.add('hidden');
-            needCount.textContent = '314 karakter';
-            condCount.textContent = '262 karakter';
+            needCount.textContent = '0 karakter';
+            condCount.textContent = '0 karakter';
 
             try {
                 const res = await fetch(`${API_BASE}/initial-analysis`, {
