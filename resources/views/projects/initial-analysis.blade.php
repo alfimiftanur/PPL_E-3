@@ -382,6 +382,20 @@
             needError.classList.add('hidden');
             condError.classList.add('hidden');
 
+            const trimmedNeed = needInput.value.trim();
+            const trimmedCond = condInput.value.trim();
+            if (trimmedNeed !== '' && trimmedCond !== '') {
+                const confirmed = await window.e3Confirm({
+                    type: 'info',
+                    title: 'Simpan Data Analisis?',
+                    message: 'Pastikan kebutuhan awal dan kondisi awal proyek sudah sesuai. Data ini akan tercatat pada log audit dan menjadi acuan penyusunan baseline.',
+                    detail: `Kebutuhan: ${trimmedNeed.length} karakter | Kondisi: ${trimmedCond.length} karakter`,
+                    confirmText: 'Ya, Simpan',
+                    cancelText: 'Periksa Lagi',
+                });
+                if (!confirmed) return;
+            }
+
             const saveLabel = btnSaveAnalysis?.querySelector('span');
             const defaultSaveLabel = saveLabel ? saveLabel.textContent : '';
             if (btnSaveAnalysis) btnSaveAnalysis.disabled = true;

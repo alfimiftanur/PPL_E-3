@@ -147,6 +147,27 @@
                 });
             });
 
+            const looksValid = rows.length > 0 && rows.every((r) =>
+                r.role.trim() !== '' &&
+                r.personName.trim() !== '' &&
+                r.startDate &&
+                r.endDate &&
+                r.endDate >= r.startDate &&
+                Number(r.allocationPercent) >= 1 &&
+                Number(r.allocationPercent) <= 100
+            );
+            if (looksValid) {
+                const confirmed = await window.e3Confirm({
+                    type: 'info',
+                    title: 'Simpan Resource Matrix?',
+                    message: 'Pastikan peran, persentase alokasi, dan rentang tanggal tim proyek sudah sesuai sebelum disimpan.',
+                    detail: `Total alokasi tersusun: ${rows.length} baris`,
+                    confirmText: 'Ya, Simpan Matrix',
+                    cancelText: 'Periksa Lagi',
+                });
+                if (!confirmed) return;
+            }
+
             btnSave.disabled = true;
             btnSave.textContent = 'Menyimpan...';
 

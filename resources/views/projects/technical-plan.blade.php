@@ -107,6 +107,20 @@
                 });
             });
 
+            const allPositive = estimates.length > 0 && estimates.every((item) => Number(item.estimateHours) > 0);
+            if (allPositive) {
+                const totalHours = estimates.reduce((sum, item) => sum + Number(item.estimateHours), 0);
+                const confirmed = await window.e3Confirm({
+                    type: 'info',
+                    title: 'Simpan Estimasi Jam Kerja?',
+                    message: 'Pastikan angka estimasi jam kerja setiap pekerjaan sudah sesuai hasil analisis teknis.',
+                    detail: `Jumlah pekerjaan: ${estimates.length} item | Total estimasi: ${totalHours} jam`,
+                    confirmText: 'Ya, Simpan Estimasi',
+                    cancelText: 'Periksa Lagi',
+                });
+                if (!confirmed) return;
+            }
+
             btnSave.disabled = true;
             btnSave.textContent = 'Menyimpan...';
 

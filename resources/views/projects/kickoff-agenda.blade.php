@@ -172,6 +172,20 @@
                 });
             });
 
+            const filledTopics = agendaItems.filter((a) => a.topic.trim() !== '').length;
+            const filledPoints = materialPoints.filter((m) => m.filled).length;
+            if (filledTopics > 0) {
+                const confirmed = await window.e3Confirm({
+                    type: 'info',
+                    title: 'Simpan Agenda & Materi Kickoff?',
+                    message: 'Pastikan daftar topik agenda dan kelengkapan 10 poin materi SOP Level 1 sudah diperiksa sebelum disimpan.',
+                    detail: `Agenda: ${filledTopics} topik | Materi SOP terisi: ${filledPoints}/10 poin`,
+                    confirmText: 'Ya, Simpan Agenda',
+                    cancelText: 'Periksa Lagi',
+                });
+                if (!confirmed) return;
+            }
+
             btnSave.disabled = true;
             btnSave.textContent = 'Menyimpan...';
 
