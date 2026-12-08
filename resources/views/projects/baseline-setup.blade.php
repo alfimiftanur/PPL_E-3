@@ -78,7 +78,7 @@
                     </span>
                 </div>
                 <div class="text-[11px] text-nimbus-muted mt-1">
-                    Validasi struktur WI-02 lulus
+                    Validasi struktur baseline lulus
                 </div>
             </div>
 
@@ -86,7 +86,7 @@
             <div>
                 <div class="text-[10.5px] font-bold tracking-wider text-nimbus-muted uppercase">KETERANGAN OTORITAS</div>
                 <div class="text-[13.5px] font-display font-bold text-nimbus-ink mt-1.5">
-                    ENT-K-E3-02: Baseline
+                    Baseline Proyek
                 </div>
                 <div class="text-[11px] text-nimbus-muted mt-0.5">
                     Project Manager
@@ -212,7 +212,7 @@
                     Spesifikasi Artefak Serah Terima (Deliverable Matrix)
                 </h2>
                 <p class="text-[12px] sm:text-[12.5px] text-nimbus-muted mt-0.5">
-                    Daftar luaran dokumen dan artefak teknis per modul sesuai standar WI-02.
+                    Daftar luaran dokumen dan artefak teknis per modul.
                 </p>
             </div>
             <div class="mt-5 overflow-x-auto">

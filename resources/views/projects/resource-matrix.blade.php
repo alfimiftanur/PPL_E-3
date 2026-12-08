@@ -4,6 +4,7 @@
     @php
         $project = $state['project'] ?? [];
         $rows = $resourceMatrix['rows'] ?? [];
+        $isWritable = ($canWrite ?? true) === true;
     @endphp
 
     <div>
@@ -11,7 +12,7 @@
             Resource Matrix
         </h1>
         <p class="text-[13px] sm:text-[13.5px] text-nimbus-slate leading-relaxed mt-1.5">
-            Alokasi peran dan tim proyek memakai data dummy (mengikuti kolom WI-03).
+            Alokasi peran dan tim proyek (sementara menggunakan data dummy).
         </p>
     </div>
 
@@ -36,36 +37,42 @@
                         <th class="py-3 px-3">Module</th>
                         <th class="py-3 px-3 w-[110px]">Allocation (%)</th>
                         <th class="py-3 px-3 w-[135px]">Start</th>
-                        <th class="py-3 px-3 w-[135px]">End</th>
+                        <th class="py-3 px-3 w-[135px] {{ ! $isWritable ? 'rounded-r-lg' : '' }}">End</th>
+                        @if ($isWritable)
                         <th class="py-3 px-3 rounded-r-lg w-[70px] text-center">Aksi</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody id="resourceMatrixBody" class="divide-y divide-[#f1f5f9] text-[13px]">
                     @forelse ($rows as $row)
                     <tr>
-                        <td class="py-3 px-2"><input type="text" value="{{ $row['role'] }}" class="rm-role w-full rounded-lg border border-[#dce4f0] px-2.5 py-2 text-[12.5px]"></td>
+                        <td class="py-3 px-2"><input type="text" value="{{ $row['role'] }}" @disabled(! $isWritable) class="rm-role w-full rounded-lg border border-[#dce4f0] px-2.5 py-2 text-[12.5px] disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"></td>
                         <td class="py-3 px-2">
-                            <input type="text" value="{{ $row['personName'] }}" class="rm-name w-full rounded-lg border border-[#dce4f0] px-2.5 py-2 text-[12.5px]">
+                            <input type="text" value="{{ $row['personName'] }}" @disabled(! $isWritable) class="rm-name w-full rounded-lg border border-[#dce4f0] px-2.5 py-2 text-[12.5px] disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed">
                             <span class="inline-block mt-1 px-1.5 py-0.5 rounded bg-[#fef3c7] text-[#b45309] text-[10px] font-bold">DUMMY</span>
                         </td>
-                        <td class="py-3 px-2"><input type="text" value="{{ $row['module'] }}" class="rm-module w-full rounded-lg border border-[#dce4f0] px-2.5 py-2 text-[12.5px]"></td>
-                        <td class="py-3 px-2"><input type="number" min="1" max="100" value="{{ $row['allocationPercent'] }}" class="rm-alloc w-full rounded-lg border border-[#dce4f0] px-2.5 py-2 text-[12.5px] font-mono"></td>
-                        <td class="py-3 px-2"><input type="date" value="{{ $row['startDate'] }}" class="rm-start w-full rounded-lg border border-[#dce4f0] px-2 py-2 text-[12px] font-mono"></td>
-                        <td class="py-3 px-2"><input type="date" value="{{ $row['endDate'] }}" class="rm-end w-full rounded-lg border border-[#dce4f0] px-2 py-2 text-[12px] font-mono"></td>
+                        <td class="py-3 px-2"><input type="text" value="{{ $row['module'] }}" @disabled(! $isWritable) class="rm-module w-full rounded-lg border border-[#dce4f0] px-2.5 py-2 text-[12.5px] disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"></td>
+                        <td class="py-3 px-2"><input type="number" min="1" max="100" value="{{ $row['allocationPercent'] }}" @disabled(! $isWritable) class="rm-alloc w-full rounded-lg border border-[#dce4f0] px-2.5 py-2 text-[12.5px] font-mono disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"></td>
+                        <td class="py-3 px-2"><input type="date" value="{{ $row['startDate'] }}" @disabled(! $isWritable) class="rm-start w-full rounded-lg border border-[#dce4f0] px-2 py-2 text-[12px] font-mono disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"></td>
+                        <td class="py-3 px-2"><input type="date" value="{{ $row['endDate'] }}" @disabled(! $isWritable) class="rm-end w-full rounded-lg border border-[#dce4f0] px-2 py-2 text-[12px] font-mono disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"></td>
+                        @if ($isWritable)
                         <td class="py-3 px-2 text-center"><button type="button" class="btn-rm-delete text-red-600 text-[12px] font-semibold hover:underline">Hapus</button></td>
+                        @endif
                     </tr>
                     @empty
                     <tr>
-                        <td class="py-3 px-2"><input type="text" value="Developer/TA" class="rm-role w-full rounded-lg border border-[#dce4f0] px-2.5 py-2 text-[12.5px]"></td>
+                        <td class="py-3 px-2"><input type="text" value="Developer/TA" @disabled(! $isWritable) class="rm-role w-full rounded-lg border border-[#dce4f0] px-2.5 py-2 text-[12.5px] disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"></td>
                         <td class="py-3 px-2">
-                            <input type="text" value="Tenaga Ahli Dummy 01" class="rm-name w-full rounded-lg border border-[#dce4f0] px-2.5 py-2 text-[12.5px]">
+                            <input type="text" value="Tenaga Ahli Dummy 01" @disabled(! $isWritable) class="rm-name w-full rounded-lg border border-[#dce4f0] px-2.5 py-2 text-[12.5px] disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed">
                             <span class="inline-block mt-1 px-1.5 py-0.5 rounded bg-[#fef3c7] text-[#b45309] text-[10px] font-bold">DUMMY</span>
                         </td>
-                        <td class="py-3 px-2"><input type="text" value="Semua modul" class="rm-module w-full rounded-lg border border-[#dce4f0] px-2.5 py-2 text-[12.5px]"></td>
-                        <td class="py-3 px-2"><input type="number" min="1" max="100" value="100" class="rm-alloc w-full rounded-lg border border-[#dce4f0] px-2.5 py-2 text-[12.5px] font-mono"></td>
-                        <td class="py-3 px-2"><input type="date" value="2026-10-19" class="rm-start w-full rounded-lg border border-[#dce4f0] px-2 py-2 text-[12px] font-mono"></td>
-                        <td class="py-3 px-2"><input type="date" value="2026-10-30" class="rm-end w-full rounded-lg border border-[#dce4f0] px-2 py-2 text-[12px] font-mono"></td>
+                        <td class="py-3 px-2"><input type="text" value="Semua modul" @disabled(! $isWritable) class="rm-module w-full rounded-lg border border-[#dce4f0] px-2.5 py-2 text-[12.5px] disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"></td>
+                        <td class="py-3 px-2"><input type="number" min="1" max="100" value="100" @disabled(! $isWritable) class="rm-alloc w-full rounded-lg border border-[#dce4f0] px-2.5 py-2 text-[12.5px] font-mono disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"></td>
+                        <td class="py-3 px-2"><input type="date" value="2026-10-19" @disabled(! $isWritable) class="rm-start w-full rounded-lg border border-[#dce4f0] px-2 py-2 text-[12px] font-mono disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"></td>
+                        <td class="py-3 px-2"><input type="date" value="2026-10-30" @disabled(! $isWritable) class="rm-end w-full rounded-lg border border-[#dce4f0] px-2 py-2 text-[12px] font-mono disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"></td>
+                        @if ($isWritable)
                         <td class="py-3 px-2 text-center"><button type="button" class="btn-rm-delete text-red-600 text-[12px] font-semibold hover:underline">Hapus</button></td>
+                        @endif
                     </tr>
                     @endforelse
                 </tbody>
@@ -120,7 +127,10 @@
             tr.querySelector('.rm-role')?.focus();
         });
 
+        const isWritable = @json($isWritable);
+
         tbody?.addEventListener('click', (e) => {
+            if (!isWritable) return;
             const btn = e.target.closest('.btn-rm-delete');
             if (!btn) return;
             if (tbody.querySelectorAll('tr').length <= 1) {
