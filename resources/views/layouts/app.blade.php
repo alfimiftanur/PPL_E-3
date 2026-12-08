@@ -274,18 +274,28 @@
     </div>
 
     <!-- GLOBAL CENTERED MODAL (ALERT & CONFIRMATION) -->
-    <div id="e3ModalBackdrop" class="fixed inset-0 z-[100] hidden items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4" role="dialog" aria-modal="true" aria-labelledby="e3ModalTitle" aria-describedby="e3ModalMessage">
-        <div id="e3ModalCard" class="w-full max-w-md rounded-2xl bg-white border border-nimbus-border shadow-2xl overflow-hidden">
-            <div class="p-6 text-center">
-                <div id="e3ModalIconWrap" class="mx-auto w-14 h-14 rounded-2xl flex items-center justify-center bg-[#eef4ff] text-nimbus-primary"></div>
-                <h3 id="e3ModalTitle" class="mt-4 text-[17px] font-display font-extrabold text-nimbus-ink tracking-tight"></h3>
-                <p id="e3ModalMessage" class="mt-2 text-[13px] text-nimbus-slate leading-relaxed whitespace-pre-line"></p>
-                <div id="e3ModalMeta" class="hidden mt-3 rounded-lg bg-[#f8fafc] border border-[#e6ecf5] px-3 py-2 text-[12px] font-mono text-nimbus-ink break-words"></div>
+    <div id="e3ModalBackdrop" hidden class="fixed inset-0 z-[100] hidden items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-4" role="dialog" aria-modal="true" aria-labelledby="e3ModalTitle" aria-describedby="e3ModalMessage">
+        <div id="e3ModalCard" class="relative w-full max-w-[420px] rounded-2xl bg-white border border-[#e2e8f0] shadow-[0_20px_50px_-12px_rgba(15,23,42,0.22)] overflow-hidden transition-all duration-150">
+            <div id="e3ModalAccentBar" class="h-1 w-full bg-nimbus-primary"></div>
+            <button type="button" id="e3ModalCloseBtn" aria-label="Tutup" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-lg inline-flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"/>
+                    <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+            </button>
+            <div class="px-6 pt-7 pb-6 text-center">
+                <div id="e3ModalIconWrap" class="mx-auto w-12 h-12 rounded-full flex items-center justify-center ring-8 bg-[#e8f0fe] text-nimbus-primary ring-[#f4f8ff]"></div>
+                <div>
+                    <span id="e3ModalBadge" class="mt-4 inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-bold tracking-wider uppercase border bg-[#eef4ff] text-nimbus-primary border-[#cfe0ff]">Informasi</span>
+                </div>
+                <h3 id="e3ModalTitle" class="mt-2.5 text-[16.5px] font-display font-bold text-nimbus-ink tracking-tight leading-snug"></h3>
+                <p id="e3ModalMessage" class="mt-1.5 text-[13px] text-nimbus-slate leading-relaxed whitespace-pre-line"></p>
+                <div id="e3ModalMeta" hidden class="hidden mt-4 rounded-xl bg-[#f8fafc] border border-[#e6ecf5] px-3.5 py-2.5 text-[11.5px] font-mono text-nimbus-ink leading-relaxed break-words"></div>
             </div>
-            <div class="px-6 pb-6 pt-1 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-center gap-2.5">
-                <button type="button" id="e3ModalCancelBtn" class="hidden w-full sm:w-auto sm:min-w-[116px] justify-center inline-flex items-center px-4 py-2.5 rounded-lg border border-[#dce4f0] bg-[#f8fafc] hover:bg-slate-100 text-nimbus-slate text-[13px] font-semibold transition-colors">Batal</button>
-                <a id="e3ModalActionLink" href="#" class="hidden w-full sm:w-auto justify-center inline-flex items-center px-4 py-2.5 rounded-lg bg-red-700 hover:bg-red-800 text-white text-[13px] font-bold transition-colors"></a>
-                <button type="button" id="e3ModalConfirmBtn" class="w-full sm:w-auto sm:min-w-[124px] justify-center inline-flex items-center px-5 py-2.5 rounded-lg bg-nimbus-primary hover:bg-nimbus-primaryHover text-white text-[13px] font-bold shadow-xs transition-colors">OK</button>
+            <div class="px-6 py-4 bg-[#f8fafc] border-t border-[#eef2f7] flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5">
+                <button type="button" id="e3ModalCancelBtn" hidden class="hidden flex-1 justify-center items-center px-4 py-2.5 rounded-xl border border-[#dce4f0] bg-white hover:bg-slate-50 text-nimbus-ink text-[13px] font-semibold shadow-xs transition-colors">Batal</button>
+                <a id="e3ModalActionLink" href="#" hidden class="hidden flex-1 justify-center items-center px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-[13px] font-bold shadow-xs transition-colors"></a>
+                <button type="button" id="e3ModalConfirmBtn" class="flex-1 justify-center inline-flex items-center px-5 py-2.5 rounded-xl bg-nimbus-primary hover:bg-nimbus-primaryHover text-white text-[13px] font-bold shadow-xs transition-colors">OK</button>
             </div>
         </div>
     </div>
@@ -314,7 +324,10 @@
 
         (function () {
             const modalBackdrop = document.getElementById('e3ModalBackdrop');
+            const accentBar = document.getElementById('e3ModalAccentBar');
+            const closeBtn = document.getElementById('e3ModalCloseBtn');
             const iconWrap = document.getElementById('e3ModalIconWrap');
+            const badgeEl = document.getElementById('e3ModalBadge');
             const titleEl = document.getElementById('e3ModalTitle');
             const messageEl = document.getElementById('e3ModalMessage');
             const metaEl = document.getElementById('e3ModalMeta');
@@ -323,33 +336,67 @@
             const confirmBtn = document.getElementById('e3ModalConfirmBtn');
 
             const ICON_SVGS = {
-                success: '<svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>',
-                error: '<svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
-                warning: '<svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
-                info: '<svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
+                success: '<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>',
+                error: '<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+                warning: '<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+                info: '<svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
+            };
+
+            const ACCENT_CLASSES = {
+                success: 'h-1 w-full bg-emerald-500',
+                error: 'h-1 w-full bg-red-500',
+                warning: 'h-1 w-full bg-amber-500',
+                info: 'h-1 w-full bg-nimbus-primary',
             };
 
             const ICON_WRAP_CLASSES = {
-                success: 'mx-auto w-14 h-14 rounded-2xl flex items-center justify-center bg-[#d1fae5] text-[#059669]',
-                error: 'mx-auto w-14 h-14 rounded-2xl flex items-center justify-center bg-[#fee2e2] text-[#dc2626]',
-                warning: 'mx-auto w-14 h-14 rounded-2xl flex items-center justify-center bg-[#fef3c7] text-[#b45309]',
-                info: 'mx-auto w-14 h-14 rounded-2xl flex items-center justify-center bg-[#eef4ff] text-nimbus-primary',
+                success: 'mx-auto w-12 h-12 rounded-full flex items-center justify-center ring-8 bg-emerald-100 text-emerald-600 ring-emerald-50',
+                error: 'mx-auto w-12 h-12 rounded-full flex items-center justify-center ring-8 bg-red-100 text-red-600 ring-red-50',
+                warning: 'mx-auto w-12 h-12 rounded-full flex items-center justify-center ring-8 bg-amber-100 text-amber-600 ring-amber-50',
+                info: 'mx-auto w-12 h-12 rounded-full flex items-center justify-center ring-8 bg-[#e8f0fe] text-nimbus-primary ring-[#f4f8ff]',
+            };
+
+            const BADGE_CLASSES = {
+                success: 'mt-4 inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-bold tracking-wider uppercase border bg-emerald-50 text-emerald-700 border-emerald-200',
+                error: 'mt-4 inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-bold tracking-wider uppercase border bg-red-50 text-red-700 border-red-200',
+                warning: 'mt-4 inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-bold tracking-wider uppercase border bg-amber-50 text-amber-700 border-amber-200',
+                info: 'mt-4 inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-bold tracking-wider uppercase border bg-[#eef4ff] text-nimbus-primary border-[#cfe0ff]',
+            };
+
+            const BADGE_LABELS = {
+                success: 'Berhasil',
+                error: 'Gagal',
+                warning: 'Peringatan',
+                info: 'Informasi',
             };
 
             const CONFIRM_BTN_CLASSES = {
-                success: 'w-full sm:w-auto sm:min-w-[124px] justify-center inline-flex items-center px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[13px] font-bold shadow-xs transition-colors',
-                error: 'w-full sm:w-auto sm:min-w-[124px] justify-center inline-flex items-center px-5 py-2.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[13px] font-bold shadow-xs transition-colors',
-                warning: 'w-full sm:w-auto sm:min-w-[124px] justify-center inline-flex items-center px-5 py-2.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[13px] font-bold shadow-xs transition-colors',
-                info: 'w-full sm:w-auto sm:min-w-[124px] justify-center inline-flex items-center px-5 py-2.5 rounded-lg bg-nimbus-primary hover:bg-nimbus-primaryHover text-white text-[13px] font-bold shadow-xs transition-colors',
+                success: 'flex-1 justify-center inline-flex items-center px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[13px] font-bold shadow-xs transition-colors',
+                error: 'flex-1 justify-center inline-flex items-center px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-[13px] font-bold shadow-xs transition-colors',
+                warning: 'flex-1 justify-center inline-flex items-center px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[13px] font-bold shadow-xs transition-colors',
+                info: 'flex-1 justify-center inline-flex items-center px-5 py-2.5 rounded-xl bg-nimbus-primary hover:bg-nimbus-primaryHover text-white text-[13px] font-bold shadow-xs transition-colors',
+                secondary: 'flex-1 justify-center inline-flex items-center px-4 py-2.5 rounded-xl border border-[#dce4f0] bg-white hover:bg-slate-50 text-nimbus-ink text-[13px] font-semibold shadow-xs transition-colors',
             };
+
+            function setVisible(el, show, displayClass = 'inline-flex') {
+                if (!el) return;
+                if (show) {
+                    el.hidden = false;
+                    el.classList.remove('hidden');
+                    if (displayClass) el.classList.add(displayClass);
+                } else {
+                    el.hidden = true;
+                    if (displayClass) el.classList.remove(displayClass);
+                    el.classList.add('hidden');
+                }
+            }
 
             let activeResolver = null;
             let activeMode = 'alert';
 
             function closeModal(result) {
                 if (!modalBackdrop) return;
-                modalBackdrop.classList.add('hidden');
-                modalBackdrop.classList.remove('flex');
+                setVisible(modalBackdrop, false, 'flex');
                 const resolver = activeResolver;
                 activeResolver = null;
                 if (typeof resolver === 'function') {
@@ -362,6 +409,10 @@
             });
 
             cancelBtn?.addEventListener('click', () => {
+                closeModal(activeMode === 'confirm' ? false : undefined);
+            });
+
+            closeBtn?.addEventListener('click', () => {
                 closeModal(activeMode === 'confirm' ? false : undefined);
             });
 
@@ -392,9 +443,16 @@
                 activeMode = mode;
                 const resolvedType = ICON_SVGS[type] ? type : 'info';
 
+                if (accentBar) {
+                    accentBar.className = ACCENT_CLASSES[resolvedType];
+                }
                 if (iconWrap) {
                     iconWrap.className = ICON_WRAP_CLASSES[resolvedType];
                     iconWrap.innerHTML = ICON_SVGS[resolvedType];
+                }
+                if (badgeEl) {
+                    badgeEl.className = BADGE_CLASSES[resolvedType];
+                    badgeEl.textContent = mode === 'confirm' ? 'Konfirmasi' : BADGE_LABELS[resolvedType];
                 }
                 if (titleEl) {
                     titleEl.textContent = title || (mode === 'confirm' ? 'Konfirmasi Tindakan' : 'Informasi');
@@ -403,44 +461,34 @@
                     messageEl.textContent = message || '';
                 }
                 if (metaEl) {
-                    if (detail) {
-                        metaEl.textContent = detail;
-                        metaEl.classList.remove('hidden');
-                    } else {
-                        metaEl.textContent = '';
-                        metaEl.classList.add('hidden');
-                    }
+                    metaEl.textContent = detail || '';
+                    setVisible(metaEl, Boolean(detail), 'block');
                 }
+                const hasActionLink = Boolean(actionUrl && actionLabel);
                 if (actionLink) {
-                    if (actionUrl && actionLabel) {
-                        actionLink.href = actionUrl;
-                        actionLink.textContent = actionLabel;
-                        actionLink.classList.remove('hidden');
-                    } else {
-                        actionLink.href = '#';
-                        actionLink.textContent = '';
-                        actionLink.classList.add('hidden');
-                    }
+                    actionLink.href = hasActionLink ? actionUrl : '#';
+                    actionLink.textContent = hasActionLink ? actionLabel : '';
+                    setVisible(actionLink, hasActionLink, 'inline-flex');
                 }
                 if (cancelBtn) {
-                    if (mode === 'confirm') {
-                        cancelBtn.textContent = cancelText || 'Batal';
-                        cancelBtn.classList.remove('hidden');
-                    } else {
-                        cancelBtn.classList.add('hidden');
-                    }
+                    cancelBtn.textContent = cancelText || 'Batal';
+                    setVisible(cancelBtn, mode === 'confirm', 'inline-flex');
                 }
                 if (confirmBtn) {
-                    confirmBtn.textContent = confirmText || (mode === 'confirm' ? 'Lanjutkan' : 'OK');
+                    const baseConfirmText = confirmText || (mode === 'confirm' ? 'Lanjutkan' : 'OK');
                     if (mode === 'confirm') {
+                        confirmBtn.textContent = baseConfirmText;
                         confirmBtn.className = danger ? CONFIRM_BTN_CLASSES.error : CONFIRM_BTN_CLASSES.info;
+                    } else if (hasActionLink) {
+                        confirmBtn.textContent = baseConfirmText === 'OK' ? 'Tutup' : baseConfirmText;
+                        confirmBtn.className = CONFIRM_BTN_CLASSES.secondary;
                     } else {
+                        confirmBtn.textContent = baseConfirmText;
                         confirmBtn.className = CONFIRM_BTN_CLASSES[resolvedType];
                     }
                 }
 
-                modalBackdrop.classList.remove('hidden');
-                modalBackdrop.classList.add('flex');
+                setVisible(modalBackdrop, true, 'flex');
                 setTimeout(() => confirmBtn?.focus(), 0);
 
                 return new Promise((resolve) => {
