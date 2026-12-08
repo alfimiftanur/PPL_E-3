@@ -357,4 +357,17 @@ class AuditLogPageAndCompleteAuditTest extends TestCase
         $this->assertStringContainsString('Simpan tanggal rencana', $labelBody);
         $this->assertStringNotContainsString('Simpan baseline', $labelBody);
     }
+
+    public function test_audit_log_api_and_web_ignore_array_query_parameters_without_500(): void
+    {
+        config(['services.auth.mock_role' => 'ADMIN']);
+
+        $this->getJson('/api/v1/projects/'.self::APPROVED_PROJECT_ID.'/audit-logs?action[]=SAVE_MOM&result[]=BERHASIL&actorRole[]=PM&correlationId[]=abc&entityType[]=baseline&from[]=2026-01-01&to[]=2026-12-31&limit[]=10', $this->authHeaders())
+            ->assertOk()
+            ->assertJsonStructure(['projectId', 'count', 'auditLogs']);
+
+        $this->get('/projects/audit-log?action[]=SAVE_MOM&result[]=BERHASIL&search[]=uji&perPage[]=25&projectId[]=bad')
+            ->assertOk()
+            ->assertSee('Log Audit Aktivitas Proyek');
+    }
 }

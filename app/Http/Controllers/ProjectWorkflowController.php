@@ -96,8 +96,11 @@ class ProjectWorkflowController extends ProjectEndpoint
         $d1 = null;
         $f2 = null;
 
+        $sessionJwt = $request->hasSession() ? trim((string) $request->session()->get('f1.jwt', '')) : '';
+        $forwardToken = $sessionJwt !== '' ? $sessionJwt : null;
+
         if ($this->d1->isReal()) {
-            $d1 = $this->d1->find($projectId);
+            $d1 = $this->d1->find($projectId, $forwardToken);
 
             // Tidak disimpan permanen; hanya untuk tampilan ringkasan ini.
             $state['project'] = $d1['ok']
@@ -108,11 +111,11 @@ class ProjectWorkflowController extends ProjectEndpoint
         if ($this->f2->isReal()) {
             $pmEmployeeId = (string) ($state['project']['pmEmployeeId'] ?? $state['project']['pmUserId'] ?? '');
             if ($pmEmployeeId !== '') {
-                $f2 = $this->f2->find($pmEmployeeId);
+                $f2 = $this->f2->find($pmEmployeeId, $forwardToken);
                 if ($f2['ok']) {
                     // Perkaya informasi nama PM dan jabatan resmi dari F-2
-                    $state['project']['pmName'] = $f2['employee']['namaLengkap'];
-                    $state['project']['pmRole'] = $f2['employee']['namaJabatan'];
+                    $state['project']['pmName'] = $f2['employee']['namaLengkap'] ?? ($state['project']['pmName'] ?? null);
+                    $state['project']['pmRole'] = $f2['employee']['namaJabatan'] ?? ($f2['employee']['jabatan'] ?? null);
                 }
             }
         }
@@ -206,17 +209,18 @@ class ProjectWorkflowController extends ProjectEndpoint
     {
         $projectId = $this->resolveWebProjectId($request);
         $allowedPerPage = [25, 50, 100];
-        $rawPerPage = (int) $request->query('perPage', $request->query('limit', '25'));
-        $perPage = in_array($rawPerPage, $allowedPerPage, true) ? $rawPerPage : 25;
+        $rawPerPage = $request->query('perPage', $request->query('limit', '25'));
+        $perPageInt = is_scalar($rawPerPage) ? (int) $rawPerPage : 25;
+        $perPage = in_array($perPageInt, $allowedPerPage, true) ? $perPageInt : 25;
 
         $filters = [
-            'search' => (string) $request->query('search', ''),
-            'action' => (string) $request->query('action', ''),
-            'result' => (string) $request->query('result', ''),
-            'from' => (string) $request->query('from', ''),
-            'to' => (string) $request->query('to', ''),
-            'actorRole' => (string) $request->query('actorRole', ''),
-            'correlationId' => (string) $request->query('correlationId', ''),
+            'search' => $this->queryString($request, 'search'),
+            'action' => $this->queryString($request, 'action'),
+            'result' => $this->queryString($request, 'result'),
+            'from' => $this->queryString($request, 'from'),
+            'to' => $this->queryString($request, 'to'),
+            'actorRole' => $this->queryString($request, 'actorRole'),
+            'correlationId' => $this->queryString($request, 'correlationId'),
             'perPage' => $perPage,
         ];
 
@@ -520,7 +524,9 @@ class ProjectWorkflowController extends ProjectEndpoint
 
             $file = $request->file('momFile');
             $origBase = Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) ?: 'mom-kickoff';
-            $ext = strtolower($file->getClientOriginalExtension() ?: 'pdf');
+            $allowedExtensions = ['pdf', 'doc', 'docx', 'png', 'jpg', 'jpeg'];
+            $guessedExt = strtolower((string) ($file->extension() ?: ''));
+            $ext = in_array($guessedExt, $allowedExtensions, true) ? $guessedExt : 'pdf';
             $storedName = $origBase.'-'.now('Asia/Jakarta')->format('YmdHis').'.'.$ext;
             $attachment = (string) $file->storeAs("mom-attachments/{$projectId}", $storedName, 'public');
         } else {
@@ -556,12 +562,19 @@ class ProjectWorkflowController extends ProjectEndpoint
 
     private function resolveWebProjectId(Request $request): string
     {
-        $candidate = trim((string) $request->query('projectId', ''));
+        $candidate = trim($this->queryString($request, 'projectId'));
         if ($candidate !== '' && ProjectData::isValidId($candidate)) {
             return $candidate;
         }
 
         return ProjectWorkflowService::DEFAULT_PROJECT_ID;
+    }
+
+    private function queryString(Request $request, string $key): string
+    {
+        $val = $request->query($key);
+
+        return is_string($val) ? $val : '';
     }
 
     /** @return array{id: string, role: string} */

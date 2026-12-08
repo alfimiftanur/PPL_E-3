@@ -72,6 +72,22 @@ class F1IntegrationTest extends TestCase
         ])->assertStatus(401)->assertJsonPath('code', 'UNAUTHENTICATED');
     }
 
+    public function test_token_jwt_f1_tanpa_exp_ditolak_401(): void
+    {
+        $headerB64 = $this->base64Url(json_encode(['alg' => 'HS256', 'typ' => 'JWT']));
+        $payloadB64 = $this->base64Url(json_encode([
+            'accountId' => '01929b4a-a123-7f77-9e34-2b3c4d5e6f70',
+            'roleCode' => 'PM',
+            'iat' => time(),
+        ]));
+        $sigB64 = $this->base64Url(hash_hmac('sha256', "{$headerB64}.{$payloadB64}", self::SECRET, true));
+        $tokenWithoutExp = "{$headerB64}.{$payloadB64}.{$sigB64}";
+
+        $this->getJson('/api/v1/projects/'.self::PROJECT_ID.'/overview', [
+            'Authorization' => "Bearer {$tokenWithoutExp}",
+        ])->assertStatus(401)->assertJsonPath('code', 'UNAUTHENTICATED');
+    }
+
     public function test_permintaan_tanpa_token_pada_mode_f1_real_ditolak_401(): void
     {
         $this->getJson('/api/v1/projects/'.self::PROJECT_ID.'/overview')

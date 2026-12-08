@@ -37,6 +37,10 @@
         @if (! empty($f2))
             @if ($f2['ok'])
                 <p class="text-[12px] text-nimbus-slate mt-1">Sumber data SDM: F-2 (GET /api/v1/referensi/sdm/{employeeId}), mode nyata.</p>
+            @elseif (in_array($f2['code'] ?? '', ['F2_UNAUTHORIZED', 'F2_FORBIDDEN'], true))
+                <p class="text-[12.5px] text-[#b45309] bg-[#fef3c7] border border-[#f59e0b]/60 rounded-lg px-3 py-2 mt-2">
+                    Akses referensi SDM ditolak oleh F-2 ({{ $f2['code'] }}). Pastikan token sesi F-1 valid.
+                </p>
             @else
                 <p class="text-[12.5px] text-[#b45309] bg-[#fef3c7] border border-[#f59e0b]/60 rounded-lg px-3 py-2 mt-2">
                     Referensi SDM F-2 tidak terjangkau ({{ $f2['code'] }}).
@@ -62,7 +66,12 @@
             </div>
             <div>
                 <dt class="text-[11px] font-semibold tracking-[0.06em] text-nimbus-muted uppercase">Project Manager</dt>
-                <dd class="text-[13.5px] text-nimbus-ink mt-1">{{ $val($project['pmName'] ?? null) }}</dd>
+                <dd class="text-[13.5px] text-nimbus-ink mt-1">
+                    {{ $val($project['pmName'] ?? null) }}
+                    @if (! empty($project['pmRole']))
+                        <span class="text-nimbus-slate">({{ $project['pmRole'] }})</span>
+                    @endif
+                </dd>
             </div>
             <div>
                 <dt class="text-[11px] font-semibold tracking-[0.06em] text-nimbus-muted uppercase">Status proyek</dt>
