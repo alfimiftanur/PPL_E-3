@@ -224,17 +224,11 @@
                     <span>Perencanaan Proyek (E-3)</span>
                 </span>
 
-                <span class="hidden sm:inline text-slate-400 font-normal px-0.5">{{ $breadcrumbSeparator ?? '/' }}</span>
+                <span class="hidden sm:inline text-slate-400 font-normal px-0.5">/</span>
 
-                @if(($breadcrumbActiveStyle ?? 'solid') === 'solid')
-                    <span class="inline-flex items-center px-2.5 sm:px-3 py-1 rounded-full bg-nimbus-primary text-white text-[11.5px] sm:text-[12px] font-semibold tracking-tight truncate">
-                        {{ $breadcrumb ?? 'Analisis Awal' }}
-                    </span>
-                @else
-                    <span class="inline-flex items-center px-2.5 sm:px-3 py-1 rounded-md bg-[#e3edff] text-nimbus-primary text-[11.5px] sm:text-[12px] font-semibold tracking-tight truncate">
-                        {{ $breadcrumb ?? 'Analisis Awal' }}
-                    </span>
-                @endif
+                <span class="inline-flex items-center px-2.5 sm:px-3 py-1 rounded-full bg-nimbus-primary text-white text-[11.5px] sm:text-[12px] font-semibold tracking-tight truncate">
+                    {{ $breadcrumb ?? 'Analisis Awal' }}
+                </span>
             </div>
 
             <!-- Right User Profile -->
