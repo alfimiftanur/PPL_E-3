@@ -366,8 +366,12 @@ class AuditLogPageAndCompleteAuditTest extends TestCase
             ->assertOk()
             ->assertJsonStructure(['projectId', 'count', 'auditLogs']);
 
-        $this->get('/projects/audit-log?action[]=SAVE_MOM&result[]=BERHASIL&search[]=uji&perPage[]=25&projectId[]=bad')
+        $this->get('/projects/audit-log?action[]=SAVE_MOM&result[]=BERHASIL&search[]=uji&perPage[]=25')
             ->assertOk()
             ->assertSee('Log Audit Aktivitas Proyek');
+
+        $this->get('/projects/audit-log?projectId[]=bad')
+            ->assertStatus(400)
+            ->assertSee('INVALID_PROJECT_ID_FORMAT');
     }
 }

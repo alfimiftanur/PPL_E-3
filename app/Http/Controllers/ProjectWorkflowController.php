@@ -562,12 +562,53 @@ class ProjectWorkflowController extends ProjectEndpoint
 
     private function resolveWebProjectId(Request $request): string
     {
-        $candidate = trim($this->queryString($request, 'projectId'));
-        if ($candidate !== '' && ProjectData::isValidId($candidate)) {
-            return $candidate;
+        if (! $request->query->has('projectId')) {
+            return ProjectWorkflowService::DEFAULT_PROJECT_ID;
         }
 
-        return ProjectWorkflowService::DEFAULT_PROJECT_ID;
+        $raw = $request->query('projectId');
+        if (is_string($raw)) {
+            $candidate = trim($raw);
+            if ($candidate === '') {
+                return ProjectWorkflowService::DEFAULT_PROJECT_ID;
+            }
+            if (ProjectData::isValidId($candidate)) {
+                return $candidate;
+            }
+            $displayValue = $candidate;
+        } else {
+            $displayValue = '(format parameter bukan teks)';
+        }
+
+        $routeName = (string) ($request->route()?->getName() ?? '');
+        [$activeMenu, $breadcrumb] = match ($routeName) {
+            'projects.initial-analysis' => ['initial-analysis', 'Analisis Awal'],
+            'projects.baseline-setup' => ['baseline-setup', 'Penyusunan Baseline Proyek'],
+            'projects.planned-date' => ['planned-date', 'Penentuan Tanggal Rencana'],
+            'projects.baseline-review' => ['baseline-review', 'Peninjauan & Persetujuan Baseline'],
+            'projects.technical-plan' => ['technical-plan', 'Technical Plan'],
+            'projects.resource-matrix' => ['resource-matrix', 'Resource Matrix'],
+            'projects.raci-matrix' => ['raci-matrix', 'Matriks RACI'],
+            'projects.kickoff-agenda' => ['kickoff-agenda', 'Agenda Kickoff'],
+            'projects.mom-kickoff' => ['mom-kickoff', 'MoM Kickoff'],
+            'projects.audit-log' => ['audit-log', 'Log Audit'],
+            default => ['overview', 'Ringkasan Data'],
+        };
+
+        throw new HttpResponseException(
+            response()->view('projects.invalid-project-id', [
+                'activeMenu' => $activeMenu,
+                'breadcrumb' => $breadcrumb,
+                'breadcrumbSeparator' => '/',
+                'breadcrumbActiveStyle' => 'solid',
+                'invalidProjectId' => $displayValue,
+                'cleanUrl' => url()->current(),
+            ], 400)->withHeaders([
+                'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+                'Pragma' => 'no-cache',
+                'Expires' => '0',
+            ])
+        );
     }
 
     private function queryString(Request $request, string $key): string
