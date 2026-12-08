@@ -34,7 +34,7 @@
     </section>
 
     <div class="mt-4 rounded-xl border border-[#cfe0ff] bg-[#eef4ff] px-4 py-3 text-[12.5px] text-nimbus-primary">
-        Daftar pekerjaan berasal dari Deliverable Matrix pada baseline (asumsi). Estimasi berupa perkiraan lama pengerjaan dalam satuan jam.
+        Daftar pekerjaan berasal dari Deliverable Matrix pada baseline. Estimasi berupa perkiraan lama pengerjaan dalam satuan jam.
     </div>
 
     <!-- TABLE CARD -->
@@ -107,6 +107,20 @@
                 });
             });
 
+            const allPositive = estimates.length > 0 && estimates.every((item) => Number(item.estimateHours) > 0);
+            if (allPositive) {
+                const totalHours = estimates.reduce((sum, item) => sum + Number(item.estimateHours), 0);
+                const confirmed = await window.e3Confirm({
+                    type: 'info',
+                    title: 'Simpan Estimasi Jam Kerja?',
+                    message: 'Pastikan angka estimasi jam kerja setiap pekerjaan sudah sesuai hasil analisis teknis.',
+                    detail: `Jumlah pekerjaan: ${estimates.length} item | Total estimasi: ${totalHours} jam`,
+                    confirmText: 'Ya, Simpan Estimasi',
+                    cancelText: 'Periksa Lagi',
+                });
+                if (!confirmed) return;
+            }
+
             btnSave.disabled = true;
             btnSave.textContent = 'Menyimpan...';
 
@@ -120,14 +134,27 @@
                     },
                     body: JSON.stringify({ estimates }),
                 });
-                const payload = await res.json();
-                feedback.textContent = payload.message || (res.ok ? 'Estimasi tersimpan.' : 'Estimasi tidak valid.');
+                const payload = await res.json().catch(() => ({}));
+                const msg = res.ok
+                    ? (payload.message || 'Estimasi tersimpan.')
+                    : window.e3ExtractError(payload, 'Estimasi tidak valid.');
+                feedback.textContent = msg;
                 feedback.className = res.ok
                     ? 'mt-4 text-[12px] font-semibold px-3 py-2 rounded-lg bg-[#d1fae5] text-[#047857]'
                     : 'mt-4 text-[12px] font-semibold px-3 py-2 rounded-lg bg-[#fee2e2] text-[#b91c1c]';
+                await window.e3Alert({
+                    type: res.ok ? 'success' : 'error',
+                    title: res.ok ? 'Estimasi Tersimpan' : 'Gagal Menyimpan Estimasi',
+                    message: msg,
+                });
             } catch (e) {
                 feedback.textContent = 'Data belum tersimpan. Coba lagi.';
                 feedback.className = 'mt-4 text-[12px] font-semibold px-3 py-2 rounded-lg bg-[#fee2e2] text-[#b91c1c]';
+                await window.e3Alert({
+                    type: 'error',
+                    title: 'Gagal Menghubungi Server',
+                    message: 'Estimasi belum tersimpan. Periksa koneksi lalu coba lagi.',
+                });
             } finally {
                 btnSave.disabled = false;
                 btnSave.textContent = 'Simpan Estimasi';

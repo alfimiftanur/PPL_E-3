@@ -74,7 +74,7 @@
     <!-- ANALISIS AWAL -->
     <section class="bg-white border border-nimbus-border rounded-xl p-6 mt-6 shadow-card">
         <div class="flex items-center justify-between">
-            <h2 class="text-[15px] font-display font-bold text-nimbus-ink">Analisis Awal (ENT-K-E3-01)</h2>
+            <h2 class="text-[15px] font-display font-bold text-nimbus-ink">Analisis Awal</h2>
             @if ($analysisSaved)
                 <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-[#d1fae5] border border-[#a7f3d0] text-[#047857] text-[11.5px] font-semibold">Tersimpan</span>
             @else
