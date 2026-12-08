@@ -1,6 +1,15 @@
 @extends('layouts.app', ['title' => 'Penentuan Tanggal Rencana Project Plan | PT Anaheim Nimbus Universal'])
 
 @section('content')
+    @php
+        $plan = $state['projectPlan'] ?? [];
+        $hasApprovedBaseline = ($plan['hasApprovedBaseline'] ?? false) === true;
+        $initialPlannedDate = $plan['plannedDate'] ?? '';
+        $initialDueDateH1 = $plan['dueDateH1'] ?? '-';
+        $initialDueDayName = $plan['dueDayName'] ?? '';
+        $initialLastSavedAt = $plan['lastSavedAt'] ?? '-';
+    @endphp
+
     <!-- PAGE HEADER -->
     <div>
         <h1 class="text-[20px] sm:text-[23px] lg:text-[25px] font-display font-extrabold text-nimbus-ink tracking-tight">
@@ -35,21 +44,14 @@
                     Tanggal Rencana PM <span class="text-red-600">*</span>
                 </label>
 
-                <div class="relative mt-2">
-                    <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-nimbus-slate">
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-                            <line x1="16" y1="2" x2="16" y2="6"/>
-                            <line x1="8" y1="2" x2="8" y2="6"/>
-                            <line x1="3" y1="10" x2="21" y2="10"/>
-                        </svg>
-                    </div>
+                <div class="mt-2">
                     <input
-                        type="text"
+                        type="date"
                         id="plannedDateInput"
-                        value="10/19/2026"
-                        placeholder="MM/DD/YYYY atau YYYY-MM-DD"
-                        class="w-full rounded-lg border border-[#e2e8f0] bg-[#fcfdff] pl-10 pr-4 py-3 text-[14px] font-medium text-nimbus-ink focus:outline-none focus:border-nimbus-primary focus:ring-2 focus:ring-nimbus-primary/15 transition-all"
+                        name="plannedDate"
+                        value="{{ $initialPlannedDate }}"
+                        @disabled(! ($canWrite ?? true))
+                        class="w-full rounded-lg border border-[#e2e8f0] bg-[#fcfdff] px-4 py-3 text-[14px] font-mono font-medium text-nimbus-ink focus:outline-none focus:border-nimbus-primary focus:ring-2 focus:ring-nimbus-primary/15 transition-all disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"
                     />
                 </div>
                 <p id="dateErrorMsg" class="hidden text-[12px] font-semibold text-red-600 mt-1.5">Tanggal rencana tidak valid.</p>
@@ -90,7 +92,7 @@
                     <path d="M12 7v5l4 2"/>
                 </svg>
                 <span class="leading-relaxed">
-                    Terakhir disimpan: <strong id="lastSavedTime" class="font-mono font-bold text-nimbus-ink">2026-10-08 14:15:00 WIB</strong> • Otorisasi: <strong class="font-bold text-nimbus-ink">Project Manager</strong>
+                    Terakhir disimpan: <strong id="lastSavedTime" class="font-mono font-bold text-nimbus-ink">{{ $initialLastSavedAt }}</strong> • Otorisasi: <strong class="font-bold text-nimbus-ink">Project Manager</strong>
                 </span>
             </div>
         </section>
@@ -126,8 +128,8 @@
                 </div>
 
                 <div class="mt-2 flex items-baseline gap-2">
-                    <span id="dueDateDisplay" class="text-[28px] font-display font-extrabold text-nimbus-primary tracking-tight">2026-10-16</span>
-                    <span id="dueDayName" class="text-[16px] font-semibold text-nimbus-slate">(Jumat)</span>
+                    <span id="dueDateDisplay" class="text-[28px] font-display font-extrabold text-nimbus-primary tracking-tight">{{ $initialDueDateH1 }}</span>
+                    <span id="dueDayName" class="text-[16px] font-semibold text-nimbus-slate">{{ $initialDueDayName !== '' ? '(' . $initialDueDayName . ')' : '' }}</span>
                 </div>
 
                 <div class="mt-3.5 flex items-center gap-2 text-[12.5px] text-nimbus-slate font-mono">
@@ -151,11 +153,6 @@
             </div>
         </section>
     </div>
-
-    @php
-        $plan = $state['projectPlan'] ?? [];
-        $hasApprovedBaseline = ($plan['hasApprovedBaseline'] ?? false) === true;
-    @endphp
 
     <!-- BOTTOM SECTION: PROJECT PLAN DETAIL (FTR-K-E3-05) -->
     <section class="mt-10 pt-6 border-t border-nimbus-border">
@@ -271,18 +268,43 @@
 
         function renderPlanState(plan) {
             if (!plan) return;
-            if (plan.plannedDateInput) {
-                input.value = plan.plannedDateInput;
+            if (input) {
+                input.value = plan.plannedDate || '';
             }
-            if (plan.dueDateH1) {
+            if (plan.dueDateH1 && dueDateDisplay) {
                 dueDateDisplay.textContent = plan.dueDateH1;
             }
-            if (plan.dueDayName) {
+            if (plan.dueDayName && dueDayName) {
                 dueDayName.textContent = `(${plan.dueDayName})`;
             }
             if (plan.lastSavedAt && lastSavedTime) {
                 lastSavedTime.textContent = plan.lastSavedAt;
             }
+        }
+
+        function computeH1Summary(isoDate) {
+            if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return null;
+            const d = new Date(isoDate + 'T00:00:00');
+            if (Number.isNaN(d.getTime())) return null;
+            d.setDate(d.getDate() - 1);
+            while (d.getDay() === 0 || d.getDay() === 6) {
+                d.setDate(d.getDate() - 1);
+            }
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            const dayNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+            return {
+                dueDateH1: `${yyyy}-${mm}-${dd}`,
+                dueDayName: dayNames[d.getDay()],
+            };
+        }
+
+        function previewH1FromIso(isoDate) {
+            const summary = computeH1Summary(isoDate);
+            if (!summary) return;
+            if (dueDateDisplay) dueDateDisplay.textContent = summary.dueDateH1;
+            if (dueDayName) dueDayName.textContent = `(${summary.dueDayName})`;
         }
 
         // Load initial state from API
@@ -295,40 +317,110 @@
             })
             .catch(() => {});
 
-        async function saveDateViaApi(dateStr) {
+        async function saveDateViaApi(dateStr, successTitle = 'Tanggal Rencana Tersimpan') {
             errorMsg.classList.add('hidden');
+            const trimmed = String(dateStr || '').trim();
+            if (!trimmed) {
+                errorMsg.textContent = 'Pilih tanggal rencana pelaksanaan terlebih dahulu.';
+                errorMsg.classList.remove('hidden');
+                await window.e3Alert({
+                    type: 'warning',
+                    title: 'Tanggal Belum Dipilih',
+                    message: 'Pilih tanggal rencana pelaksanaan terlebih dahulu.',
+                });
+                return;
+            }
+
+            const saveLabel = btnSave?.querySelector('span');
+            if (btnSave) btnSave.disabled = true;
+            if (saveLabel) saveLabel.textContent = 'Menyimpan...';
+            if (btnReset) btnReset.disabled = true;
+
             try {
                 const res = await fetch(`${API_BASE}/planned-date`, {
                     method: 'POST',
                     headers: HEADERS,
-                    body: JSON.stringify({ plannedDate: dateStr }),
+                    body: JSON.stringify({ plannedDate: trimmed }),
                 });
-                const payload = await res.json();
+                const payload = await res.json().catch(() => ({}));
                 if (!res.ok) {
-                    errorMsg.textContent = payload.message || 'Tanggal rencana tidak valid.';
+                    const errText = window.e3ExtractError(payload, 'Tanggal rencana tidak valid.');
+                    errorMsg.textContent = errText;
                     errorMsg.classList.remove('hidden');
+                    await window.e3Alert({
+                        type: 'error',
+                        title: 'Gagal Menyimpan Tanggal',
+                        message: errText,
+                    });
                     return;
                 }
                 renderPlanState(payload.projectPlan);
-            } catch (e) {}
+                await window.e3Alert({
+                    type: 'success',
+                    title: successTitle,
+                    message: payload.message || 'Tanggal rencana berhasil disimpan dan tenggat H-1 telah dihitung otomatis.',
+                    detail: `Tanggal Rencana: ${payload.projectPlan?.plannedDate || trimmed} | Tenggat H-1: ${payload.projectPlan?.dueDateH1 || '-'} (${payload.projectPlan?.dueDayName || '-'})`,
+                });
+            } catch (e) {
+                errorMsg.textContent = 'Data belum tersimpan. Coba lagi.';
+                errorMsg.classList.remove('hidden');
+                await window.e3Alert({
+                    type: 'error',
+                    title: 'Gagal Menghubungi Server',
+                    message: 'Tanggal rencana belum tersimpan. Periksa koneksi lalu coba lagi.',
+                });
+            } finally {
+                if (btnSave) btnSave.disabled = false;
+                if (saveLabel) saveLabel.textContent = 'Simpan Tanggal';
+                if (btnReset) btnReset.disabled = false;
+            }
         }
 
         const presets = @json($state['plannedDatePresets'] ?? []);
         let presetIndex = 0;
 
-        btnSave?.addEventListener('click', () => saveDateViaApi(input.value));
-        input.addEventListener('change', () => saveDateViaApi(input.value));
-
-        btnReset.addEventListener('click', () => {
-            if (presets.length) {
-                presetIndex = (presetIndex + 1) % presets.length;
-                const nextDate = presets[presetIndex].plannedDateInput;
-                input.value = nextDate;
-                saveDateViaApi(nextDate);
-            } else {
-                input.value = '10/19/2026';
-                saveDateViaApi('10/19/2026');
+        btnSave?.addEventListener('click', async () => {
+            const trimmed = String(input?.value || '').trim();
+            if (trimmed !== '') {
+                const h1 = computeH1Summary(trimmed);
+                const confirmed = await window.e3Confirm({
+                    type: 'info',
+                    title: 'Simpan Tanggal Rencana?',
+                    message: 'Pastikan tanggal mulai pelaksanaan dan tenggat H-1 otomatis sudah sesuai sebelum disimpan.',
+                    detail: h1
+                        ? `Tanggal Rencana: ${trimmed} | Tenggat H-1: ${h1.dueDateH1} (${h1.dueDayName})`
+                        : `Tanggal Rencana: ${trimmed}`,
+                    confirmText: 'Ya, Simpan Tanggal',
+                    cancelText: 'Periksa Lagi',
+                });
+                if (!confirmed) return;
             }
+            await saveDateViaApi(trimmed);
+        });
+        input?.addEventListener('change', () => {
+            errorMsg.classList.add('hidden');
+            previewH1FromIso(input.value);
+        });
+
+        btnReset?.addEventListener('click', async () => {
+            const nextIndex = presets.length ? (presetIndex + 1) % presets.length : 0;
+            const nextDate = presets.length ? (presets[nextIndex].plannedDate || '2026-10-19') : '2026-10-19';
+            const h1 = computeH1Summary(nextDate);
+            const confirmed = await window.e3Confirm({
+                type: 'warning',
+                title: 'Reset & Hitung Ulang Tanggal?',
+                message: 'Tanggal rencana saat ini akan diganti dengan jadwal preset berikutnya dan tenggat H-1 akan dihitung ulang.',
+                detail: h1
+                    ? `Tanggal Baru: ${nextDate} | Tenggat H-1: ${h1.dueDateH1} (${h1.dueDayName})`
+                    : `Tanggal Baru: ${nextDate}`,
+                confirmText: 'Ya, Reset Tanggal',
+                cancelText: 'Batal',
+            });
+            if (!confirmed) return;
+
+            presetIndex = nextIndex;
+            if (input) input.value = nextDate;
+            await saveDateViaApi(nextDate, 'Tanggal Direset & Dihitung Ulang');
         });
 
         // Project Plan Detail 4-tab switching & save
@@ -361,6 +453,23 @@
         });
 
         btnSaveDetail?.addEventListener('click', async () => {
+            const scopeVal = document.getElementById('scopeSectionInput')?.value || '';
+            const delivVal = document.getElementById('deliverableSectionInput')?.value || '';
+            const timeVal = document.getElementById('timelineSectionInput')?.value || '';
+            const roadVal = document.getElementById('roadmapSectionInput')?.value || '';
+
+            if (scopeVal.trim() && delivVal.trim() && timeVal.trim() && roadVal.trim()) {
+                const confirmed = await window.e3Confirm({
+                    type: 'info',
+                    title: 'Simpan Project Plan?',
+                    message: 'Pastikan seluruh bagian Scope, Deliverable, Timeline, dan Roadmap sudah terisi dengan tepat sebelum disimpan.',
+                    detail: '4 dari 4 bagian terisi (Scope, Deliverable, Timeline, Roadmap)',
+                    confirmText: 'Ya, Simpan Plan',
+                    cancelText: 'Periksa Lagi',
+                });
+                if (!confirmed) return;
+            }
+
             btnSaveDetail.disabled = true;
             btnSaveDetail.textContent = 'Menyimpan...';
             try {
@@ -368,24 +477,37 @@
                     method: 'POST',
                     headers: HEADERS,
                     body: JSON.stringify({
-                        scopeSection: document.getElementById('scopeSectionInput')?.value || '',
-                        deliverableSection: document.getElementById('deliverableSectionInput')?.value || '',
-                        timelineSection: document.getElementById('timelineSectionInput')?.value || '',
-                        roadmapSection: document.getElementById('roadmapSectionInput')?.value || '',
+                        scopeSection: scopeVal,
+                        deliverableSection: delivVal,
+                        timelineSection: timeVal,
+                        roadmapSection: roadVal,
                     }),
                 });
-                const payload = await res.json();
+                const payload = await res.json().catch(() => ({}));
+                const msg = res.ok
+                    ? (payload.message || 'Project plan tersimpan.')
+                    : window.e3ExtractError(payload, 'Gagal menyimpan project plan.');
                 if (detailFeedback) {
-                    detailFeedback.textContent = payload.message || (res.ok ? 'Project plan tersimpan.' : 'Gagal menyimpan.');
+                    detailFeedback.textContent = msg;
                     detailFeedback.className = res.ok
                         ? 'mt-3 text-[12px] font-semibold px-3 py-2 rounded-lg bg-[#d1fae5] text-[#047857]'
                         : 'mt-3 text-[12px] font-semibold px-3 py-2 rounded-lg bg-[#fee2e2] text-[#b91c1c]';
                 }
+                await window.e3Alert({
+                    type: res.ok ? 'success' : 'error',
+                    title: res.ok ? 'Project Plan Tersimpan' : 'Gagal Menyimpan Project Plan',
+                    message: msg,
+                });
             } catch (e) {
                 if (detailFeedback) {
                     detailFeedback.textContent = 'Data belum tersimpan. Coba lagi.';
                     detailFeedback.className = 'mt-3 text-[12px] font-semibold px-3 py-2 rounded-lg bg-[#fee2e2] text-[#b91c1c]';
                 }
+                await window.e3Alert({
+                    type: 'error',
+                    title: 'Gagal Menghubungi Server',
+                    message: 'Project plan belum tersimpan. Periksa koneksi lalu coba lagi.',
+                });
             } finally {
                 btnSaveDetail.disabled = false;
                 btnSaveDetail.textContent = 'Simpan Project Plan';

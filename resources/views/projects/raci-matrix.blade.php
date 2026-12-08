@@ -60,7 +60,7 @@
                 </tbody>
             </table>
 
-            <p class="text-[11.5px] text-nimbus-muted mt-4">Sumber: template RACI pada SOP/WI (ENT-K-E3-06).</p>
+            <p class="text-[11.5px] text-nimbus-muted mt-4">Sumber: standar pembagian peran dan tanggung jawab proyek (SOP).</p>
         </div>
     </section>
 @endsection

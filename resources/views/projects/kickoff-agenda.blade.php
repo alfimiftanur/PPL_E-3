@@ -125,11 +125,20 @@
                 <td class="py-3 px-2 text-center"><button type="button" class="btn-ag-del text-red-600 text-[12px] font-semibold hover:underline">Hapus</button></td>
             `;
             tbody.appendChild(tr);
+            tr.querySelector('.ag-topic')?.focus();
         });
 
         tbody?.addEventListener('click', (e) => {
             const btn = e.target.closest('.btn-ag-del');
-            if (!btn || tbody.querySelectorAll('tr').length <= 1) return;
+            if (!btn) return;
+            if (tbody.querySelectorAll('tr').length <= 1) {
+                window.e3Alert({
+                    type: 'warning',
+                    title: 'Minimal 1 Agenda',
+                    message: 'Minimal harus ada 1 topik agenda kickoff.',
+                });
+                return;
+            }
             btn.closest('tr').remove();
             renumberAgenda();
         });
@@ -163,6 +172,20 @@
                 });
             });
 
+            const filledTopics = agendaItems.filter((a) => a.topic.trim() !== '').length;
+            const filledPoints = materialPoints.filter((m) => m.filled).length;
+            if (filledTopics > 0) {
+                const confirmed = await window.e3Confirm({
+                    type: 'info',
+                    title: 'Simpan Agenda & Materi Kickoff?',
+                    message: 'Pastikan daftar topik agenda dan kelengkapan 10 poin materi SOP Level 1 sudah diperiksa sebelum disimpan.',
+                    detail: `Agenda: ${filledTopics} topik | Materi SOP terisi: ${filledPoints}/10 poin`,
+                    confirmText: 'Ya, Simpan Agenda',
+                    cancelText: 'Periksa Lagi',
+                });
+                if (!confirmed) return;
+            }
+
             btnSave.disabled = true;
             btnSave.textContent = 'Menyimpan...';
 
@@ -176,14 +199,27 @@
                     },
                     body: JSON.stringify({ agendaItems, materialPoints }),
                 });
-                const payload = await res.json();
-                feedback.textContent = payload.message || (res.ok ? 'Agenda dan materi tersimpan.' : 'Gagal menyimpan.');
+                const payload = await res.json().catch(() => ({}));
+                const msg = res.ok
+                    ? (payload.message || 'Agenda dan materi tersimpan.')
+                    : window.e3ExtractError(payload, 'Gagal menyimpan agenda.');
+                feedback.textContent = msg;
                 feedback.className = res.ok
                     ? 'mt-4 text-[12px] font-semibold px-3 py-2 rounded-lg bg-[#d1fae5] text-[#047857]'
                     : 'mt-4 text-[12px] font-semibold px-3 py-2 rounded-lg bg-[#fee2e2] text-[#b91c1c]';
+                await window.e3Alert({
+                    type: res.ok ? 'success' : 'error',
+                    title: res.ok ? 'Agenda & Materi Tersimpan' : 'Gagal Menyimpan Agenda',
+                    message: msg,
+                });
             } catch (e) {
                 feedback.textContent = 'Data belum tersimpan. Coba lagi.';
                 feedback.className = 'mt-4 text-[12px] font-semibold px-3 py-2 rounded-lg bg-[#fee2e2] text-[#b91c1c]';
+                await window.e3Alert({
+                    type: 'error',
+                    title: 'Gagal Menghubungi Server',
+                    message: 'Agenda kickoff belum tersimpan. Periksa koneksi lalu coba lagi.',
+                });
             } finally {
                 btnSave.disabled = false;
                 btnSave.textContent = 'Simpan Agenda dan Materi';
