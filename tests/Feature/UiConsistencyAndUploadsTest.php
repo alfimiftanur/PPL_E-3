@@ -233,4 +233,43 @@ class UiConsistencyAndUploadsTest extends TestCase
             $this->assertStringContainsString('window.e3Confirm(', $html, "Pemanggilan window.e3Confirm( belum terpasang pada {$path}");
         }
     }
+
+    public function test_project_pages_do_not_expose_internal_spec_codes_and_resource_matrix_respects_read_only(): void
+    {
+        config(['services.auth.mock_role' => 'PM']);
+
+        $routes = [
+            '/projects/initial-analysis',
+            '/projects/baseline-setup',
+            '/projects/planned-date',
+            '/projects/baseline-review',
+            '/projects/technical-plan',
+            '/projects/resource-matrix',
+            '/projects/raci-matrix',
+            '/projects/kickoff-agenda',
+            '/projects/mom-kickoff',
+            '/projects/audit-log',
+            '/projects/overview',
+        ];
+
+        foreach ($routes as $path) {
+            $html = $this->get($path)->assertOk()->getContent();
+            foreach (['ENT-K-', 'WI-02', 'WI-03', '(asumsi)'] as $internalCode) {
+                $this->assertStringNotContainsString($internalCode, $html, "Kode internal {$internalCode} masih tampil pada {$path}");
+            }
+        }
+
+        // Peran ADMIN (read-only pada Resource Matrix): seluruh input terkunci & tombol hapus tidak dirender
+        config(['services.auth.mock_role' => 'ADMIN']);
+        $adminHtml = $this->get('/projects/resource-matrix')
+            ->assertOk()
+            ->assertSee('Mode baca saja')
+            ->getContent();
+
+        $this->assertMatchesRegularExpression('/<tbody[^>]*>(.*?)<\/tbody>/s', $adminHtml);
+        preg_match('/<tbody[^>]*>(.*?)<\/tbody>/s', $adminHtml, $tbodyMatch);
+        $tbodyHtml = $tbodyMatch[1] ?? '';
+        $this->assertStringNotContainsString('btn-rm-delete', $tbodyHtml);
+        $this->assertMatchesRegularExpression('/<input[^>]*disabled[^>]*class="rm-role/', $tbodyHtml);
+    }
 }

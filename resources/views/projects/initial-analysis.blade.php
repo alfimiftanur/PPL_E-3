@@ -287,7 +287,7 @@
                         <span>Tersimpan</span>
                     </span>
                 `;
-                document.getElementById('analysisStatusSub').textContent = analysis.updatedAt || 'Tercatat pada ENT-K-E3-01';
+                document.getElementById('analysisStatusSub').textContent = analysis.updatedAt || 'Analisis awal tercatat';
                 document.getElementById('bannerTitle').textContent = 'Analisis awal tersimpan.';
                 document.getElementById('bannerDesc').textContent = 'Data analisis awal telah dikunci melalui API dan siap dijadikan acuan pada Penyusunan Baseline Proyek.';
             } else {

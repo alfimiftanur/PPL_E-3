@@ -34,7 +34,7 @@
     </section>
 
     <div class="mt-4 rounded-xl border border-[#cfe0ff] bg-[#eef4ff] px-4 py-3 text-[12.5px] text-nimbus-primary">
-        Daftar pekerjaan berasal dari Deliverable Matrix pada baseline (asumsi). Estimasi berupa perkiraan lama pengerjaan dalam satuan jam.
+        Daftar pekerjaan berasal dari Deliverable Matrix pada baseline. Estimasi berupa perkiraan lama pengerjaan dalam satuan jam.
     </div>
 
     <!-- TABLE CARD -->
