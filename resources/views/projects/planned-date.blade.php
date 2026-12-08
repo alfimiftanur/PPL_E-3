@@ -282,10 +282,10 @@
             }
         }
 
-        function previewH1FromIso(isoDate) {
-            if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return;
+        function computeH1Summary(isoDate) {
+            if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return null;
             const d = new Date(isoDate + 'T00:00:00');
-            if (Number.isNaN(d.getTime())) return;
+            if (Number.isNaN(d.getTime())) return null;
             d.setDate(d.getDate() - 1);
             while (d.getDay() === 0 || d.getDay() === 6) {
                 d.setDate(d.getDate() - 1);
@@ -294,8 +294,17 @@
             const mm = String(d.getMonth() + 1).padStart(2, '0');
             const dd = String(d.getDate()).padStart(2, '0');
             const dayNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-            if (dueDateDisplay) dueDateDisplay.textContent = `${yyyy}-${mm}-${dd}`;
-            if (dueDayName) dueDayName.textContent = `(${dayNames[d.getDay()]})`;
+            return {
+                dueDateH1: `${yyyy}-${mm}-${dd}`,
+                dueDayName: dayNames[d.getDay()],
+            };
+        }
+
+        function previewH1FromIso(isoDate) {
+            const summary = computeH1Summary(isoDate);
+            if (!summary) return;
+            if (dueDateDisplay) dueDateDisplay.textContent = summary.dueDateH1;
+            if (dueDayName) dueDayName.textContent = `(${summary.dueDayName})`;
         }
 
         // Load initial state from API
@@ -370,22 +379,48 @@
         const presets = @json($state['plannedDatePresets'] ?? []);
         let presetIndex = 0;
 
-        btnSave?.addEventListener('click', () => saveDateViaApi(input?.value || ''));
+        btnSave?.addEventListener('click', async () => {
+            const trimmed = String(input?.value || '').trim();
+            if (trimmed !== '') {
+                const h1 = computeH1Summary(trimmed);
+                const confirmed = await window.e3Confirm({
+                    type: 'info',
+                    title: 'Simpan Tanggal Rencana?',
+                    message: 'Pastikan tanggal mulai pelaksanaan dan tenggat H-1 otomatis sudah sesuai sebelum disimpan.',
+                    detail: h1
+                        ? `Tanggal Rencana: ${trimmed} | Tenggat H-1: ${h1.dueDateH1} (${h1.dueDayName})`
+                        : `Tanggal Rencana: ${trimmed}`,
+                    confirmText: 'Ya, Simpan Tanggal',
+                    cancelText: 'Periksa Lagi',
+                });
+                if (!confirmed) return;
+            }
+            await saveDateViaApi(trimmed);
+        });
         input?.addEventListener('change', () => {
             errorMsg.classList.add('hidden');
             previewH1FromIso(input.value);
         });
 
-        btnReset?.addEventListener('click', () => {
-            if (presets.length) {
-                presetIndex = (presetIndex + 1) % presets.length;
-                const nextDate = presets[presetIndex].plannedDate || '2026-10-19';
-                if (input) input.value = nextDate;
-                saveDateViaApi(nextDate, 'Tanggal Direset & Dihitung Ulang');
-            } else {
-                if (input) input.value = '2026-10-19';
-                saveDateViaApi('2026-10-19', 'Tanggal Direset & Dihitung Ulang');
-            }
+        btnReset?.addEventListener('click', async () => {
+            const nextIndex = presets.length ? (presetIndex + 1) % presets.length : 0;
+            const nextDate = presets.length ? (presets[nextIndex].plannedDate || '2026-10-19') : '2026-10-19';
+            const h1 = computeH1Summary(nextDate);
+            const confirmed = await window.e3Confirm({
+                type: 'warning',
+                title: 'Reset & Hitung Ulang Tanggal?',
+                message: 'Tanggal rencana saat ini akan diganti dengan jadwal preset berikutnya dan tenggat H-1 akan dihitung ulang.',
+                detail: h1
+                    ? `Tanggal Baru: ${nextDate} | Tenggat H-1: ${h1.dueDateH1} (${h1.dueDayName})`
+                    : `Tanggal Baru: ${nextDate}`,
+                confirmText: 'Ya, Reset Tanggal',
+                cancelText: 'Batal',
+            });
+            if (!confirmed) return;
+
+            presetIndex = nextIndex;
+            if (input) input.value = nextDate;
+            await saveDateViaApi(nextDate, 'Tanggal Direset & Dihitung Ulang');
         });
 
         // Project Plan Detail 4-tab switching & save
@@ -418,6 +453,23 @@
         });
 
         btnSaveDetail?.addEventListener('click', async () => {
+            const scopeVal = document.getElementById('scopeSectionInput')?.value || '';
+            const delivVal = document.getElementById('deliverableSectionInput')?.value || '';
+            const timeVal = document.getElementById('timelineSectionInput')?.value || '';
+            const roadVal = document.getElementById('roadmapSectionInput')?.value || '';
+
+            if (scopeVal.trim() && delivVal.trim() && timeVal.trim() && roadVal.trim()) {
+                const confirmed = await window.e3Confirm({
+                    type: 'info',
+                    title: 'Simpan Project Plan?',
+                    message: 'Pastikan seluruh bagian Scope, Deliverable, Timeline, dan Roadmap sudah terisi dengan tepat sebelum disimpan.',
+                    detail: '4 dari 4 bagian terisi (Scope, Deliverable, Timeline, Roadmap)',
+                    confirmText: 'Ya, Simpan Plan',
+                    cancelText: 'Periksa Lagi',
+                });
+                if (!confirmed) return;
+            }
+
             btnSaveDetail.disabled = true;
             btnSaveDetail.textContent = 'Menyimpan...';
             try {
@@ -425,10 +477,10 @@
                     method: 'POST',
                     headers: HEADERS,
                     body: JSON.stringify({
-                        scopeSection: document.getElementById('scopeSectionInput')?.value || '',
-                        deliverableSection: document.getElementById('deliverableSectionInput')?.value || '',
-                        timelineSection: document.getElementById('timelineSectionInput')?.value || '',
-                        roadmapSection: document.getElementById('roadmapSectionInput')?.value || '',
+                        scopeSection: scopeVal,
+                        deliverableSection: delivVal,
+                        timelineSection: timeVal,
+                        roadmapSection: roadVal,
                     }),
                 });
                 const payload = await res.json().catch(() => ({}));

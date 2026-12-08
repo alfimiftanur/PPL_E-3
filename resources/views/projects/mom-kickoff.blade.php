@@ -267,10 +267,20 @@
 
         btnDraft?.addEventListener('click', () => submitMom(false));
         btnComplete?.addEventListener('click', async () => {
+            const checks = document.querySelectorAll('.ap-check');
+            let approvedCount = 0;
+            checks.forEach((cb) => {
+                if (cb.checked) approvedCount++;
+            });
+            const pickedFile = fileInput?.files?.[0]?.name || '';
+            const existingFile = existingInput?.value ? String(existingInput.value).split(/[\\/]/).pop() : '';
+            const attachmentSummary = pickedFile || existingFile || 'Belum dipilih';
+
             const confirmed = await window.e3Confirm({
                 type: 'info',
                 title: 'Tetapkan Kickoff Selesai?',
                 message: 'Status kickoff akan diselesaikan dan proyek ditandai siap eksekusi (readyForExecution = true) untuk modul E-4.',
+                detail: `Persetujuan: ${approvedCount} dari ${checks.length} stakeholder | Lampiran: ${attachmentSummary}`,
                 confirmText: 'Ya, Tetapkan Selesai',
                 cancelText: 'Batal',
             });

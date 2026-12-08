@@ -641,6 +641,19 @@
                 return;
             }
 
+            const scopeCount = collected.matrices.scope ? collected.matrices.scope.length : 0;
+            const delivCount = collected.matrices.deliverable ? collected.matrices.deliverable.length : 0;
+            const timeCount = collected.matrices.timeline ? collected.matrices.timeline.length : 0;
+            const confirmed = await window.e3Confirm({
+                type: 'info',
+                title: 'Simpan Versi Baseline?',
+                message: 'Perubahan pada Scope, Deliverable, dan Timeline akan disimpan sebagai versi baseline terbaru untuk ditinjau dan disetujui.',
+                detail: `Scope: ${scopeCount} baris | Deliverable: ${delivCount} baris | Timeline: ${timeCount} baris`,
+                confirmText: 'Ya, Simpan Baseline',
+                cancelText: 'Periksa Lagi',
+            });
+            if (!confirmed) return;
+
             let lockedAfterResponse = isInitiallyLocked;
             btnSaveBaseline.disabled = true;
             if (btnSaveDraft) btnSaveDraft.disabled = true;

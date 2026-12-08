@@ -220,7 +220,11 @@ class UiConsistencyAndUploadsTest extends TestCase
         $confirmRoutes = [
             '/projects/initial-analysis',
             '/projects/baseline-setup',
+            '/projects/planned-date',
             '/projects/baseline-review',
+            '/projects/technical-plan',
+            '/projects/resource-matrix',
+            '/projects/kickoff-agenda',
             '/projects/mom-kickoff',
         ];
 
