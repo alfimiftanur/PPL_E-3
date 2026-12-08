@@ -272,4 +272,22 @@ class UiConsistencyAndUploadsTest extends TestCase
         $this->assertStringNotContainsString('btn-rm-delete', $tbodyHtml);
         $this->assertMatchesRegularExpression('/<input[^>]*disabled[^>]*class="rm-role/', $tbodyHtml);
     }
+
+    public function test_ringkasan_data_sidebar_menu_and_overview_redirect_follow_plan_read_permission(): void
+    {
+        config(['services.auth.mock_role' => 'PM']);
+
+        $this->get('/projects/initial-analysis')
+            ->assertOk()
+            ->assertSee('Ringkasan Data')
+            ->assertSee('href="'.route('projects.overview').'"', false);
+
+        $this->get('/overview')->assertRedirect(route('projects.overview'));
+
+        config(['services.auth.mock_role' => 'TW']);
+
+        $this->get('/projects/raci-matrix')
+            ->assertOk()
+            ->assertDontSee('href="'.route('projects.overview').'"', false);
+    }
 }
