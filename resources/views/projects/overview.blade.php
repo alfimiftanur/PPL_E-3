@@ -38,13 +38,21 @@
         @if (! empty($f2))
             @if ($f2['ok'])
                 <p class="text-[12px] text-nimbus-slate mt-1">Sumber data SDM: F-2 (GET /api/v1/referensi/sdm/{employeeId}), mode nyata.</p>
+            @elseif (($f2['code'] ?? '') === 'EMPLOYEE_NOT_FOUND')
+                <p class="text-[12.5px] text-[#b45309] bg-[#fef3c7] border border-[#f59e0b]/60 rounded-lg px-3 py-2 mt-2">
+                    Data PM tidak ditemukan di F-2 ({{ $f2['code'] }}).
+                </p>
             @elseif (in_array($f2['code'] ?? '', ['F2_UNAUTHORIZED', 'F2_FORBIDDEN'], true))
                 <p class="text-[12.5px] text-[#b45309] bg-[#fef3c7] border border-[#f59e0b]/60 rounded-lg px-3 py-2 mt-2">
-                    Akses referensi SDM ditolak oleh F-2 ({{ $f2['code'] }}). Pastikan token sesi F-1 valid.
+                    Akses ke F-2 ditolak ({{ $f2['code'] }}). Pastikan token sesi F-1 valid.
+                </p>
+            @elseif (($f2['code'] ?? '') === 'F2_UNREACHABLE')
+                <p class="text-[12.5px] text-[#b45309] bg-[#fef3c7] border border-[#f59e0b]/60 rounded-lg px-3 py-2 mt-2">
+                    Referensi SDM F-2 tidak terjangkau ({{ $f2['code'] }}).
                 </p>
             @else
                 <p class="text-[12.5px] text-[#b45309] bg-[#fef3c7] border border-[#f59e0b]/60 rounded-lg px-3 py-2 mt-2">
-                    Referensi SDM F-2 tidak terjangkau ({{ $f2['code'] }}).
+                    Referensi SDM F-2 mengembalikan galat ({{ $f2['code'] }}).
                 </p>
             @endif
         @endif

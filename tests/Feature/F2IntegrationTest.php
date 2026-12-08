@@ -58,8 +58,9 @@ class F2IntegrationTest extends TestCase
 
         $this->get('/projects/overview')
             ->assertOk()
-            ->assertSee('Referensi SDM F-2 tidak terjangkau')
-            ->assertSee('EMPLOYEE_NOT_FOUND');
+            ->assertSee('Data PM tidak ditemukan di F-2')
+            ->assertSee('EMPLOYEE_NOT_FOUND')
+            ->assertDontSee('tidak terjangkau');
     }
 
     public function test_f2_tidak_terjangkau_menampilkan_pesan_tanpa_crash(): void
@@ -140,7 +141,7 @@ class F2IntegrationTest extends TestCase
 
         $this->get('/projects/overview')
             ->assertOk()
-            ->assertSee('Akses referensi SDM ditolak oleh F-2')
+            ->assertSee('Akses ke F-2 ditolak')
             ->assertSee('F2_UNAUTHORIZED')
             ->assertDontSee('Referensi SDM F-2 tidak terjangkau');
     }

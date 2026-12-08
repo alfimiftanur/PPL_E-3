@@ -10,6 +10,7 @@ use App\Services\ProjectWorkflowService;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -500,6 +501,7 @@ class ProjectWorkflowController extends ProjectEndpoint
             return $error;
         }
 
+        $uploadedPath = null;
         if ($request->hasFile('momFile')) {
             $validator = Validator::make($request->all(), [
                 'momFile' => ['file', 'max:10240', 'mimes:pdf,doc,docx,png,jpg,jpeg'],
@@ -534,6 +536,7 @@ class ProjectWorkflowController extends ProjectEndpoint
             $ext = in_array($guessedExt, $allowedExtensions, true) ? $guessedExt : 'pdf';
             $storedName = $origBase.'-'.now('Asia/Jakarta')->format('YmdHis').'.'.$ext;
             $attachment = (string) $file->storeAs("mom-attachments/{$projectId}", $storedName, 'public');
+            $uploadedPath = $attachment !== '' ? $attachment : null;
         } else {
             $attachment = (string) $request->input('momAttachment', '');
         }
@@ -552,6 +555,8 @@ class ProjectWorkflowController extends ProjectEndpoint
         $payload = $result['payload'];
         if ($result['ok']) {
             $payload['executionReadiness'] = $this->data->executionReadiness($projectId);
+        } elseif ($uploadedPath !== null) {
+            Storage::disk('public')->delete($uploadedPath);
         }
 
         return response()->json($payload, $result['status']);
