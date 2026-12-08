@@ -207,9 +207,14 @@ class UiConsistencyAndUploadsTest extends TestCase
         foreach ($interactiveRoutes as $path) {
             $html = $this->get($path)->assertOk()->getContent();
             $this->assertStringContainsString('id="e3ModalBackdrop"', $html, "Modal global tidak ditemukan pada {$path}");
+            $this->assertStringContainsString('id="e3ModalAccentBar"', $html, "Accent bar modal tidak ditemukan pada {$path}");
+            $this->assertStringContainsString('id="e3ModalBadge"', $html, "Badge modal tidak ditemukan pada {$path}");
+            $this->assertStringContainsString('id="e3ModalCloseBtn"', $html, "Tombol tutup modal tidak ditemukan pada {$path}");
             $this->assertStringContainsString('window.e3Alert', $html, "Helper window.e3Alert tidak ditemukan pada {$path}");
             $this->assertStringContainsString('window.e3Confirm', $html, "Helper window.e3Confirm tidak ditemukan pada {$path}");
             $this->assertStringContainsString('window.e3Alert(', $html, "Pemanggilan window.e3Alert( belum terpasang pada {$path}");
+            $this->assertMatchesRegularExpression('/id="e3ModalCancelBtn"[^>]*hidden[^>]*class="hidden\b(?![^"]*\binline-flex\b)/', $html, "Tombol Batal modal berpotensi bentrok kelas display pada {$path}");
+            $this->assertMatchesRegularExpression('/id="e3ModalActionLink"[^>]*hidden[^>]*class="hidden\b(?![^"]*\binline-flex\b)/', $html, "Tautan aksi modal berpotensi bentrok kelas display pada {$path}");
         }
 
         $confirmRoutes = [
