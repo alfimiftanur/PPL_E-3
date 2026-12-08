@@ -8,6 +8,7 @@ use App\Models\Project;
 use App\Services\ProjectData;
 use App\Services\ProjectWorkflowService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class IntegrationContractAndFixesTest extends TestCase
@@ -282,15 +283,73 @@ class IntegrationContractAndFixesTest extends TestCase
     public function test_seeded_pm_account_id_and_default_actor_align_with_f1_active_pm(): void
     {
         $f1ActivePmAccountId = '01929b4a-e567-73bb-8c78-6a7b8c9d0e14';
+        $f2ActivePmEmployeeId = '01929b4a-5f10-7a22-9d44-3c8f1b2e7a98';
 
         $this->assertSame($f1ActivePmAccountId, ProjectWorkflowService::DEFAULT_PM_USER_ID);
-        $this->assertSame($f1ActivePmAccountId, Project::findOrFail(self::READY_PROJECT_ID)->pm_user_id);
-        $this->assertSame($f1ActivePmAccountId, Project::findOrFail(self::DRAFT_PROJECT_ID)->pm_user_id);
+
+        $readyProject = Project::findOrFail(self::READY_PROJECT_ID);
+        $draftProject = Project::findOrFail(self::DRAFT_PROJECT_ID);
+        $this->assertSame($f1ActivePmAccountId, $readyProject->pm_user_id);
+        $this->assertSame($f2ActivePmEmployeeId, $readyProject->pm_employee_id);
+        $this->assertSame($f1ActivePmAccountId, $draftProject->pm_user_id);
+        $this->assertSame($f2ActivePmEmployeeId, $draftProject->pm_employee_id);
+
+        $uiSeed = json_decode((string) file_get_contents(base_path('data/ui_seed.json')), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame($f1ActivePmAccountId, $uiSeed['project']['pmUserId'] ?? null);
+        $this->assertSame($f2ActivePmEmployeeId, $uiSeed['project']['pmEmployeeId'] ?? null);
+
+        $catalogById = collect($uiSeed['projectsCatalog'] ?? [])->keyBy('projectId');
+        $this->assertSame($f1ActivePmAccountId, $catalogById->get(self::READY_PROJECT_ID)['pmUserId'] ?? null);
+        $this->assertSame($f2ActivePmEmployeeId, $catalogById->get(self::READY_PROJECT_ID)['pmEmployeeId'] ?? null);
+        $this->assertSame($f1ActivePmAccountId, $catalogById->get(self::DRAFT_PROJECT_ID)['pmUserId'] ?? null);
+        $this->assertSame($f2ActivePmEmployeeId, $catalogById->get(self::DRAFT_PROJECT_ID)['pmEmployeeId'] ?? null);
 
         $approvedBaseline = Baseline::where('project_id', self::READY_PROJECT_ID)
             ->where('version', 1)
             ->firstOrFail();
         $this->assertSame($f1ActivePmAccountId, $approvedBaseline->created_by);
         $this->assertSame($f1ActivePmAccountId, $approvedBaseline->approved_by);
+    }
+
+    public function test_overview_uses_official_d1_pm_employee_id_when_d1_and_f2_are_in_real_mode(): void
+    {
+        $officialD1PmEmployeeId = '01929b4a-5f10-7a22-9d44-3c8f1b2e7a01';
+        $seededPmEmployeeId = '01929b4a-5f10-7a22-9d44-3c8f1b2e7a98';
+
+        config([
+            'services.d1.mode' => 'real',
+            'services.d1.base_url' => 'http://d1.test/api/v1',
+            'services.f2.mode' => 'real',
+            'services.f2.base_url' => 'http://f2.test/api/v1',
+        ]);
+
+        Http::fake([
+            'd1.test/api/v1/projects/*' => Http::response([
+                'projectId' => self::READY_PROJECT_ID,
+                'canonicalCode' => '202601',
+                'projectName' => 'Implementasi Sistem ERP Cloud Phase 1',
+                'clientName' => 'PT Fikri Solusi Mandiri',
+                'pmEmployeeId' => $officialD1PmEmployeeId,
+                'pmName' => 'Haekal Khadafy',
+                'status' => 'REGISTERED',
+                'active' => true,
+            ], 200),
+            'f2.test/api/v1/referensi/sdm/*' => Http::response([
+                'employeeId' => $officialD1PmEmployeeId,
+                'nomorPegawai' => 'SDM-2026-001',
+                'namaLengkap' => 'Sandy Walsh',
+                'namaJabatan' => 'Project Manager',
+                'statusKerja' => 'karyawan',
+            ], 200),
+        ]);
+
+        $this->get('/projects/overview?projectId='.self::READY_PROJECT_ID)
+            ->assertOk()
+            ->assertSee('Sandy Walsh')
+            ->assertSee('Project Manager')
+            ->assertDontSee($seededPmEmployeeId);
+
+        Http::assertSent(fn ($request) => $request->url() === 'http://f2.test/api/v1/referensi/sdm/'.$officialD1PmEmployeeId);
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), $seededPmEmployeeId));
     }
 }
