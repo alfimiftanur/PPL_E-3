@@ -1,0 +1,35 @@
+BUG-INT-24 - F-2 fail-open pada PATCH /api/v1/sdm/{employeeId}/kontak
+Diuji: 9 Desember 2026, 03.03-03.05 WIB, oleh Alfi Mifta Nurhakim (E-3)
+Versi: F-2 253fd46 (lokal, port 8080, PostgreSQL docker f2-postgres), F-1 4b7c6eb (lokal, port 4100)
+
+Pelaku : dwi.saputra, roleCode EMPLOYEE, accountId 01929b4a-83a1-7d55-8b12-9f7c2e4a6b10,
+         employeeId 01929b4a-5f10-7a22-9d44-3c8f1b2e7a92 (Dwi Saputra)
+Target : employeeId 01929b4a-5f10-7a22-9d44-3c8f1b2e7a01 (Sandy Walsh), pegawai lain
+Token  : JWT F-1 asli milik dwi.saputra (tidak dicantumkan)
+Body   : {"nomorTelepon": "080000000025"}
+
+Langkah dan hasil
+1. F-1 hidup  -> 403 "Akses ditolak: Anda tidak dapat mengubah profil SDM milik pegawai lain."
+               (F2-01a). Tidak ada baris audit; nomor Sandy tidak berubah.
+2. F-1 dimatikan (Ctrl+C), permintaan yang sama dikirim ulang
+             -> 200 "Kontak profil SDM berhasil diperbarui." (F2-01b)
+
+Jejak audit F-2 (SELECT ... FROM audit_logs, waktu WIB)
+event_id                             | waktu_wib               | actor_id                             | actor_role | aksi                | object_id                            | hasil    | tel_sebelum  | tel_sesudah
+01a25742-8b84-7b0b-a65e-e76659c25d7a | 2026-12-09 03:05:08.612 | 01929b4a-83a1-7d55-8b12-9f7c2e4a6b10 | EMPLOYEE   | UBAH_KONTAK_MANDIRI | 01929b4a-5f10-7a22-9d44-3c8f1b2e7a01 | BERHASIL | 080000000024 | 080000000025
+correlation_id: 01a25742-8b63-79a8-a420-41622928b400
+
+Isi profil_sdm target setelah langkah 2
+01929b4a-5f10-7a22-9d44-3c8f1b2e7a01 | Sandy Walsh | 080000000025 | updated 2026-12-09 03:05:08 WIB
+
+Kesimpulan
+EMPLOYEE berhasil mengubah kontak pegawai lain ketika F-1 tidak terjangkau. Pemeriksaan pemilik
+profil di sdm.controller.ts (updateKontakMandiri, baris 492-520) hanya menolak bila employeeId
+pemanggil berhasil didapat dari F-1; bila gagal, pemeriksaan dilewati (fail-open).
+
+Catatan
+- Dua permintaan sebelumnya (02.55.20 dan 02.59.15 WIB, nomor 080000000024) memakai token
+  super.admin (ADMIN) karena Postman mewarisi token koleksi; keduanya sah untuk ADMIN dan
+  bukan bagian dari bukti bug ini.
+- Setelah uji, nomor Sandy Walsh dikembalikan ke nilai seed 081234567890 langsung di database
+  lokal (UPDATE profil_sdm), tanpa baris audit F-2.
