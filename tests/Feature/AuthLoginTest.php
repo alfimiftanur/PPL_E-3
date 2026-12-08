@@ -152,6 +152,81 @@ class AuthLoginTest extends TestCase
         ])->assertRedirect('/login')->assertSessionHasErrors('login');
     }
 
+    public function test_authenticated_pages_send_no_store_cache_headers_to_block_back_after_logout(): void
+    {
+        $pmUuid = '01924b1e-7f32-7c40-8a01-9c0010100188';
+        $jwt = $this->createJwt(['accountId' => $pmUuid, 'roleCode' => 'PM']);
+
+        Http::fake([
+            'f1.test/auth/login' => Http::response([
+                'accessToken' => $jwt,
+                'tokenType' => 'Bearer',
+                'expiresIn' => 3600,
+                'account' => ['accountId' => $pmUuid, 'name' => 'PM Uji', 'roleCode' => 'PM'],
+            ], 200),
+        ]);
+
+        $loginRes = $this->post('/login', [
+            'emailOrUsername' => 'pm.uji',
+            'password' => 'Password123!',
+        ])->assertRedirect('/projects/initial-analysis');
+
+        $cookieValue = $loginRes->getCookie((string) config('session.cookie'), true)->getValue();
+        $pageRes = $this->withCredentials()
+            ->withCookie((string) config('session.cookie'), $cookieValue)
+            ->get('/projects/initial-analysis')
+            ->assertOk();
+
+        $cacheControl = (string) $pageRes->headers->get('Cache-Control');
+        $this->assertStringContainsString('no-store', $cacheControl);
+        $this->assertStringContainsString('no-cache', $cacheControl);
+        $this->assertSame('no-cache', $pageRes->headers->get('Pragma'));
+    }
+
+    public function test_login_clears_unauthorized_intended_url_and_redirects_to_role_default(): void
+    {
+        $empUuid = '01924b1e-7f32-7c40-8a01-9c0010100211';
+        $empJwt = $this->createJwt(['accountId' => $empUuid, 'roleCode' => 'EMPLOYEE']);
+        $tlUuid = '01924b1e-7f32-7c40-8a01-9c0010100212';
+        $tlJwt = $this->createJwt(['accountId' => $tlUuid, 'roleCode' => 'TL']);
+
+        Http::fake([
+            'f1.test/auth/login' => Http::sequence()
+                ->push([
+                    'accessToken' => $empJwt,
+                    'account' => ['accountId' => $empUuid, 'name' => 'Dwi Employee', 'roleCode' => 'EMPLOYEE'],
+                ], 200)
+                ->push([
+                    'accessToken' => $tlJwt,
+                    'account' => ['accountId' => $tlUuid, 'name' => 'Amaliyah TL', 'roleCode' => 'TL'],
+                ], 200),
+        ]);
+
+        // EMPLOYEE mencoba halaman khusus plan.read -> diarahkan ke /login, lalu login -> masuk RACI (bukan 403)
+        $this->get('/projects/initial-analysis')->assertRedirect('/login');
+        $this->post('/login', [
+            'emailOrUsername' => 'dwi.saputra',
+            'password' => 'Password123!',
+        ])->assertRedirect('/projects/raci-matrix');
+
+        $this->post('/logout')->assertRedirect('/login');
+
+        // TL mencoba halaman khusus audit.read -> login -> masuk default plan.read (bukan 403)
+        $this->get('/projects/audit-log')->assertRedirect('/login');
+        $this->post('/login', [
+            'emailOrUsername' => 'amaliyah.tl',
+            'password' => 'Password123!',
+        ])->assertRedirect('/projects/initial-analysis');
+    }
+
+    public function test_env_example_uses_persistent_cache_store_for_rate_limiter(): void
+    {
+        $envExample = file_get_contents(base_path('.env.example'));
+        $this->assertIsString($envExample);
+        $this->assertStringContainsString('CACHE_STORE=file', $envExample);
+        $this->assertStringNotContainsString('CACHE_STORE=array', $envExample);
+    }
+
     private function createJwt(array $claims): string
     {
         $headerB64 = rtrim(strtr(base64_encode(json_encode(['alg' => 'HS256', 'typ' => 'JWT'])), '+/', '-_'), '=');

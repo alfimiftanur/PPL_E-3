@@ -13,6 +13,8 @@ Route::get('/', function (Request $request) {
     return redirect()->route($canPlanRead ? 'projects.initial-analysis' : 'projects.raci-matrix');
 })->middleware('f1.session');
 
+Route::get('/overview', fn () => redirect()->route('projects.overview'))->middleware('f1.session');
+
 // Form login E-3: kredensial diperiksa F-1 (POST /auth/login); JWT disimpan di sesi server.
 Route::get('/login', [LoginController::class, 'show'])->name('login');
 Route::post('/login', [LoginController::class, 'login'])->name('login.attempt');
