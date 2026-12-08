@@ -275,13 +275,28 @@
                             <th class="py-3 px-4 rounded-r-lg w-[80px] text-center">AKSI</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-[#f1f5f9] text-[13px]">
+                    <tbody id="timelineTableBody" class="divide-y divide-[#f1f5f9] text-[13px]">
                         @foreach($timelineRows as $idx => $row)
-                        <tr>
+                        @php
+                            $startVal = (string) ($row['startDate'] ?? '');
+                            $endVal = (string) ($row['endDate'] ?? '');
+                            if (($startVal === '' || $endVal === '') && preg_match_all('/\d{4}-\d{2}-\d{2}/', (string) ($row['description'] ?? ''), $dateMatches)) {
+                                $startVal = $startVal !== '' ? $startVal : ($dateMatches[0][0] ?? '');
+                                $endVal = $endVal !== '' ? $endVal : ($dateMatches[0][1] ?? '');
+                            }
+                        @endphp
+                        <tr data-code="{{ $row['code'] ?? '' }}">
                             <td class="py-4 px-4 font-mono text-[12.5px] font-semibold text-nimbus-slate">#{{ str_pad((string) ($idx + 1), 2, '0', STR_PAD_LEFT) }}</td>
-                            <td class="py-4 px-4"><input type="text" value="{{ $row['module'] }}" @disabled($isBaselineLocked) class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" /></td>
-                            <td class="py-4 px-4"><input type="text" value="{{ $row['description'] }}" @disabled($isBaselineLocked) class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-mono font-medium text-nimbus-ink disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" /></td>
-                            <td class="py-4 px-4"><input type="text" value="{{ $row['picRole'] }}" @disabled($isBaselineLocked) class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink text-center disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" /></td>
+                            <td class="py-4 px-4"><input type="text" value="{{ $row['module'] }}" @disabled($isBaselineLocked) class="timeline-module w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" /></td>
+                            <td class="py-4 px-4">
+                                <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                                    <input type="date" value="{{ $startVal }}" aria-label="Tanggal mulai" @disabled($isBaselineLocked) class="timeline-start flex-1 min-w-[135px] rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-2.5 py-2 text-[12.5px] font-mono font-medium text-nimbus-ink focus:outline-none focus:border-nimbus-primary disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" />
+                                    <span class="text-[11.5px] font-semibold text-nimbus-muted shrink-0">s/d</span>
+                                    <input type="date" value="{{ $endVal }}" aria-label="Tanggal selesai" @disabled($isBaselineLocked) class="timeline-end flex-1 min-w-[135px] rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-2.5 py-2 text-[12.5px] font-mono font-medium text-nimbus-ink focus:outline-none focus:border-nimbus-primary disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" />
+                                    <span class="timeline-duration inline-flex items-center px-2 py-1 rounded-md bg-[#eef4ff] text-nimbus-primary font-mono text-[11px] font-semibold whitespace-nowrap shrink-0">-</span>
+                                </div>
+                            </td>
+                            <td class="py-4 px-4"><input type="text" value="{{ $row['picRole'] }}" @disabled($isBaselineLocked) class="timeline-pic w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink text-center disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" /></td>
                             <td class="py-4 px-4 text-center">
                                 <span class="inline-flex items-center justify-center p-2 text-red-600 {{ $isBaselineLocked ? 'opacity-40' : '' }}"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></span>
                             </td>
@@ -385,6 +400,47 @@
         }
 
         const deliverableBody = document.getElementById('deliverableTableBody');
+        const timelineBody = document.getElementById('timelineTableBody');
+
+        function countWorkDays(startStr, endStr) {
+            if (!startStr || !endStr) return null;
+            const start = new Date(startStr + 'T00:00:00');
+            const end = new Date(endStr + 'T00:00:00');
+            if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start) {
+                return null;
+            }
+            let days = 0;
+            const cur = new Date(start);
+            while (cur <= end) {
+                const day = cur.getDay();
+                if (day !== 0 && day !== 6) days++;
+                cur.setDate(cur.getDate() + 1);
+            }
+            return days;
+        }
+
+        function updateTimelineDuration(tr) {
+            const badge = tr.querySelector('.timeline-duration');
+            if (!badge) return;
+            const startStr = tr.querySelector('.timeline-start')?.value || '';
+            const endStr = tr.querySelector('.timeline-end')?.value || '';
+            if (startStr && endStr && endStr < startStr) {
+                badge.textContent = 'Tanggal tidak valid';
+                badge.className = 'timeline-duration inline-flex items-center px-2 py-1 rounded-md bg-red-100 text-red-700 font-mono text-[11px] font-semibold whitespace-nowrap shrink-0';
+                return;
+            }
+            const days = countWorkDays(startStr, endStr);
+            badge.className = 'timeline-duration inline-flex items-center px-2 py-1 rounded-md bg-[#eef4ff] text-nimbus-primary font-mono text-[11px] font-semibold whitespace-nowrap shrink-0';
+            badge.textContent = days !== null ? `${days} Hari Kerja` : '-';
+        }
+
+        if (timelineBody) {
+            timelineBody.querySelectorAll('tr').forEach(updateTimelineDuration);
+            timelineBody.addEventListener('change', (e) => {
+                const tr = e.target.closest('tr');
+                if (tr) updateTimelineDuration(tr);
+            });
+        }
 
         function readMatrixRows(tbody) {
             const rows = [];
@@ -405,13 +461,59 @@
             return rows;
         }
 
+        function readTimelineRows(tbody) {
+            const rows = [];
+            if (!tbody) return { rows, error: null };
+            let error = null;
+
+            tbody.querySelectorAll('tr').forEach((tr, idx) => {
+                const moduleVal = tr.querySelector('.timeline-module')?.value || '';
+                const startVal = tr.querySelector('.timeline-start')?.value || '';
+                const endVal = tr.querySelector('.timeline-end')?.value || '';
+                const picVal = tr.querySelector('.timeline-pic')?.value || '';
+
+                if (startVal && endVal && endVal < startVal && !error) {
+                    error = `Tanggal selesai timeline baris #${idx + 1} harus sama atau setelah tanggal mulai.`;
+                }
+
+                const days = countWorkDays(startVal, endVal);
+                let description = '';
+                if (startVal && endVal) {
+                    description = `${startVal} s/d ${endVal}` + (days !== null ? ` (${days} Hari Kerja)` : '');
+                } else if (startVal || endVal) {
+                    description = startVal || endVal;
+                }
+
+                rows.push({
+                    rowId: idx + 1,
+                    code: tr.dataset.code || null,
+                    module: moduleVal,
+                    description,
+                    startDate: startVal || null,
+                    endDate: endVal || null,
+                    picRole: picVal,
+                });
+            });
+
+            return { rows, error };
+        }
+
         function collectMatricesPayload() {
             const matrices = { scope: readMatrixRows(scopeBody) };
             if (deliverableBody) {
                 matrices.deliverable = readMatrixRows(deliverableBody);
             }
+            if (timelineBody) {
+                const timelineResult = readTimelineRows(timelineBody);
+                if (timelineResult.error) {
+                    return { matrices: null, error: timelineResult.error };
+                }
+                if (timelineResult.rows.length > 0) {
+                    matrices.timeline = timelineResult.rows;
+                }
+            }
 
-            return matrices;
+            return { matrices, error: null };
         }
 
         function firstPayloadError(payload, fallbackMessage) {
@@ -495,7 +597,11 @@
 
         document.getElementById('btnSaveBaseline')?.addEventListener('click', async () => {
             const PROJECT_ID = @json($state['project']['projectId'] ?? '01924b1e-7f32-7a81-9b12-45e8a1234567');
-            const matrices = collectMatricesPayload();
+            const collected = collectMatricesPayload();
+            if (collected.error) {
+                showSetupFeedback('error', collected.error);
+                return;
+            }
 
             try {
                 const res = await fetch(`/api/v1/projects/${PROJECT_ID}/baselines`, {
@@ -507,7 +613,7 @@
                     },
                     body: JSON.stringify({
                         incrementVersion: true,
-                        matrices,
+                        matrices: collected.matrices,
                     }),
                 });
                 const payload = await res.json().catch(() => ({}));
@@ -534,7 +640,12 @@
 
         document.getElementById('btnSaveDraft')?.addEventListener('click', async () => {
             const PROJECT_ID = @json($state['project']['projectId'] ?? '01924b1e-7f32-7a81-9b12-45e8a1234567');
-            const matrices = collectMatricesPayload();
+            const collected = collectMatricesPayload();
+            if (collected.error) {
+                showSetupFeedback('error', collected.error);
+                return;
+            }
+
             try {
                 const res = await fetch(`/api/v1/projects/${PROJECT_ID}/baselines`, {
                     method: 'POST',
@@ -543,7 +654,7 @@
                         'Content-Type': 'application/json',
                         'Accept': 'application/json',
                     },
-                    body: JSON.stringify({ incrementVersion: false, matrices }),
+                    body: JSON.stringify({ incrementVersion: false, matrices: collected.matrices }),
                 });
                 const payload = await res.json().catch(() => ({}));
                 if (res.ok && payload.baseline) {
