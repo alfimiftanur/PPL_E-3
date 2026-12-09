@@ -264,7 +264,9 @@ class D1IntegrationTest extends TestCase
             ->assertSee('Integrasi Sistem Gudang &amp; Otomasi Logistik', false)
             ->assertSee('PT Haekal Kreasi Nusantara')
             ->assertSee('UNDER_REVIEW')
-            ->assertSee('Kode: Belum terbit')
+            ->assertSee('Kode: -')
+            ->assertDontSee('PRJ-ANU-2026-001')
+            ->assertDontSee('Sistem Terpadu Nimbus Core Enterprise ERP')
             ->getContent();
         $this->assertMatchesRegularExpression('/const\s+PROJECT_ID\s*=\s*"'.$draftId.'"/', $draftHtml);
 
