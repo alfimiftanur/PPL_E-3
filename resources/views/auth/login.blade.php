@@ -52,7 +52,7 @@
                     <label for="emailOrUsername" class="block text-[12.5px] font-semibold mb-1.5">Email atau username</label>
                     <input id="emailOrUsername" name="emailOrUsername" type="text" autocomplete="username" required
                         value="{{ old('emailOrUsername') }}" @disabled($mockMode) autofocus
-                        placeholder="contoh: super.admin"
+                        placeholder="Masukkan email atau username"
                         class="w-full h-10 px-3 rounded-lg border border-nimbus-border bg-white text-[13.5px] focus:outline-none focus:ring-2 focus:ring-nimbus-primary/30 focus:border-nimbus-primary disabled:bg-nimbus-subtle disabled:text-nimbus-muted">
                 </div>
 
