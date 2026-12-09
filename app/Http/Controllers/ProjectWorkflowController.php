@@ -34,13 +34,16 @@ class ProjectWorkflowController extends ProjectEndpoint
     public function showInitialAnalysis(Request $request): View
     {
         $projectId = $this->resolveWebProjectId($request);
+        $state = $this->workflow->getState($projectId);
+        ['state' => $state, 'd1' => $d1] = $this->resolveProjectWithD1($request, $projectId, $state, true);
 
         return view('projects.initial-analysis', [
             'activeMenu' => 'initial-analysis',
             'breadcrumb' => 'Analisis Awal',
             'breadcrumbSeparator' => '/',
             'breadcrumbActiveStyle' => 'solid',
-            'state' => $this->workflow->getState($projectId),
+            'state' => $state,
+            'd1' => $d1,
             'canWrite' => $this->hasPermission($request, 'plan.write'),
         ]);
     }
@@ -94,25 +97,14 @@ class ProjectWorkflowController extends ProjectEndpoint
     {
         $projectId = $this->resolveWebProjectId($request);
         $state = $this->workflow->getState($projectId);
-        $d1 = null;
         $f2 = null;
 
-        $sessionJwt = $request->hasSession() ? trim((string) $request->session()->get('f1.jwt', '')) : '';
-        $forwardToken = $sessionJwt !== '' ? $sessionJwt : null;
-        $correlationId = trim((string) $request->attributes->get('correlation_id', ''));
-        if ($correlationId === '') {
-            $correlationId = Str::uuid7()->toString();
-            $request->attributes->set('correlation_id', $correlationId);
-        }
-
-        if ($this->d1->isReal()) {
-            $d1 = $this->d1->find($projectId, $forwardToken, $correlationId);
-
-            // Tidak disimpan permanen; hanya untuk tampilan ringkasan ini.
-            $state['project'] = $d1['ok']
-                ? array_merge($state['project'] ?? [], $d1['project'])
-                : ['projectId' => $projectId];
-        }
+        [
+            'state' => $state,
+            'd1' => $d1,
+            'forwardToken' => $forwardToken,
+            'correlationId' => $correlationId,
+        ] = $this->resolveProjectWithD1($request, $projectId, $state, false);
 
         if ($this->f2->isReal()) {
             $pmEmployeeId = (string) ($state['project']['pmEmployeeId'] ?? $state['project']['pmUserId'] ?? '');
@@ -121,7 +113,7 @@ class ProjectWorkflowController extends ProjectEndpoint
                 if ($f2['ok']) {
                     // Perkaya informasi nama PM dan jabatan resmi dari F-2
                     $state['project']['pmName'] = $f2['employee']['namaLengkap'] ?? ($state['project']['pmName'] ?? null);
-                    $state['project']['pmRole'] = $f2['employee']['namaJabatan'] ?? ($f2['employee']['jabatan'] ?? null);
+                    $state['project']['pmRole'] = $f2['employee']['namaJabatan'] ?? ($state['project']['jabatan'] ?? null);
                 }
             }
         }
@@ -135,6 +127,44 @@ class ProjectWorkflowController extends ProjectEndpoint
             'd1' => $d1,
             'f2' => $f2,
         ]);
+    }
+
+    /**
+     * Memperkaya data proyek dengan sumber D-1 ketika D1_MODE=real tanpa menyimpan permanen ke E-3.
+     *
+     * @return array{state: array<string, mixed>, d1: array<string, mixed>|null, forwardToken: string|null, correlationId: string}
+     */
+    private function resolveProjectWithD1(
+        Request $request,
+        string $projectId,
+        array $state,
+        bool $keepLocalFallbackOnFailure
+    ): array {
+        $d1 = null;
+        $sessionJwt = $request->hasSession() ? trim((string) $request->session()->get('f1.jwt', '')) : '';
+        $forwardToken = $sessionJwt !== '' ? $sessionJwt : null;
+        $correlationId = trim((string) $request->attributes->get('correlation_id', ''));
+        if ($correlationId === '') {
+            $correlationId = Str::uuid7()->toString();
+            $request->attributes->set('correlation_id', $correlationId);
+        }
+
+        if ($this->d1->isReal()) {
+            $d1 = $this->d1->find($projectId, $forwardToken, $correlationId);
+
+            if ($d1['ok']) {
+                $state['project'] = array_merge($state['project'] ?? [], $d1['project']);
+            } elseif (! $keepLocalFallbackOnFailure) {
+                $state['project'] = ['projectId' => $projectId];
+            }
+        }
+
+        return [
+            'state' => $state,
+            'd1' => $d1,
+            'forwardToken' => $forwardToken,
+            'correlationId' => $correlationId,
+        ];
     }
 
     public function showTechnicalPlan(Request $request): View
