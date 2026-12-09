@@ -1,0 +1,27 @@
+Uji ulang BUG-INT-23 (X-Correlation-Id diteruskan ke D-1 dan F-2)
+Tanggal : 9 Desember 2026, sekitar 13.15-13.16 WIB
+Penguji : Alfi Mifta Nurhakim
+Versi   : E-3 dev d664800 (merge PR #9, commit d1973bf)
+Layanan : D-1 lokal :3000 (D1_MODE=real), F-2 lokal :8080 (F2_MODE=real), F-1 lokal :4100
+Akun    : pm.uji (PM), halaman /projects/overview?projectId=01924b1e-7f32-7a81-9b12-45e8a1234567
+Sumber  : storage/logs/laravel.log E-3 (token tidak dicatat di log)
+
+Kasus 1 - F-2 menyala
+X-Correlation-Id pada header respons halaman (DevTools > Network): 01a25971-06fe-72bd-9291-de1443a2d5aa
+
+[2026-12-09 13:15:09] local.INFO: D-1 GET {"correlation_id":"01a25971-06fe-72bd-9291-de1443a2d5aa","url":"http://localhost:3000/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567","status":200}
+[2026-12-09 13:15:09] local.INFO: F-2 GET SDM {"correlation_id":"01a25971-06fe-72bd-9291-de1443a2d5aa","url":"http://localhost:8080/api/v1/referensi/sdm/01929b4a-5f10-7a22-9d44-3c8f1b2e7a01","status":200}
+
+Kasus 2 - F-2 dimatikan (sama dengan bukti BUG-INT-21a)
+X-Correlation-Id pada header respons halaman: 01a25972-23a7-71a8-8d34-f8d26a59c3f2
+
+[2026-12-09 13:16:22] local.INFO: D-1 GET {"correlation_id":"01a25972-23a7-71a8-8d34-f8d26a59c3f2","url":"http://localhost:3000/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567","status":200}
+[2026-12-09 13:16:24] local.WARNING: F-2 tidak terjangkau {"correlation_id":"01a25972-23a7-71a8-8d34-f8d26a59c3f2","url":"http://localhost:8080/api/v1/referensi/sdm/01929b4a-5f10-7a22-9d44-3c8f1b2e7a01"}
+
+Kasus 3 - ID dari pemanggil (Postman, header request X-Correlation-Id: uji-int23-001; bukti BUG-INT-23a)
+GET /api/v1/projects/{id}/overview hanya membaca basis data E-3, sehingga tidak ada panggilan ke D-1/F-2.
+
+[2026-12-09 13:26:41] local.INFO: API request {"correlation_id":"uji-int23-001","method":"GET","path":"/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/overview","status":200,"duration_ms":151.63,"actor_role":"PM"}
+
+Kesimpulan: satu permintaan halaman memakai satu correlation_id yang sama pada header respons E-3,
+panggilan ke D-1, dan panggilan ke F-2 (termasuk saat F-2 gagal dijangkau). Lulus.

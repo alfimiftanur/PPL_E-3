@@ -1,0 +1,24 @@
+Bukti uji bersama E-3 (produsen) dengan E-5 (konsumen planning-references)
+Sumber    : dokumen koordinasi "Koordinasi_Minggu10_E3_ke_E5_isi_E5_v3.docx" yang diisi kelompok E-5
+Pelaksana : Muhammad Fabregas Garda Samudra (233040078), E-5
+Waktu     : 7 Desember 2026, 22.27-23.11 WIB
+Lingkungan: E-3 dan E-5 dijalankan di laptop E-5. E-3 http://localhost:8000 (SHA 50df776, merge PR #5),
+            E-5 http://localhost:8001 (8107090, lalu perbaikan 5f3f73d), F-1 mode mock (mock-token).
+Proyek    : 01924b1e-7f32-7a81-9b12-45e8a1234567
+Catatan   : jam pada taskbar adalah waktu tangkapan layar, bukan selalu waktu permintaan dikirim.
+            Token pada E5-02 dan E5-06 adalah token mock E-5, bukan JWT rahasia.
+
+Berkas dan isi
+E5-04  INT-03  E-3 POST /baselines/revisions -> 201, baseline v2 DRAFT (baselineId 01a2511f-...), 22.29
+E5-03  INT-02b E-3 POST /baselines/revisions saat v2 masih DRAFT -> 409 BASELINE_DRAFT_EXISTS (teks E-5: 22.33)
+E5-05  INT-03  E-3 POST /baselines/approve -> 200, v2 APPROVED pada 2026-12-07T22:36:28+07:00
+E5-01  INT-01  E-3 GET /planning-references -> 200, baselineVersion 2, item SCOPE/DELIVERABLE/TIMELINE
+E5-06  INT-03  E-5 GET /indicator sebelum perbaikan (8107090) -> 503 UPSTREAM_INVALID_RESPONSE,
+               karena adapter E-5 menolak tipe DELIVERABLE (BUG-INT-E5-01, milik E-5)
+E5-02  INT-01  E-5 GET /indicator sesudah perbaikan (5f3f73d) -> 200, sources.target E-3 mode live
+
+Belum tercakup (menunggu E-5)
+- Tampilan UI E-5 (analisis CR / indikator) yang menampilkan item baseline dan versinya
+- INT-02a proyek tanpa baseline APPROVED (gunakan 01924b1e-7f32-7a81-9b12-45e8a1234002) dan INT-02c token EMPLOYEE (403)
+- Tampilan E-5 saat v2 masih DRAFT (harus tetap v1) dan potongan audit E-3
+- Uji ulang pada E-3 dev terbaru (95cc7bb, kontrak v0.5.2)
