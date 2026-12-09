@@ -272,4 +272,68 @@ class UiConsistencyAndUploadsTest extends TestCase
         $this->assertStringNotContainsString('btn-rm-delete', $tbodyHtml);
         $this->assertMatchesRegularExpression('/<input[^>]*disabled[^>]*class="rm-role/', $tbodyHtml);
     }
+
+    public function test_ringkasan_data_sidebar_menu_and_overview_redirect_follow_plan_read_permission(): void
+    {
+        config(['services.auth.mock_role' => 'PM']);
+
+        $this->get('/projects/initial-analysis')
+            ->assertOk()
+            ->assertSee('Ringkasan Data')
+            ->assertSee('href="'.route('projects.overview').'"', false);
+
+        $this->get('/overview')->assertRedirect(route('projects.overview'));
+
+        config(['services.auth.mock_role' => 'TW']);
+
+        $this->get('/projects/raci-matrix')
+            ->assertOk()
+            ->assertDontSee('href="'.route('projects.overview').'"', false);
+    }
+
+    public function test_mom_upload_derives_extension_from_file_content_instead_of_filename(): void
+    {
+        Storage::fake('public');
+
+        $url = '/api/v1/projects/'.self::READY_PROJECT_ID.'/mom-kickoff';
+        $pdfBytes = "%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n";
+        $tmpPhp = tempnam(sys_get_temp_dir(), 'e3php');
+        $tmpHtml = tempnam(sys_get_temp_dir(), 'e3htm');
+        file_put_contents($tmpPhp, $pdfBytes);
+        file_put_contents($tmpHtml, $pdfBytes);
+
+        try {
+            // 1. Nama berkas .php ditolak langsung oleh validasi mimes (422)
+            $phpNamedPdf = new UploadedFile($tmpPhp, 'laporan.php', 'application/octet-stream', null, true);
+            $this->post($url, [
+                'momFile' => $phpNamedPdf,
+                'approvals' => json_encode([
+                    ['participantName' => 'Project Manager', 'participantRole' => 'PM', 'isApproved' => true],
+                ]),
+                'completeKickoff' => '1',
+            ], array_merge($this->authHeaders(), ['Accept' => 'application/json']))
+                ->assertStatus(422)
+                ->assertJsonPath('code', 'VALIDATION_ERROR');
+
+            // 2. Berkas spoofing ekstensi non-PHP (.html berisi PDF) disimpan memakai ekstensi isi (.pdf)
+            $htmlNamedPdf = new UploadedFile($tmpHtml, 'laporan.html', 'application/octet-stream', null, true);
+            $res = $this->post($url, [
+                'momFile' => $htmlNamedPdf,
+                'approvals' => json_encode([
+                    ['participantName' => 'Project Manager', 'participantRole' => 'PM', 'isApproved' => true],
+                ]),
+                'completeKickoff' => '1',
+            ], array_merge($this->authHeaders(), ['Accept' => 'application/json']))
+                ->assertOk();
+
+            $storedPath = (string) $res->json('kickoff.momAttachment');
+            $this->assertStringStartsWith('mom-attachments/'.self::READY_PROJECT_ID.'/laporan-', $storedPath);
+            $this->assertStringEndsWith('.pdf', $storedPath);
+            $this->assertStringNotContainsString('.html', $storedPath);
+            Storage::disk('public')->assertExists($storedPath);
+        } finally {
+            @unlink($tmpPhp);
+            @unlink($tmpHtml);
+        }
+    }
 }

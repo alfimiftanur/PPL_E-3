@@ -43,8 +43,8 @@ class F1JwtVerifier
             return null;
         }
 
-        // Periksa waktu kedaluwarsa (exp)
-        if (isset($payload['exp']) && is_numeric($payload['exp']) && $payload['exp'] < time()) {
+        // Wajib memuat klaim waktu kedaluwarsa (exp) numerik yang masih berlaku
+        if (! isset($payload['exp']) || ! is_numeric($payload['exp']) || (int) $payload['exp'] < time()) {
             return null;
         }
 

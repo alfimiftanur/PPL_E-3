@@ -47,7 +47,8 @@ class AuditLogger
      */
     public function queryLogs(string $projectId, array $filters = []): array
     {
-        $limit = (int) ($filters['limit'] ?? 50);
+        $rawLimit = $filters['limit'] ?? 50;
+        $limit = is_scalar($rawLimit) ? (int) $rawLimit : 50;
         if ($limit < 1) {
             $limit = 1;
         } elseif ($limit > 200) {
@@ -106,42 +107,42 @@ class AuditLogger
     {
         $query = AuditLog::where('project_id', $projectId);
 
-        $action = trim((string) ($filters['action'] ?? ''));
+        $action = $this->stringFilter($filters, 'action');
         if ($action !== '') {
             $query->where('action', $action);
         }
 
-        $result = trim((string) ($filters['result'] ?? ''));
+        $result = $this->stringFilter($filters, 'result');
         if ($result !== '') {
             $query->where('result', $result);
         }
 
-        $actorRole = strtoupper(trim((string) ($filters['actorRole'] ?? '')));
+        $actorRole = strtoupper($this->stringFilter($filters, 'actorRole'));
         if ($actorRole !== '') {
             $query->where('actor_role', $actorRole);
         }
 
-        $correlationId = trim((string) ($filters['correlationId'] ?? ''));
+        $correlationId = $this->stringFilter($filters, 'correlationId');
         if ($correlationId !== '') {
             $query->where('correlation_id', $correlationId);
         }
 
-        $entityType = trim((string) ($filters['entityType'] ?? ''));
+        $entityType = $this->stringFilter($filters, 'entityType');
         if ($entityType !== '') {
             $query->where('entity_type', $entityType);
         }
 
-        $fromRaw = trim((string) ($filters['from'] ?? ''));
+        $fromRaw = $this->stringFilter($filters, 'from');
         if ($fromRaw !== '') {
             $query->where('occurred_at', '>=', $this->parseDateFilter($fromRaw, false));
         }
 
-        $toRaw = trim((string) ($filters['to'] ?? ''));
+        $toRaw = $this->stringFilter($filters, 'to');
         if ($toRaw !== '') {
             $query->where('occurred_at', '<=', $this->parseDateFilter($toRaw, true));
         }
 
-        $search = trim((string) ($filters['search'] ?? ''));
+        $search = $this->stringFilter($filters, 'search');
         if ($search !== '') {
             $needle = mb_strtolower($search);
             $matchedActions = [];
@@ -187,6 +188,16 @@ class AuditLogger
         }
 
         return $query;
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    private function stringFilter(array $filters, string $key): string
+    {
+        $value = $filters[$key] ?? null;
+
+        return is_string($value) ? trim($value) : '';
     }
 
     /** @return array<string, mixed> */

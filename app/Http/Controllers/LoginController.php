@@ -30,8 +30,11 @@ class LoginController extends Controller
     {
         $realMode = config('services.f1.mode') === 'real';
 
-        if ($realMode && $this->verifier->verify((string) $request->session()->get('f1.jwt', '')) !== null) {
-            return redirect()->route('projects.initial-analysis');
+        if ($realMode) {
+            $payload = $this->verifier->verify((string) $request->session()->get('f1.jwt', ''));
+            if ($payload !== null) {
+                return redirect()->to($this->defaultRouteForRole((string) ($payload['roleCode'] ?? '')));
+            }
         }
 
         return view('auth.login', ['mockMode' => ! $realMode]);
@@ -92,12 +95,57 @@ class LoginController extends Controller
             'expiresAt' => isset($payload['exp']) && is_numeric($payload['exp']) ? (int) $payload['exp'] : null,
         ]);
 
-        $planReaders = config('e3_access.permissions', [])['plan.read'] ?? [];
-        $defaultRoute = in_array($role, $planReaders, true)
-            ? route('projects.initial-analysis')
-            : route('projects.raci-matrix');
+        $defaultRoute = $this->defaultRouteForRole($role);
+        $intended = (string) $request->session()->get('url.intended', '');
+        if ($intended !== '' && ! $this->canAccessIntendedUrl($role, $intended)) {
+            $request->session()->forget('url.intended');
+        }
 
         return redirect()->intended($defaultRoute);
+    }
+
+    private function defaultRouteForRole(string $role): string
+    {
+        $planReaders = config('e3_access.permissions', [])['plan.read'] ?? [];
+
+        return in_array($role, $planReaders, true)
+            ? route('projects.initial-analysis')
+            : route('projects.raci-matrix');
+    }
+
+    private function canAccessIntendedUrl(string $role, string $intendedUrl): bool
+    {
+        $rawPath = (string) parse_url($intendedUrl, PHP_URL_PATH);
+        $path = rtrim($rawPath, '/') ?: '/';
+
+        $routePermissions = [
+            '/' => null,
+            '/overview' => 'plan.read',
+            '/projects/overview' => 'plan.read',
+            '/projects/initial-analysis' => 'plan.read',
+            '/projects/baseline-setup' => 'plan.read',
+            '/projects/planned-date' => 'plan.read',
+            '/projects/baseline-review' => 'plan.read',
+            '/projects/technical-plan' => 'estimate.read',
+            '/projects/resource-matrix' => 'resource.read',
+            '/projects/raci-matrix' => 'raci.read',
+            '/projects/kickoff-agenda' => 'kickoff.read',
+            '/projects/mom-kickoff' => 'mom.read',
+            '/projects/audit-log' => 'audit.read',
+        ];
+
+        if (! array_key_exists($path, $routePermissions)) {
+            return false;
+        }
+
+        $permission = $routePermissions[$path];
+        if ($permission === null) {
+            return true;
+        }
+
+        $allowedRoles = config('e3_access.permissions', [])[$permission] ?? [];
+
+        return in_array($role, $allowedRoles, true);
     }
 
     public function logout(Request $request): RedirectResponse

@@ -113,9 +113,9 @@ paths:
                       projectCondition: Pencatatan pengadaan dan stok masih manual; laporan bulanan sering terlambat
                       status: Tersimpan
                       isSaved: true
-                      createdBy: 01924b1e-7f32-7c40-8a01-9c0010100101
+                      createdBy: 01929b4a-e567-73bb-8c78-6a7b8c9d0e14
                       createdAt: '2026-10-26 22:02:53 WIB'
-                      updatedBy: 01924b1e-7f32-7c40-8a01-9c0010100101
+                      updatedBy: 01929b4a-e567-73bb-8c78-6a7b8c9d0e14
                       updatedAt: '2026-10-26 22:06:59 WIB'
         '400':
           $ref: '#/components/responses/InvalidRequest'
@@ -737,7 +737,7 @@ components:
         createdBy:
           type: string
           nullable: true
-          example: 01924b1e-7f32-7c40-8a01-9c0010100101
+          example: 01929b4a-e567-73bb-8c78-6a7b8c9d0e14
         createdAt:
           type: string
           nullable: true
@@ -745,7 +745,7 @@ components:
         updatedBy:
           type: string
           nullable: true
-          example: 01924b1e-7f32-7c40-8a01-9c0010100101
+          example: 01929b4a-e567-73bb-8c78-6a7b8c9d0e14
         updatedAt:
           type: string
           nullable: true
