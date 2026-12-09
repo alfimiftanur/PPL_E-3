@@ -238,4 +238,75 @@ class D1IntegrationTest extends TestCase
         $this->assertSame([$generatedCorrelationId], $recorded[4][0]->header('X-Correlation-Id'));
         $this->assertSame([$generatedCorrelationId], $recorded[5][0]->header('X-Correlation-Id'));
     }
+
+    public function test_initial_analysis_card_displays_active_project_from_e3_and_d1_without_legacy_hardcoded_text(): void
+    {
+        $draftId = '01924b1e-7f32-7a81-9b12-45e8a1234002';
+        $missingId = '01924b1e-7f32-7a81-9b12-45e8a1234568';
+
+        // 1. Mode mock -> baca dari basis data E-3 dan tampilkan label sumber mock
+        config(['services.d1.mode' => 'mock']);
+        $this->get('/projects/initial-analysis?projectId='.self::ID)
+            ->assertOk()
+            ->assertSee('Implementasi Sistem ERP Cloud Phase 1')
+            ->assertSee('Kode: 202601')
+            ->assertSee('ID: '.self::ID)
+            ->assertSee('PT Fikri Solusi Mandiri')
+            ->assertSee('REGISTERED')
+            ->assertSee('SUMBER DATA: BASIS DATA E-3 (MODE MOCK)')
+            ->assertDontSee('PRJ-ANU-2026-001')
+            ->assertDontSee('Sistem Terpadu Nimbus Core Enterprise ERP')
+            ->assertDontSee('PT Nusantara Sejahtera Pratama')
+            ->assertDontSee('TERHUBUNG SECARA REAL-TIME');
+
+        $draftHtml = $this->get('/projects/initial-analysis?projectId='.$draftId)
+            ->assertOk()
+            ->assertSee('Integrasi Sistem Gudang &amp; Otomasi Logistik', false)
+            ->assertSee('PT Haekal Kreasi Nusantara')
+            ->assertSee('UNDER_REVIEW')
+            ->assertSee('Kode: Belum terbit')
+            ->getContent();
+        $this->assertMatchesRegularExpression('/const\s+PROJECT_ID\s*=\s*"'.$draftId.'"/', $draftHtml);
+
+        // 2. Mode real (200 OK) -> perbarui kartu dengan data langsung D-1 dan teruskan X-Correlation-Id
+        config(['services.d1.mode' => 'real']);
+        Http::fake([
+            'd1.test/api/v1/projects/'.self::ID => Http::response([
+                'projectId' => self::ID,
+                'canonicalCode' => '202601',
+                'projectName' => 'Implementasi Sistem ERP Cloud Phase 1',
+                'clientName' => 'PT Fikri Solusi Mandiri',
+                'amName' => 'Fikri Lazuardi Fadilla',
+                'pmEmployeeId' => '01929b4a-5f10-7a22-9d44-3c8f1b2e7a98',
+                'pmName' => 'PM Uji',
+                'startDate' => '2026-03-01',
+                'targetEndDate' => '2026-08-31',
+                'status' => 'REGISTERED',
+                'active' => true,
+                'createdAt' => '2026-02-15T08:30:00+07:00',
+                'updatedAt' => '2026-02-18T10:00:00+07:00',
+            ], 200),
+            'd1.test/api/v1/projects/'.$missingId => Http::response([
+                'code' => 'PROJECT_NOT_FOUND',
+                'message' => 'Project not found',
+            ], 404),
+        ]);
+
+        $this->withHeaders(['X-Correlation-Id' => 'corr-init-d1-01'])
+            ->get('/projects/initial-analysis?projectId='.self::ID)
+            ->assertOk()
+            ->assertHeader('X-Correlation-Id', 'corr-init-d1-01')
+            ->assertSee('SUMBER DATA: D-1 (MODE NYATA)')
+            ->assertSee('Implementasi Sistem ERP Cloud Phase 1')
+            ->assertSee('Fikri Lazuardi Fadilla')
+            ->assertSee('Tgl Mulai: 2026-03-01');
+
+        Http::assertSent(fn ($request) => $request->url() === 'http://d1.test/api/v1/projects/'.self::ID
+            && $request->header('X-Correlation-Id') === ['corr-init-d1-01']);
+
+        // 3. Mode real (404 PROJECT_NOT_FOUND) -> fallback ke basis data E-3 tanpa error
+        $this->get('/projects/initial-analysis?projectId='.$missingId)
+            ->assertOk()
+            ->assertSee('SUMBER DATA: FALLBACK E-3 (PROJECT_NOT_FOUND)');
+    }
 }
