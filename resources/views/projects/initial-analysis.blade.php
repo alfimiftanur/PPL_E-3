@@ -1,6 +1,34 @@
 @extends('layouts.app', ['title' => 'Pencatatan Analisis Awal Proyek | PT Anaheim Nimbus Universal'])
 
 @section('content')
+    @php
+        $project = $state['project'] ?? [];
+        $val = fn ($v) => ($v === null || $v === '') ? '-' : $v;
+        $projectIdValue = $project['projectId'] ?? null;
+        $canonicalCode = $project['canonicalCode'] ?? null;
+        $projectName = $val($project['projectName'] ?? null);
+        $clientName = $val($project['clientName'] ?? null);
+        $amName = $project['amName'] ?? null;
+        $clientDivision = $project['clientDivision'] ?? null;
+        $projectStatus = $val($project['status'] ?? ($project['intakeStatus'] ?? null));
+        $statusGreen = in_array($projectStatus, ['REGISTERED', 'diterima PM'], true);
+        $startDate = $project['startDate'] ?? null;
+        $handoverDate = $project['handoverDate'] ?? null;
+
+        if (! empty($d1)) {
+            if ($d1['ok']) {
+                $sourceDotClass = 'bg-[#10b981]';
+                $sourceLabel = 'SUMBER DATA: D-1 (MODE NYATA)';
+            } else {
+                $sourceDotClass = 'bg-[#f59e0b]';
+                $sourceLabel = 'SUMBER DATA: FALLBACK E-3 ('.($d1['code'] ?? 'D1_ERROR').')';
+            }
+        } else {
+            $sourceDotClass = 'bg-[#64748b]';
+            $sourceLabel = 'SUMBER DATA: BASIS DATA E-3 (MODE MOCK)';
+        }
+    @endphp
+
     <!-- PAGE HEADER -->
     <div>
         <div class="flex items-center gap-2.5">
@@ -29,8 +57,8 @@
                 <h2 class="text-[13.5px] font-display font-bold text-nimbus-ink">Data Proyek (Read-Only)</h2>
             </div>
             <div class="flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-[#10b981] shrink-0"></span>
-                <span class="font-mono text-[10.5px] sm:text-[11px] font-semibold tracking-wider text-nimbus-muted uppercase">TERHUBUNG SECARA REAL-TIME</span>
+                <span class="w-2 h-2 rounded-full {{ $sourceDotClass }} shrink-0"></span>
+                <span id="projectSourceLabel" class="font-mono text-[10.5px] sm:text-[11px] font-semibold tracking-wider text-nimbus-muted uppercase">{{ $sourceLabel }}</span>
             </div>
         </div>
 
@@ -46,11 +74,16 @@
                         </svg>
                     </div>
                     <div class="text-[13.5px] font-display font-bold text-nimbus-ink leading-snug mt-1.5">
-                        Sistem Terpadu Nimbus Core Enterprise ERP
+                        {{ $projectName }}
                     </div>
                 </div>
-                <div class="font-mono text-[11.5px] font-semibold text-nimbus-primary mt-3">
-                    ID: PRJ-ANU-2026-001
+                <div class="mt-3 space-y-0.5">
+                    <div class="font-mono text-[11px] font-semibold text-nimbus-primary">
+                        Kode: {{ ($canonicalCode !== null && $canonicalCode !== '') ? $canonicalCode : 'Belum terbit' }}
+                    </div>
+                    <div class="font-mono text-[10.5px] text-nimbus-muted break-all">
+                        ID: {{ $val($projectIdValue) }}
+                    </div>
                 </div>
             </div>
 
@@ -66,11 +99,17 @@
                         </svg>
                     </div>
                     <div class="text-[13.5px] font-display font-bold text-nimbus-ink leading-snug mt-1.5">
-                        PT Nusantara Sejahtera Pratama, Tbk.
+                        {{ $clientName }}
                     </div>
                 </div>
                 <div class="text-[11.5px] text-nimbus-muted mt-3">
-                    Divisi: Perbankan &amp; Finansial
+                    @if ($amName !== null && $amName !== '')
+                        AM: {{ $amName }}
+                    @elseif ($clientDivision !== null && $clientDivision !== '')
+                        Divisi: {{ $clientDivision }}
+                    @else
+                        Divisi: -
+                    @endif
                 </div>
             </div>
 
@@ -86,17 +125,29 @@
                         </svg>
                     </div>
                     <div class="mt-2">
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#d1fae5] border border-[#a7f3d0] text-[#047857] text-[11.5px] font-semibold">
-                            <svg class="w-3.5 h-3.5 text-[#059669]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                <circle cx="12" cy="12" r="10"/>
-                                <path d="m9 12 2 2 4-4"/>
-                            </svg>
-                            diterima PM
-                        </span>
+                        @if ($statusGreen)
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#d1fae5] border border-[#a7f3d0] text-[#047857] text-[11.5px] font-semibold">
+                                <svg class="w-3.5 h-3.5 text-[#059669]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <path d="m9 12 2 2 4-4"/>
+                                </svg>
+                                {{ $projectStatus }}
+                            </span>
+                        @else
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#fef3c7] border border-[#f59e0b]/60 text-[#b45309] text-[11.5px] font-semibold">
+                                {{ $projectStatus }}
+                            </span>
+                        @endif
                     </div>
                 </div>
                 <div class="font-mono text-[11px] text-nimbus-muted mt-3">
-                    Tgl Serah Terima: 2026-10-06
+                    @if ($startDate !== null && $startDate !== '')
+                        Tgl Mulai: {{ $startDate }}
+                    @elseif ($handoverDate !== null && $handoverDate !== '')
+                        Tgl Serah Terima: {{ $handoverDate }}
+                    @else
+                        Tgl Mulai: -
+                    @endif
                 </div>
             </div>
 
