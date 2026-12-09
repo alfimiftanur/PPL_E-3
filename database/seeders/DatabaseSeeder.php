@@ -19,7 +19,9 @@ class DatabaseSeeder extends Seeder
 {
     private const MAIN_PROJECT_ID = '01924b1e-7f32-7a81-9b12-45e8a1234567';
 
-    private const SEED_PM_USER_ID = '01924b1e-7f32-7c40-8a01-9c0010100101';
+    private const SEED_PM_USER_ID = '01929b4a-e567-73bb-8c78-6a7b8c9d0e14';
+
+    private const SEED_PM_EMPLOYEE_ID = '01929b4a-5f10-7a22-9d44-3c8f1b2e7a98';
 
     public function run(): void
     {
@@ -41,7 +43,7 @@ class DatabaseSeeder extends Seeder
                     'intake_status' => $p['intakeStatus'] ?? 'diterima PM',
                     'handover_date' => $p['handoverDate'] ?? null,
                     'pm_name' => $p['pmName'] ?? 'Project Manager',
-                    'pm_employee_id' => $p['pmEmployeeId'] ?? '01929b4a-5f10-7a22-9d44-3c8f1b2e7a90',
+                    'pm_employee_id' => $p['pmEmployeeId'] ?? self::SEED_PM_EMPLOYEE_ID,
                     'pm_user_id' => $p['pmUserId'] ?? self::SEED_PM_USER_ID,
                     'active' => true,
                 ]

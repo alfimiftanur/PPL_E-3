@@ -13,12 +13,14 @@ Route::get('/', function (Request $request) {
     return redirect()->route($canPlanRead ? 'projects.initial-analysis' : 'projects.raci-matrix');
 })->middleware('f1.session');
 
+Route::get('/overview', fn () => redirect()->route('projects.overview'))->middleware('f1.session');
+
 // Form login E-3: kredensial diperiksa F-1 (POST /auth/login); JWT disimpan di sesi server.
 Route::get('/login', [LoginController::class, 'show'])->name('login');
 Route::post('/login', [LoginController::class, 'login'])->name('login.attempt');
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
-Route::prefix('projects')->name('projects.')->middleware('f1.session')->group(function () {
+Route::prefix('projects')->name('projects.')->middleware(['correlation.id', 'f1.session'])->group(function () {
     Route::get('/initial-analysis', [ProjectWorkflowController::class, 'showInitialAnalysis'])
         ->middleware('perm:plan.read')->name('initial-analysis');
     Route::get('/baseline-setup', [ProjectWorkflowController::class, 'showBaselineSetup'])

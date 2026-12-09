@@ -1,0 +1,30 @@
+Uji ulang BUG-INT-17 dan BUG-INT-24 pada F-2 terbaru
+Diuji: 9 Desember 2026, 04.56-05.03 WIB, oleh Alfi Mifta Nurhakim (E-3)
+Versi: F-2 5930c61 (main; memuat perbaikan b818aa6), lokal port 8080, data PostgreSQL sama
+       dengan uji sebelumnya (schema.sql, dimuat 9 Desember 01.08 WIB); F-1 4b7c6eb lokal port 4100
+Token: JWT F-1 asli, tidak dicantumkan. dwi.saputra = EMPLOYEE (accountId 01929b4a-83a1-...6b10,
+       employeeId ...7a92); super.admin = ADMIN.
+
+BUG-INT-17 (kontak pegawai terbaca semua peran) -> LULUS
+F2-02a  dwi   GET /api/v1/sdm                    200, data tanpa email dan nomorTelepon
+F2-02b  dwi   GET /api/v1/sdm/...7a01 (Sandy)    200, tanpa email dan nomorTelepon
+F2-02c  dwi   GET /api/v1/sdm/...7a92 (sendiri)  200, email dan nomorTelepon tampil (pemilik profil)
+F2-02d  admin GET /api/v1/sdm/...7a01            200, email dan nomorTelepon tampil
+
+BUG-INT-24 (pemeriksaan pemilik profil fail-open) -> LULUS
+F2-03a  dwi, F-1 hidup  PATCH /api/v1/sdm/...7a01/kontak {"nomorTelepon":"080000000028"}
+        -> 403 "Akses ditolak: Anda tidak dapat mengubah profil SDM milik pegawai lain."
+F2-03b  dwi, F-1 mati   permintaan yang sama
+        -> 503 "Kepemilikan profil tidak dapat diverifikasi ke layanan identitas F-1. Coba lagi beberapa saat."
+Sebelumnya pada 253fd46 permintaan yang sama dengan F-1 mati -> 200 dan data berubah (F2-01b, F2-01c).
+
+Pemeriksaan database F-2 setelah F2-03a dan F2-03b
+- audit_logs: tidak ada baris baru setelah 04.59.44 WIB (kedua permintaan dwi tidak menulis apa pun).
+- profil_sdm ...7a01: nomor_telepon tetap 080000000027 (bukan 080000000028), updated_at tetap 04.59.44 WIB.
+
+Catatan
+- Empat PATCH pada 04.59.15-04.59.44 WIB (audit actor_role ADMIN, nomor 080000000027) memakai
+  token super.admin karena token di tab Postman belum diganti; sah untuk ADMIN dan bukan bagian
+  dari bukti ini.
+- Setelah uji, nomor Sandy Walsh dikembalikan ke nilai seed 081234567890 langsung di database
+  lokal (UPDATE profil_sdm), tanpa baris audit F-2.

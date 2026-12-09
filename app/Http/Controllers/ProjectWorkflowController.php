@@ -10,6 +10,7 @@ use App\Services\ProjectWorkflowService;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -96,8 +97,16 @@ class ProjectWorkflowController extends ProjectEndpoint
         $d1 = null;
         $f2 = null;
 
+        $sessionJwt = $request->hasSession() ? trim((string) $request->session()->get('f1.jwt', '')) : '';
+        $forwardToken = $sessionJwt !== '' ? $sessionJwt : null;
+        $correlationId = trim((string) $request->attributes->get('correlation_id', ''));
+        if ($correlationId === '') {
+            $correlationId = Str::uuid7()->toString();
+            $request->attributes->set('correlation_id', $correlationId);
+        }
+
         if ($this->d1->isReal()) {
-            $d1 = $this->d1->find($projectId);
+            $d1 = $this->d1->find($projectId, $forwardToken, $correlationId);
 
             // Tidak disimpan permanen; hanya untuk tampilan ringkasan ini.
             $state['project'] = $d1['ok']
@@ -108,11 +117,11 @@ class ProjectWorkflowController extends ProjectEndpoint
         if ($this->f2->isReal()) {
             $pmEmployeeId = (string) ($state['project']['pmEmployeeId'] ?? $state['project']['pmUserId'] ?? '');
             if ($pmEmployeeId !== '') {
-                $f2 = $this->f2->find($pmEmployeeId);
+                $f2 = $this->f2->find($pmEmployeeId, $forwardToken, $correlationId);
                 if ($f2['ok']) {
                     // Perkaya informasi nama PM dan jabatan resmi dari F-2
-                    $state['project']['pmName'] = $f2['employee']['namaLengkap'];
-                    $state['project']['pmRole'] = $f2['employee']['namaJabatan'];
+                    $state['project']['pmName'] = $f2['employee']['namaLengkap'] ?? ($state['project']['pmName'] ?? null);
+                    $state['project']['pmRole'] = $f2['employee']['namaJabatan'] ?? ($f2['employee']['jabatan'] ?? null);
                 }
             }
         }
@@ -206,17 +215,18 @@ class ProjectWorkflowController extends ProjectEndpoint
     {
         $projectId = $this->resolveWebProjectId($request);
         $allowedPerPage = [25, 50, 100];
-        $rawPerPage = (int) $request->query('perPage', $request->query('limit', '25'));
-        $perPage = in_array($rawPerPage, $allowedPerPage, true) ? $rawPerPage : 25;
+        $rawPerPage = $request->query('perPage', $request->query('limit', '25'));
+        $perPageInt = is_scalar($rawPerPage) ? (int) $rawPerPage : 25;
+        $perPage = in_array($perPageInt, $allowedPerPage, true) ? $perPageInt : 25;
 
         $filters = [
-            'search' => (string) $request->query('search', ''),
-            'action' => (string) $request->query('action', ''),
-            'result' => (string) $request->query('result', ''),
-            'from' => (string) $request->query('from', ''),
-            'to' => (string) $request->query('to', ''),
-            'actorRole' => (string) $request->query('actorRole', ''),
-            'correlationId' => (string) $request->query('correlationId', ''),
+            'search' => $this->queryString($request, 'search'),
+            'action' => $this->queryString($request, 'action'),
+            'result' => $this->queryString($request, 'result'),
+            'from' => $this->queryString($request, 'from'),
+            'to' => $this->queryString($request, 'to'),
+            'actorRole' => $this->queryString($request, 'actorRole'),
+            'correlationId' => $this->queryString($request, 'correlationId'),
             'perPage' => $perPage,
         ];
 
@@ -491,6 +501,7 @@ class ProjectWorkflowController extends ProjectEndpoint
             return $error;
         }
 
+        $uploadedPath = null;
         if ($request->hasFile('momFile')) {
             $validator = Validator::make($request->all(), [
                 'momFile' => ['file', 'max:10240', 'mimes:pdf,doc,docx,png,jpg,jpeg'],
@@ -520,9 +531,12 @@ class ProjectWorkflowController extends ProjectEndpoint
 
             $file = $request->file('momFile');
             $origBase = Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) ?: 'mom-kickoff';
-            $ext = strtolower($file->getClientOriginalExtension() ?: 'pdf');
+            $allowedExtensions = ['pdf', 'doc', 'docx', 'png', 'jpg', 'jpeg'];
+            $guessedExt = strtolower((string) ($file->extension() ?: ''));
+            $ext = in_array($guessedExt, $allowedExtensions, true) ? $guessedExt : 'pdf';
             $storedName = $origBase.'-'.now('Asia/Jakarta')->format('YmdHis').'.'.$ext;
             $attachment = (string) $file->storeAs("mom-attachments/{$projectId}", $storedName, 'public');
+            $uploadedPath = $attachment !== '' ? $attachment : null;
         } else {
             $attachment = (string) $request->input('momAttachment', '');
         }
@@ -541,6 +555,8 @@ class ProjectWorkflowController extends ProjectEndpoint
         $payload = $result['payload'];
         if ($result['ok']) {
             $payload['executionReadiness'] = $this->data->executionReadiness($projectId);
+        } elseif ($uploadedPath !== null) {
+            Storage::disk('public')->delete($uploadedPath);
         }
 
         return response()->json($payload, $result['status']);
@@ -556,12 +572,60 @@ class ProjectWorkflowController extends ProjectEndpoint
 
     private function resolveWebProjectId(Request $request): string
     {
-        $candidate = trim((string) $request->query('projectId', ''));
-        if ($candidate !== '' && ProjectData::isValidId($candidate)) {
-            return $candidate;
+        if (! $request->query->has('projectId')) {
+            return ProjectWorkflowService::DEFAULT_PROJECT_ID;
         }
 
-        return ProjectWorkflowService::DEFAULT_PROJECT_ID;
+        $raw = $request->query('projectId');
+        if (is_string($raw)) {
+            $candidate = trim($raw);
+            if ($candidate === '') {
+                return ProjectWorkflowService::DEFAULT_PROJECT_ID;
+            }
+            if (ProjectData::isValidId($candidate)) {
+                return $candidate;
+            }
+            $displayValue = $candidate;
+        } else {
+            $displayValue = '(format parameter bukan teks)';
+        }
+
+        $routeName = (string) ($request->route()?->getName() ?? '');
+        [$activeMenu, $breadcrumb] = match ($routeName) {
+            'projects.initial-analysis' => ['initial-analysis', 'Analisis Awal'],
+            'projects.baseline-setup' => ['baseline-setup', 'Penyusunan Baseline Proyek'],
+            'projects.planned-date' => ['planned-date', 'Penentuan Tanggal Rencana'],
+            'projects.baseline-review' => ['baseline-review', 'Peninjauan & Persetujuan Baseline'],
+            'projects.technical-plan' => ['technical-plan', 'Technical Plan'],
+            'projects.resource-matrix' => ['resource-matrix', 'Resource Matrix'],
+            'projects.raci-matrix' => ['raci-matrix', 'Matriks RACI'],
+            'projects.kickoff-agenda' => ['kickoff-agenda', 'Agenda Kickoff'],
+            'projects.mom-kickoff' => ['mom-kickoff', 'MoM Kickoff'],
+            'projects.audit-log' => ['audit-log', 'Log Audit'],
+            default => ['overview', 'Ringkasan Data'],
+        };
+
+        throw new HttpResponseException(
+            response()->view('projects.invalid-project-id', [
+                'activeMenu' => $activeMenu,
+                'breadcrumb' => $breadcrumb,
+                'breadcrumbSeparator' => '/',
+                'breadcrumbActiveStyle' => 'solid',
+                'invalidProjectId' => $displayValue,
+                'cleanUrl' => url()->current(),
+            ], 400)->withHeaders([
+                'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+                'Pragma' => 'no-cache',
+                'Expires' => '0',
+            ])
+        );
+    }
+
+    private function queryString(Request $request, string $key): string
+    {
+        $val = $request->query($key);
+
+        return is_string($val) ? $val : '';
     }
 
     /** @return array{id: string, role: string} */

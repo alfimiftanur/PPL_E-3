@@ -29,7 +29,7 @@ class ProjectWorkflowService
 {
     public const DEFAULT_PROJECT_ID = '01924b1e-7f32-7a81-9b12-45e8a1234567';
 
-    public const DEFAULT_PM_USER_ID = '01924b1e-7f32-7c40-8a01-9c0010100101';
+    public const DEFAULT_PM_USER_ID = '01929b4a-e567-73bb-8c78-6a7b8c9d0e14';
 
     public const MATRIX_TYPES = ['scope', 'deliverable', 'timeline'];
 
@@ -1849,6 +1849,28 @@ class ProjectWorkflowService
         $before = $this->momSnapshot($kickoff, $existingMom);
         $entityId = (string) ($existingMom?->mom_id ?? $kickoff->kickoff_id);
 
+        if (! $completeKickoff && $existingMom !== null && $existingMom->status === 'COMPLETED') {
+            $this->recordAudit($context, [
+                'action' => $actionName,
+                'entity_type' => 'kickoff',
+                'entity_id' => $entityId,
+                'project_id' => $projectId,
+                'result' => 'DITOLAK',
+                'reason' => 'KICKOFF_ALREADY_COMPLETED',
+                'before' => $before,
+                'after' => $before,
+            ]);
+
+            return [
+                'ok' => false,
+                'status' => 409,
+                'payload' => [
+                    'code' => 'KICKOFF_ALREADY_COMPLETED',
+                    'message' => 'Kickoff sudah ditetapkan selesai sehingga progres draf MoM tidak dapat mengubah status selesai.',
+                ],
+            ];
+        }
+
         $cleanAttachment = trim($momAttachment);
         if ($cleanAttachment === '') {
             $this->recordAudit($context, [
@@ -1923,13 +1945,13 @@ class ProjectWorkflowService
         $now = Carbon::now('Asia/Jakarta');
 
         try {
-            DB::transaction(function () use ($kickoff, $cleanAttachment, $cleanApprovals, $completeKickoff, $actorId, $now, $context, $actionName, $projectId, $before): void {
+            DB::transaction(function () use ($kickoff, $existingMom, $cleanAttachment, $cleanApprovals, $completeKickoff, $actorId, $now, $context, $actionName, $projectId, $before): void {
                 $mom = MomKickoff::updateOrCreate(
                     ['kickoff_id' => $kickoff->kickoff_id],
                     [
                         'mom_attachment' => $cleanAttachment,
                         'status' => $completeKickoff ? 'COMPLETED' : 'IN_PROGRESS',
-                        'completed_at' => $completeKickoff ? $now : null,
+                        'completed_at' => $completeKickoff ? ($existingMom?->completed_at ?? $now) : null,
                         'recorded_by' => $actorId,
                     ]
                 );

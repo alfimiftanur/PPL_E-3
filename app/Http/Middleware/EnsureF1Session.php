@@ -22,7 +22,7 @@ class EnsureF1Session
         if (config('services.f1.mode') !== 'real') {
             $request->attributes->set('actor_role', (string) config('services.auth.mock_role', 'PM'));
 
-            return $next($request);
+            return $this->withNoCacheHeaders($next($request));
         }
 
         $jwt = (string) $request->session()->get('f1.jwt', '');
@@ -50,6 +50,15 @@ class EnsureF1Session
         $request->attributes->set('f1_account', $payload);
         $request->attributes->set('actor_role', $role);
 
-        return $next($request);
+        return $this->withNoCacheHeaders($next($request));
+    }
+
+    private function withNoCacheHeaders(Response $response): Response
+    {
+        $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+        $response->headers->set('Pragma', 'no-cache');
+        $response->headers->set('Expires', '0');
+
+        return $response;
     }
 }

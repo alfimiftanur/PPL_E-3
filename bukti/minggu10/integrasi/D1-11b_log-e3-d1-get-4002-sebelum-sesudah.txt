@@ -1,0 +1,15 @@
+Bukti D1-11b: log E-3 (storage/logs/laravel.log) untuk INT-04, proyek ...4002
+Build E-3: d485650 | D-1 c17de57 (di-reset sebelum uji) | D1_MODE=real, F1_MODE=real (login super.admin), F2_MODE=real
+Token tidak dicatat di log.
+
+Urutan (9 Desember 2026, WIB):
+02.15.14  E-3 membuka Ringkasan ...4002 -> D-1 200, status UNDER_REVIEW (D1-10a)
+02.17.47  PM Rama Sadea Putra menyetujui proyek di UI D-1 (updatedAt D-1, D1-10b dan D1-10c)
+02.19.10  Halaman Ringkasan E-3 di-refresh (F5) -> D-1 200, status REGISTERED, kode 202602 (D1-11a)
+Tidak ada reseed atau perubahan data lokal E-3 di antara kedua pemuatan; baseline tetap v1.0.
+F-2 GET SDM 404: PM ...7a02 tidak terdaftar di F-2 (dicatat terpisah, BUG-INT-18).
+
+[2026-12-09 02:15:14] local.INFO: D-1 GET {"url":"http://localhost:3000/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234002","status":200}
+[2026-12-09 02:15:14] local.INFO: F-2 GET SDM {"url":"http://localhost:8080/api/v1/referensi/sdm/01929b4a-5f10-7a22-9d44-3c8f1b2e7a02","status":404}
+[2026-12-09 02:19:10] local.INFO: D-1 GET {"url":"http://localhost:3000/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234002","status":200}
+[2026-12-09 02:19:11] local.INFO: F-2 GET SDM {"url":"http://localhost:8080/api/v1/referensi/sdm/01929b4a-5f10-7a22-9d44-3c8f1b2e7a02","status":404}
