@@ -79,7 +79,7 @@
                 </div>
                 <div class="mt-3 space-y-0.5">
                     <div class="font-mono text-[11px] font-semibold text-nimbus-primary">
-                        Kode: {{ ($canonicalCode !== null && $canonicalCode !== '') ? $canonicalCode : 'Belum terbit' }}
+                        Kode: {{ $val($canonicalCode) }}
                     </div>
                     <div class="font-mono text-[10.5px] text-nimbus-muted break-all">
                         ID: {{ $val($projectIdValue) }}
