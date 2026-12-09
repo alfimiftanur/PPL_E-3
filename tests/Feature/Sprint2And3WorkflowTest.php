@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\AuditLog;
 use App\Models\BaselineMatrixRow;
+use App\Models\Kickoff;
+use App\Models\MomKickoff;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -136,6 +139,8 @@ class Sprint2And3WorkflowTest extends TestCase
     public function test_kickoff_agenda_and_mom_completion_drive_execution_readiness(): void
     {
         $url = '/api/v1/projects/'.self::APPROVED_PROJECT_ID;
+        $mom = MomKickoff::where('kickoff_id', Kickoff::where('project_id', self::APPROVED_PROJECT_ID)->value('kickoff_id'))->firstOrFail();
+        $mom->update(['status' => 'IN_PROGRESS', 'completed_at' => null]);
 
         // Agenda kosong -> 422
         $this->postJson($url.'/kickoff-agenda', [
@@ -197,5 +202,49 @@ class Sprint2And3WorkflowTest extends TestCase
             ->assertOk()
             ->assertJsonPath('kickoff.readyForExecution', true)
             ->assertJsonPath('executionReadiness.readyForExecution', true);
+    }
+
+    public function test_saving_mom_progress_on_completed_kickoff_is_rejected_409_and_preserves_ready_for_execution(): void
+    {
+        config(['services.auth.mock_role' => 'PM']);
+        $url = '/api/v1/projects/'.self::APPROVED_PROJECT_ID;
+
+        // Pastikan kondisi awal kickoff sudah COMPLETED
+        $before = $this->getJson($url.'/execution-readiness', $this->authHeaders())
+            ->assertOk()
+            ->assertJsonPath('status', 'COMPLETED')
+            ->assertJsonPath('readyForExecution', true);
+        $this->assertNotEmpty($before->json('completedAt'));
+
+        // Simpan progres draf (completeKickoff=false) pada kickoff yang sudah selesai -> ditolak 409
+        $this->postJson($url.'/mom-kickoff', [
+            'momAttachment' => 'MoM_Update_Draft.pdf',
+            'approvals' => [
+                ['participantName' => 'Project Manager', 'participantRole' => 'PM', 'isApproved' => true],
+            ],
+            'completeKickoff' => false,
+        ], array_merge($this->authHeaders(), ['X-Request-Id' => 'corr-mom-409']))
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'KICKOFF_ALREADY_COMPLETED');
+
+        // Status siap eksekusi E-4 wajib tetap COMPLETED dan readyForExecution=true
+        $after = $this->getJson($url.'/execution-readiness', $this->authHeaders())
+            ->assertOk()
+            ->assertJsonPath('status', 'COMPLETED')
+            ->assertJsonPath('readyForExecution', true);
+        $this->assertSame($before->json('completedAt'), $after->json('completedAt'));
+
+        $auditLog = AuditLog::where('correlation_id', 'corr-mom-409')->latest('event_id')->firstOrFail();
+        $this->assertSame('SAVE_MOM', $auditLog->action);
+        $this->assertSame('DITOLAK', $auditLog->result);
+        $this->assertSame('KICKOFF_ALREADY_COMPLETED', $auditLog->reason);
+        $this->assertSame('COMPLETED', $auditLog->before['status'] ?? null);
+        $this->assertSame('COMPLETED', $auditLog->after['status'] ?? null);
+
+        // Halaman MoM menyembunyikan tombol Simpan Progres MoM saat kickoff sudah selesai
+        $html = $this->get('/projects/mom-kickoff?projectId='.self::APPROVED_PROJECT_ID)
+            ->assertOk()
+            ->getContent();
+        $this->assertMatchesRegularExpression('/id="btnSaveMomDraft"[^>]*hidden/', $html);
     }
 }

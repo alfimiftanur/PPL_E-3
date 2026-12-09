@@ -109,8 +109,8 @@
         <span class="text-[12px] text-nimbus-muted">Hanya PM proyek yang dapat menetapkan kickoff selesai.</span>
         @if ($canWrite ?? true)
         <div class="flex flex-wrap items-center gap-2.5">
-            <button type="button" id="btnSaveMomDraft" @disabled(! $hasKickoff)
-                class="px-4 py-2.5 rounded-lg bg-[#e8f0fe] hover:bg-[#dbeafe] text-nimbus-primary text-[12.5px] font-bold transition-colors disabled:opacity-50">
+            <button type="button" id="btnSaveMomDraft" @disabled(! $hasKickoff || $isCompleted) @if ($isCompleted) hidden @endif
+                class="px-4 py-2.5 rounded-lg bg-[#e8f0fe] hover:bg-[#dbeafe] text-nimbus-primary text-[12.5px] font-bold transition-colors disabled:opacity-50 {{ $isCompleted ? 'hidden' : '' }}">
                 Simpan Progres MoM
             </button>
             <button type="button" id="btnCompleteKickoff" @disabled(! $hasKickoff)
@@ -242,6 +242,11 @@
                     readyBadge.textContent = 'Siap eksekusi (true)';
                     readyBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#d1fae5] text-[#047857]';
                     btnComplete.textContent = 'Kickoff Sudah Ditetapkan Selesai';
+                    if (btnDraft) {
+                        btnDraft.classList.add('hidden');
+                        btnDraft.hidden = true;
+                        btnDraft.disabled = true;
+                    }
                 }
 
                 await window.e3Alert({

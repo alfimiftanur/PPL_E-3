@@ -6,6 +6,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 /**
  * Klien API Modul F-2 (Master SDM & Tenaga Ahli): GET /api/v1/referensi/sdm/{employeeId} (API-K02-17).
@@ -33,25 +34,27 @@ class F2SdmClient
      *
      * @return array{ok: bool, status: int|null, code: string|null, employee: array<string, mixed>|null}
      */
-    public function find(string $employeeId, ?string $bearerToken = null): array
+    public function find(string $employeeId, ?string $bearerToken = null, ?string $correlationId = null): array
     {
         $url = rtrim((string) config('services.f2.base_url'), '/').'/referensi/sdm/'.rawurlencode($employeeId);
         $token = ($bearerToken !== null && trim($bearerToken) !== '')
             ? trim($bearerToken)
             : (string) config('services.f2.token');
+        $resolvedCorrelationId = $this->resolveCorrelationId($correlationId);
 
         try {
             $response = Http::acceptJson()
                 ->withToken($token)
+                ->withHeaders(['X-Correlation-Id' => $resolvedCorrelationId])
                 ->timeout((int) config('services.f2.timeout', 3))
                 ->get($url);
         } catch (ConnectionException $e) {
-            Log::warning('F-2 tidak terjangkau', ['url' => $url]);
+            Log::warning('F-2 tidak terjangkau', ['url' => $url, 'correlation_id' => $resolvedCorrelationId]);
 
             return $this->fail('F2_UNREACHABLE', null);
         }
 
-        Log::info('F-2 GET SDM', ['url' => $url, 'status' => $response->status()]);
+        Log::info('F-2 GET SDM', ['url' => $url, 'status' => $response->status(), 'correlation_id' => $resolvedCorrelationId]);
 
         if ($response->status() === 401) {
             return $this->fail('F2_UNAUTHORIZED', 401);
@@ -83,6 +86,19 @@ class F2SdmClient
             'code' => null,
             'employee' => $employee,
         ];
+    }
+
+    private function resolveCorrelationId(?string $correlationId): string
+    {
+        $candidate = trim((string) $correlationId);
+        if ($candidate === '' && app()->bound('request')) {
+            $candidate = trim((string) request()->attributes->get('correlation_id', ''));
+        }
+        if ($candidate === '') {
+            $candidate = Str::uuid7()->toString();
+        }
+
+        return substr($candidate, 0, 64);
     }
 
     /**

@@ -1849,6 +1849,28 @@ class ProjectWorkflowService
         $before = $this->momSnapshot($kickoff, $existingMom);
         $entityId = (string) ($existingMom?->mom_id ?? $kickoff->kickoff_id);
 
+        if (! $completeKickoff && $existingMom !== null && $existingMom->status === 'COMPLETED') {
+            $this->recordAudit($context, [
+                'action' => $actionName,
+                'entity_type' => 'kickoff',
+                'entity_id' => $entityId,
+                'project_id' => $projectId,
+                'result' => 'DITOLAK',
+                'reason' => 'KICKOFF_ALREADY_COMPLETED',
+                'before' => $before,
+                'after' => $before,
+            ]);
+
+            return [
+                'ok' => false,
+                'status' => 409,
+                'payload' => [
+                    'code' => 'KICKOFF_ALREADY_COMPLETED',
+                    'message' => 'Kickoff sudah ditetapkan selesai sehingga progres draf MoM tidak dapat mengubah status selesai.',
+                ],
+            ];
+        }
+
         $cleanAttachment = trim($momAttachment);
         if ($cleanAttachment === '') {
             $this->recordAudit($context, [
@@ -1923,13 +1945,13 @@ class ProjectWorkflowService
         $now = Carbon::now('Asia/Jakarta');
 
         try {
-            DB::transaction(function () use ($kickoff, $cleanAttachment, $cleanApprovals, $completeKickoff, $actorId, $now, $context, $actionName, $projectId, $before): void {
+            DB::transaction(function () use ($kickoff, $existingMom, $cleanAttachment, $cleanApprovals, $completeKickoff, $actorId, $now, $context, $actionName, $projectId, $before): void {
                 $mom = MomKickoff::updateOrCreate(
                     ['kickoff_id' => $kickoff->kickoff_id],
                     [
                         'mom_attachment' => $cleanAttachment,
                         'status' => $completeKickoff ? 'COMPLETED' : 'IN_PROGRESS',
-                        'completed_at' => $completeKickoff ? $now : null,
+                        'completed_at' => $completeKickoff ? ($existingMom?->completed_at ?? $now) : null,
                         'recorded_by' => $actorId,
                     ]
                 );
