@@ -1,0 +1,36 @@
+Bukti BUG-INT-01: E-3 ter-deploy dan dapat diakses dari luar jaringan tim
+Tanggal  : 9 Desember 2026, sekitar 15.20-15.27 WIB
+Pemeriksa: Alfi Mifta Nurhakim (233040013), dari laptop penguji lewat internet biasa
+URL      : https://e3.tubes.my.id (DNS A: 104.21.49.37, 172.67.141.12 = alamat publik Cloudflare, bukan IP Tailscale)
+Deploy   : job CI "Deploy E-3 to Azure" (commit 0e211cc, Ananda); run 0e211cc dan 00ee9f8 sukses
+           (lint-openapi, test-laravel, Deploy E-3 to Azure)
+
+1. Kesehatan layanan
+GET https://e3.tubes.my.id/api/health
+-> 200 {"status":"ok","service":"e3-project-baseline","version":"0.5.2"}
+   X-Correlation-Id: 01a259e9-7a2c-7266-84ab-283e03b3d0ea   (2026-12-09 15:26:42 WIB)
+
+2. Endpoint konsumen tanpa token / dengan token mock
+GET /api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/planning-references (tanpa Authorization)
+-> 401 {"code":"UNAUTHENTICATED","message":"Token tidak ada atau tidak valid."}
+
+GET /api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/execution-readiness (Authorization: Bearer mock-token)
+-> 401 {"code":"UNAUTHENTICATED","message":"Token JWT F-1 tidak valid atau telah kedaluwarsa."}
+
+3. Halaman login
+GET https://e3.tubes.my.id/login -> 200; window.E3_AUTH.mockToken kosong
+
+4. Server mengikuti commit terbaru dev
+Commit 2015c96 (fix(ui): placeholder login) -> run CI sukses: lint-openapi, test-laravel,
+Deploy E-3 to Azure (selesai 2026-12-09T07:44:29Z = 14.44 WIB).
+2026-12-09 15:58:17 WIB: GET https://e3.tubes.my.id/api/health -> 200 versi 0.5.2;
+GET /login memuat placeholder "Masukkan email atau username", sama dengan
+resources/views/auth/login.blade.php pada 2015c96. Artinya kode di server = HEAD dev.
+
+Kesimpulan
+- E-3 versi 0.5.2 dapat diakses publik lewat HTTPS; endpoint konsumen terlindungi (401 tanpa token).
+- Server berjalan dengan F1_MODE=real: token mock ditolak, konsumen memerlukan JWT F-1 yang
+  ditandatangani dengan secret yang sama dengan F1_JWT_SECRET server (perlu dikonfirmasi ke Ananda).
+- Catatan dari Ananda (9 Desember 2026): deploy hanya saat push/merge ke dev dengan CI hijau; perubahan
+  migration, seeder, atau data/ memicu backup lalu migrate:fresh --seed; data yang dimasukkan lewat
+  website bersifat sementara.
