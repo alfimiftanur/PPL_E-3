@@ -89,6 +89,8 @@ class AuditLogPageAndCompleteAuditTest extends TestCase
     {
         config(['services.auth.mock_role' => 'PM']);
         $url = '/api/v1/projects/'.self::APPROVED_PROJECT_ID;
+        $mom = MomKickoff::where('kickoff_id', Kickoff::where('project_id', self::APPROVED_PROJECT_ID)->value('kickoff_id'))->firstOrFail();
+        $mom->update(['status' => 'IN_PROGRESS', 'completed_at' => null]);
 
         $beforeCount = AuditLog::count();
 

@@ -10,6 +10,7 @@ use App\Services\ProjectWorkflowService;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -98,9 +99,14 @@ class ProjectWorkflowController extends ProjectEndpoint
 
         $sessionJwt = $request->hasSession() ? trim((string) $request->session()->get('f1.jwt', '')) : '';
         $forwardToken = $sessionJwt !== '' ? $sessionJwt : null;
+        $correlationId = trim((string) $request->attributes->get('correlation_id', ''));
+        if ($correlationId === '') {
+            $correlationId = Str::uuid7()->toString();
+            $request->attributes->set('correlation_id', $correlationId);
+        }
 
         if ($this->d1->isReal()) {
-            $d1 = $this->d1->find($projectId, $forwardToken);
+            $d1 = $this->d1->find($projectId, $forwardToken, $correlationId);
 
             // Tidak disimpan permanen; hanya untuk tampilan ringkasan ini.
             $state['project'] = $d1['ok']
@@ -111,7 +117,7 @@ class ProjectWorkflowController extends ProjectEndpoint
         if ($this->f2->isReal()) {
             $pmEmployeeId = (string) ($state['project']['pmEmployeeId'] ?? $state['project']['pmUserId'] ?? '');
             if ($pmEmployeeId !== '') {
-                $f2 = $this->f2->find($pmEmployeeId, $forwardToken);
+                $f2 = $this->f2->find($pmEmployeeId, $forwardToken, $correlationId);
                 if ($f2['ok']) {
                     // Perkaya informasi nama PM dan jabatan resmi dari F-2
                     $state['project']['pmName'] = $f2['employee']['namaLengkap'] ?? ($state['project']['pmName'] ?? null);
@@ -495,6 +501,7 @@ class ProjectWorkflowController extends ProjectEndpoint
             return $error;
         }
 
+        $uploadedPath = null;
         if ($request->hasFile('momFile')) {
             $validator = Validator::make($request->all(), [
                 'momFile' => ['file', 'max:10240', 'mimes:pdf,doc,docx,png,jpg,jpeg'],
@@ -529,6 +536,7 @@ class ProjectWorkflowController extends ProjectEndpoint
             $ext = in_array($guessedExt, $allowedExtensions, true) ? $guessedExt : 'pdf';
             $storedName = $origBase.'-'.now('Asia/Jakarta')->format('YmdHis').'.'.$ext;
             $attachment = (string) $file->storeAs("mom-attachments/{$projectId}", $storedName, 'public');
+            $uploadedPath = $attachment !== '' ? $attachment : null;
         } else {
             $attachment = (string) $request->input('momAttachment', '');
         }
@@ -547,6 +555,8 @@ class ProjectWorkflowController extends ProjectEndpoint
         $payload = $result['payload'];
         if ($result['ok']) {
             $payload['executionReadiness'] = $this->data->executionReadiness($projectId);
+        } elseif ($uploadedPath !== null) {
+            Storage::disk('public')->delete($uploadedPath);
         }
 
         return response()->json($payload, $result['status']);
