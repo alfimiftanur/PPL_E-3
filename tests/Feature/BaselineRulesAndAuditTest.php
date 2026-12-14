@@ -129,19 +129,85 @@ class BaselineRulesAndAuditTest extends TestCase
         $this->assertCount(1, $res->json('baseline.matrices.deliverable'));
         $this->assertCount(1, $res->json('baseline.matrices.timeline'));
 
-        // Baris dengan module kosong dianggap belum lengkap
+        // Baris dengan module kosong sekarang ditolak 422 (tidak disimpan sama sekali)
         $this->postJson($url.'/baselines', [
             'matrices' => [
                 'scope' => [['module' => '   ', 'description' => 'Tanpa nama', 'picRole' => 'TL']],
             ],
         ], $this->authHeaders())
-            ->assertOk()
-            ->assertJsonPath('baseline.isComplete', false);
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'VALIDATION_ERROR');
 
         $this->postJson($url.'/baselines/approve', [], $this->authHeaders())
             ->assertStatus(422)
             ->assertJsonPath('code', 'BASELINE_INCOMPLETE')
             ->assertJsonPath('missingMatrices', ['scope']);
+    }
+
+    public function test_save_baseline_rejects_scope_row_with_empty_module(): void
+    {
+        $url = '/api/v1/projects/'.self::DRAFT_PROJECT_ID;
+
+        // Rekam jumlah baris scope sebelum percobaan
+        $draft = Baseline::where('project_id', self::DRAFT_PROJECT_ID)->firstOrFail();
+        $beforeCount = BaselineMatrixRow::where('baseline_id', $draft->baseline_id)
+            ->where('matrix_type', 'scope')
+            ->count();
+
+        // Kirim satu baris scope dengan module kosong -> harus ditolak 422
+        $response = $this->postJson($url.'/baselines', [
+            'matrices' => [
+                'scope' => [
+                    ['module' => '', 'description' => 'Deskripsi ada tapi modul kosong', 'picRole' => 'TL'],
+                ],
+            ],
+        ], $this->authHeaders())
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'VALIDATION_ERROR');
+        $this->assertArrayHasKey('matrices.scope.0.module', $response->json('errors'));
+
+        // Kirim dengan module yang hanya spasi (trim) -> tetap ditolak 422
+        $response2 = $this->postJson($url.'/baselines', [
+            'matrices' => [
+                'scope' => [
+                    ['module' => '   ', 'description' => 'Spasi saja', 'picRole' => 'TL'],
+                ],
+            ],
+        ], $this->authHeaders())
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'VALIDATION_ERROR');
+        $this->assertArrayHasKey('matrices.scope.0.module', $response2->json('errors'));
+
+        // Data baseline tidak berubah setelah kedua penolakan
+        $draft->refresh();
+        $afterCount = BaselineMatrixRow::where('baseline_id', $draft->baseline_id)
+            ->where('matrix_type', 'scope')
+            ->count();
+        $this->assertSame($beforeCount, $afterCount);
+    }
+
+    public function test_save_baseline_rejects_deliverable_row_with_empty_module(): void
+    {
+        $url = '/api/v1/projects/'.self::DRAFT_PROJECT_ID;
+
+        $response = $this->postJson($url.'/baselines', [
+            'matrices' => [
+                'deliverable' => [
+                    ['module' => 'Ada', 'description' => 'Baris pertama valid', 'picRole' => 'TL'],
+                    ['module' => '', 'description' => 'Baris kedua tanpa modul', 'picRole' => 'TL'],
+                ],
+            ],
+        ], $this->authHeaders())
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'VALIDATION_ERROR');
+
+        // Key error mengandung titik sehingga diakses lewat json() langsung
+        $errors = $response->json('errors');
+        $this->assertArrayHasKey('matrices.deliverable.1.module', $errors);
+        $this->assertSame(
+            'Modul baris 2 pada deliverable wajib diisi.',
+            $errors['matrices.deliverable.1.module']
+        );
     }
 
     public function test_br02_locking_approved_baseline_and_revision_workflow(): void
