@@ -286,6 +286,18 @@ class ProjectWorkflowService
                 }
             }
 
+            foreach (['scope', 'deliverable'] as $type) {
+                foreach (($matrices[$type] ?? []) as $idx => $row) {
+                    if (! is_array($row)) {
+                        continue;
+                    }
+                    if (trim((string) ($row['module'] ?? '')) === '') {
+                        $validationErrors["matrices.{$type}.{$idx}.module"] =
+                            'Modul baris '.($idx + 1).' pada '.$type.' wajib diisi.';
+                    }
+                }
+            }
+
             $before = $this->baselineSnapshot($latest);
 
             if (! empty($validationErrors)) {
