@@ -30,7 +30,7 @@
         </div>
     @else
         <div class="mt-4 rounded-xl border border-[#fecaca] bg-[#fee2e2] px-4 py-3 text-[12.5px] text-[#b91c1c]">
-            Agenda kickoff belum tersimpan. Isi terlebih dahulu pada halaman <a href="{{ route('projects.kickoff-agenda') }}" class="underline font-bold">Agenda Kickoff</a>.
+            Agenda kickoff belum tersimpan. Isi terlebih dahulu pada halaman <a href="{{ route('projects.kickoff-agenda', $pq) }}" class="underline font-bold">Agenda Kickoff</a>.
         </div>
     @endif
 
