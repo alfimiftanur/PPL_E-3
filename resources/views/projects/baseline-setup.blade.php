@@ -28,7 +28,7 @@
         $baselineStatusLabel = (string) ($baselineState['statusLabel'] ?? 'Draf Baru Siap');
         $baselineDateText = (string) ($baselineState['createdAt'] ?? 'Otomatis saat simpan');
         $baselineCompletenessLabel = (string) ($baselineState['completenessLabel'] ?? 'Siap Disimpan (3/3 Matriks Lengkap)');
-        $reviewRoute = route('projects.baseline-review', request()->filled('projectId') ? ['projectId' => ($state['project']['projectId'] ?? null)] : []);
+        $reviewRoute = route('projects.baseline-review', $pq);
     @endphp
 
     @if ($isBaselineLocked)
