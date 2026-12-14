@@ -5,11 +5,11 @@ Status: uji mandiri berhasil pada 14 Desember 2026; menunggu persetujuan metode 
 ## Cara akses yang diusulkan: B — token per sesi
 F-1 integrasi berada pada jaringan privat Tailscale. Untuk pengujian Minggu 11, PIC E-3 (Ananda) memperoleh JWT F-1 dari `POST http://127.0.0.1:4100/auth/login` pada komputer server integrasi, menggunakan akun uji `pm.uji` (PM, sesuai kebutuhan pengujian revisi). Untuk uji baca gunakan akun dengan `plan.read` yang disetujui Alfi; jangan menggunakan akun administrator. Konsumen meminta token kepada Ananda lewat pesan pribadi saat sesi uji. Alasan: tidak perlu membuka akses F-1 ke internet, membagikan shared secret, atau mengubah konfigurasi Tailscale. Cara A dapat dipertimbangkan kemudian dengan persetujuan dan pembatasan akses jaringan.
 
-Token berlaku sekitar satu jam menurut penugasan; waktu aktual mengikuti klaim `exp`. Jika kedaluwarsa, minta token baru. Password akun uji tidak dicantumkan di petunjuk. Jangan mengirim token ke grup, repo, laporan, screenshot, atau log; hapus setelah sesi. Jangan gunakan token PM di luar data fiktif dan skenario yang disepakati.
+Token berlaku sekitar satu jam berdasarkan uji mandiri 14 Desember 2026: waktu pengamatan 22:06:59 WIB, `exp` 23:06:58 WIB (tersisa 59 menit 59 detik). Waktu kedaluwarsa setiap token mengikuti klaim `exp`; contoh tersebut bukan token untuk sesi berikutnya. Jika kedaluwarsa, minta token baru. Password akun uji tidak dicantumkan di petunjuk. Jangan mengirim token ke grup, repo, laporan, screenshot, atau log; hapus setelah sesi. Jangan gunakan token PM di luar data fiktif dan skenario yang disepakati.
 
 ## Untuk penguji E-4, E-5, D-3 dan Alfi (Windows PowerShell)
 1. Minta token sesi kepada Ananda secara pribadi. Pastikan waktu uji dan akun/role disepakati.
-2. Jalankan `.\Uji-M11-09.ps1 -Mode Token` menggunakan PowerShell; masukkan token saat prompt tersembunyi. Atau jalankan contoh di bawah secara interaktif.
+2. Dari root repository, jalankan `.\docs\Uji-M11-09.ps1 -Mode Token` menggunakan PowerShell (atau dari folder `docs`, jalankan `.\Uji-M11-09.ps1 -Mode Token`); masukkan token saat prompt tersembunyi. Atau jalankan contoh di bawah secara interaktif.
 3. Pastikan kedua endpoint mengembalikan HTTP 200. Simpan bukti respons tanpa token; catat waktu WIB, SHA produsen dan konsumen, serta correlation ID.
 
 ```powershell
