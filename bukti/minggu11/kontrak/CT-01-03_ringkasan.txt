@@ -1,0 +1,18 @@
+﻿Uji kontrak API-01 execution-readiness (kontrak E-3 v0.5.2)
+Waktu      : 2026-12-14T21:48:16+07:00
+E-3        : http://localhost:8000 (SHA repo lokal f8c9081)
+F-1        : http://localhost:4100
+Akun       : pm.uji (PM), dwi.saputra (EMPLOYEE); token tidak disimpan
+
+
+kasus  harap aktual hasil berkas             
+-----  ----- ------ ----- ------             
+CT-01    200    200 LULUS CT-01_respons.json 
+CT-02a   404    404 LULUS CT-02a_respons.json
+CT-02b   400    400 LULUS CT-02b_respons.json
+CT-03a   401    401 LULUS CT-03a_respons.json
+CT-03b   401    401 LULUS CT-03b_respons.json
+CT-03c   403    403 LULUS CT-03c_respons.json
+
+
+
