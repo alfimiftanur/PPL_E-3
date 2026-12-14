@@ -21,25 +21,53 @@ Petunjuk token utama: `docs/M11-09_petunjuk-token.md` pada branch `docs/m11-09-a
 
 ## Review ketua dan status M11-09
 
-Alfi telah memeriksa commit `8650041` dan menyetujui metode B pada 14 Desember 2026. Bukti mandiri HTTP 200/401, masa berlaku JWT sekitar 60 menit dan konfigurasi real sesuai review. Uji ulang independen menggunakan `amaliyah.tl` serta distribusi petunjuk kepada mitra masih menunggu. Jadwal bersama melalui Aditya; pemasok tidak tersedia 24/7 dan diaktifkan 15–30 menit sebelum pengujian. Pengujian tetap mode real.
+Alfi telah memeriksa commit `8650041` dan menyetujui metode B pada 14 Desember 2026. Bukti mandiri HTTP 200/401, masa berlaku JWT sekitar 60 menit, dan konfigurasi mode real telah dinyatakan sesuai berdasarkan hasil review.
+
+Uji ulang independen oleh Alfi menggunakan token akun `amaliyah.tl` pada 14 Desember 2026 telah dinyatakan lulus. Kedua endpoint menghasilkan HTTP 200 dengan baseline version 1 yang konsisten. Hasil pengujian ulang telah dicatat oleh Alfi pada review Pull Request.
+
+### Hasil uji ulang independen
+
+| Parameter | Hasil |
+|---|---|
+| Penguji | Alfi Mifta Nurhakim |
+| Tanggal pengujian | 14 Desember 2026 |
+| Akun uji | `amaliyah.tl` (TL) |
+| Planning-references | HTTP 200 |
+| Execution-readiness | HTTP 200 |
+| Konsistensi baseline | Versi 1 |
+| Hasil pengujian | LULUS |
+| Sumber konfirmasi | Review Pull Request oleh ketua E-3 |
+
+Jadwal pengujian bersama dikoordinasikan melalui Aditya. Layanan pemasok F-1, F-2, dan D-1 tidak tersedia 24/7 dan diaktifkan 15–30 menit sebelum pengujian. Pengujian tetap menggunakan mode real.
+
+Status M11-09: pengujian mandiri dan uji ulang independen telah lulus. Menunggu finalisasi dan merge Pull Request serta distribusi petunjuk kepada E-4, E-5, dan D-3.
 
 ## Log pemberian token sesi M11-09
 
-Isi satu baris setiap kali token benar-benar diberikan, termasuk penggantian token kedaluwarsa. Hanya catat metadata, bukan nilai JWT, password, atau secret. Gunakan `amaliyah.tl` untuk uji baca E-4/D-3 dan uji ulang Alfi; `pm.uji` hanya untuk uji revisi CR E-5 ketika dibagikan ke mitra. Akun uji baca E-5 perlu dikonfirmasi dengan Alfi.
+Isi satu baris setiap kali token benar-benar diberikan, termasuk penggantian token kedaluwarsa. Hanya catat metadata, bukan nilai JWT, password, atau secret.
+
+Gunakan `amaliyah.tl` untuk uji baca E-4/D-3 dan uji ulang Alfi. Akun `pm.uji` hanya digunakan untuk uji revisi CR E-5 ketika dibagikan kepada mitra. Akun uji baca E-5 perlu dikonfirmasi dengan Alfi.
 
 | ID | Penerima (nama/PIC dan kelompok) | Waktu pemberian (WIB) | Akun | Kedaluwarsa (WIB, jika diketahui) | Keperluan |
 |---|---|---|---|---|---|
+| M11-09-T01 | Alfi Mifta Nurhakim (E-3) | 14 Des 2026, ±23:05 WIB | `amaliyah.tl` | 15 Des 2026, 00:05:32 WIB | Uji ulang independen M11-09 |
 
-Belum ada pemberian token sesi eksternal yang tercatat dalam bukti yang tersedia saat revisi ini. Tambahkan baris aktual setelah pengiriman melalui chat pribadi.
+Pemberian token sesi pertama kepada Alfi telah dilakukan melalui chat pribadi pada 14 Desember 2026 sekitar pukul 23:05 WIB. Uji ulang independen menggunakan token tersebut dinyatakan lulus oleh Alfi.
+
+Pemberian token berikutnya kepada mitra dicatat setelah token benar-benar diberikan. Nilai JWT tidak dicantumkan dalam indeks maupun bukti pengujian.
 
 ## Log distribusi petunjuk token
 
 | Kelompok/PIC | Waktu pengiriman (WIB) | Referensi petunjuk/bukti koordinasi | Status |
 |---|---|---|---|
-| E-4 | Belum | — | Menunggu uji ulang Alfi |
-| E-5 | Belum | — | Menunggu uji ulang Alfi |
-| D-3 | Belum | — | Menunggu uji ulang Alfi |
+| E-4 | Belum | — | Menunggu merge PR dan distribusi |
+| E-5 | Belum | — | Menunggu merge PR dan distribusi |
+| D-3 | Belum | — | Menunggu merge PR dan distribusi |
+
+Distribusi petunjuk dilakukan setelah finalisasi dokumentasi dan merge Pull Request. Pemberian token kepada mitra dilakukan melalui chat pribadi sesuai jadwal pengujian yang dikoordinasikan melalui Aditya.
 
 ## Bukti pengujian lainnya
 
-Bukti CT-01 sampai CT-03 telah tersedia pada folder `kontrak/`. Pencatatan metadata pengujian pada indeks bersama menunggu pelengkapan PIC terkait. Tambahkan bukti uji ulang independen Alfi dan bukti mitra setelah tersedia.
+Bukti CT-01 sampai CT-03 telah tersedia pada folder `kontrak/`. Pencatatan metadata pengujian pada indeks bersama menunggu pelengkapan PIC terkait.
+
+Hasil uji ulang independen Alfi telah dicatat berdasarkan konfirmasi dan review Pull Request. Bukti pengujian bersama mitra serta metadata distribusi petunjuk dan pemberian token berikutnya ditambahkan setelah kegiatan tersebut dilaksanakan.
