@@ -35,6 +35,18 @@ class ProjectWorkflowService
 
     public const COMPLEXITY_VALUES = ['LOW', 'MEDIUM', 'MEDIUM_HIGH', 'HIGH'];
 
+    // Q-02 / FTR-K-E3-06: kompleksitas diturunkan dari estimasi jam TL; 1 hari kerja = 8 jam.
+    public static function complexityFromHours(?float $hours): ?string
+    {
+        return match (true) {
+            $hours === null => null,
+            $hours <= 8 => 'LOW',
+            $hours <= 24 => 'MEDIUM',
+            $hours <= 40 => 'MEDIUM_HIGH',
+            default => 'HIGH',
+        };
+    }
+
     private string $seedPath;
 
     public function __construct(private readonly AuditLogger $auditLogger)
@@ -249,24 +261,8 @@ class ProjectWorkflowService
                 ];
             }
 
-            $normalizedComplexity = [];
+            // Field complexity dari PM diabaikan (Q-02 / FTR-K-E3-06: kompleksitas diturunkan dari estimasi jam TL).
             $validationErrors = [];
-            foreach (['scope', 'deliverable'] as $type) {
-                if (! array_key_exists($type, $matrices) || ! is_array($matrices[$type])) {
-                    continue;
-                }
-                foreach ($matrices[$type] as $idx => $row) {
-                    if (! is_array($row)) {
-                        continue;
-                    }
-                    $parsed = $this->normalizeComplexity($row['complexity'] ?? null);
-                    if (! $parsed['ok']) {
-                        $validationErrors["matrices.{$type}.{$idx}.complexity"] = 'Kompleksitas baris '.($idx + 1).' pada '.$type.' harus bernilai LOW, MEDIUM, MEDIUM_HIGH, HIGH, atau kosong.';
-                    } else {
-                        $normalizedComplexity[$type][$idx] = $parsed['value'];
-                    }
-                }
-            }
 
             if (array_key_exists('timeline', $matrices) && is_array($matrices['timeline'])) {
                 foreach ($matrices['timeline'] as $idx => $row) {
@@ -316,7 +312,7 @@ class ProjectWorkflowService
 
             $actorId = (string) ($context['actor_id'] ?? self::DEFAULT_PM_USER_ID);
 
-            $saved = DB::transaction(function () use ($projectId, $matrices, $normalizedComplexity, $latest, $actorId, $context, $before) {
+            $saved = DB::transaction(function () use ($projectId, $matrices, $latest, $actorId, $context, $before) {
                 $nowDate = Carbon::now('Asia/Jakarta')->format('Y-m-d');
 
                 if (! $latest) {
@@ -365,9 +361,7 @@ class ProjectWorkflowService
                             'start_date' => $row['startDate'] ?? null,
                             'end_date' => $row['endDate'] ?? null,
                             'pic_role' => (string) ($row['picRole'] ?? 'TL'),
-                            'complexity' => in_array($type, ['scope', 'deliverable'], true)
-                                ? ($normalizedComplexity[$type][$idx] ?? null)
-                                : null,
+                            'complexity' => null,
                         ]);
                     }
                 }
@@ -969,39 +963,21 @@ class ProjectWorkflowService
         return $counts;
     }
 
-    /** @return array{ok: bool, value: ?string} */
-    private function normalizeComplexity(mixed $value): array
-    {
-        if ($value === null) {
-            return ['ok' => true, 'value' => null];
-        }
-
-        if (! is_string($value)) {
-            return ['ok' => false, 'value' => null];
-        }
-
-        $trimmed = trim($value);
-        if ($trimmed === '') {
-            return ['ok' => true, 'value' => null];
-        }
-
-        $normalized = str_replace('-', '_', strtoupper($trimmed));
-        if (! in_array($normalized, self::COMPLEXITY_VALUES, true)) {
-            return ['ok' => false, 'value' => null];
-        }
-
-        return ['ok' => true, 'value' => $normalized];
-    }
-
     /** @return array<string, int> */
-    private function complexityCountsFromCollection(Collection $rows): array
+    private function complexityCountsFromCollection(Collection $rows, ?Collection $estimates = null): array
     {
+        $estimates ??= collect();
         $raw = [];
         foreach ($rows as $row) {
             if (! in_array($row->matrix_type, ['scope', 'deliverable'], true)) {
                 continue;
             }
-            $key = $row->complexity ?: 'BELUM_DINILAI';
+            $derived = null;
+            if ($row->matrix_type === 'deliverable') {
+                $est = $estimates->get($row->row_id);
+                $derived = self::complexityFromHours($est ? (float) $est->estimate_hours : null);
+            }
+            $key = $derived ?: 'BELUM_DINILAI';
             $raw[$key] = ($raw[$key] ?? 0) + 1;
         }
 
@@ -1025,10 +1001,14 @@ class ProjectWorkflowService
             $rows = BaselineMatrixRow::where('baseline_id', $baseline->baseline_id)->get();
         }
 
+        $estimates = TechnicalPlan::where('baseline_id', $baseline->baseline_id)
+            ->get()
+            ->keyBy('row_id');
+
         return $this->auditLogger->snapshot(
             $baseline,
             $this->countsFromCollection($rows),
-            $this->complexityCountsFromCollection($rows)
+            $this->complexityCountsFromCollection($rows, $estimates)
         );
     }
 
@@ -1073,12 +1053,20 @@ class ProjectWorkflowService
     private function formatBaseline(?Baseline $baseline, ?Collection $rows = null): array
     {
         $matrices = ['scope' => [], 'deliverable' => [], 'timeline' => []];
+        $estimates = ($baseline && $rows && $rows->isNotEmpty())
+            ? TechnicalPlan::where('baseline_id', $baseline->baseline_id)->get()->keyBy('row_id')
+            : collect();
 
         if ($rows) {
             foreach ($rows as $row) {
                 $type = $row->matrix_type;
                 if (! array_key_exists($type, $matrices)) {
                     continue;
+                }
+                $complexity = null;
+                if ($type === 'deliverable') {
+                    $est = $estimates->get($row->row_id);
+                    $complexity = self::complexityFromHours($est ? (float) $est->estimate_hours : null);
                 }
                 $matrices[$type][] = [
                     'rowId' => (string) $row->row_id,
@@ -1088,7 +1076,7 @@ class ProjectWorkflowService
                     'startDate' => $row->start_date?->format('Y-m-d'),
                     'endDate' => $row->end_date?->format('Y-m-d'),
                     'picRole' => $row->pic_role,
-                    'complexity' => $row->complexity,
+                    'complexity' => $complexity,
                 ];
             }
         }
@@ -1316,7 +1304,7 @@ class ProjectWorkflowService
                 'module' => $row->module,
                 'description' => $row->description,
                 'picRole' => $row->pic_role,
-                'complexity' => $row->complexity,
+                'complexity' => self::complexityFromHours($est ? (float) $est->estimate_hours : null),
                 'estimateHours' => $est ? (float) $est->estimate_hours : null,
                 'estimatedBy' => $est?->estimated_by,
             ];
