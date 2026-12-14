@@ -2,7 +2,7 @@ param([ValidateSet('Login','Token')][string]$Mode = 'Login')
 $ErrorActionPreference = 'Stop'
 $base = 'https://e3.tubes.my.id'
 $id = '01924b1e-7f32-7a81-9b12-45e8a1234567'
-$cid = 'ananda-m11-09-' + [guid]::NewGuid().ToString('N')
+$cid = 'm11-09-' + [guid]::NewGuid().ToString('N')
 try {
     if ($Mode -eq 'Login') {
         $account = Read-Host 'Akun uji F-1 (Enter = pm.uji)'
