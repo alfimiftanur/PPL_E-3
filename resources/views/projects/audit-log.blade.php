@@ -158,8 +158,8 @@
     <!-- Filter Form (GET query string) -->
     <section class="bg-white border border-nimbus-border rounded-xl p-4 sm:p-5 mb-5 shadow-card">
         <form id="auditFilterForm" method="GET" action="{{ route('projects.audit-log') }}">
-            @if (request()->filled('projectId'))
-                <input type="hidden" name="projectId" value="{{ $activeProjectId }}">
+            @if (! empty($pq))
+                <input type="hidden" name="projectId" value="{{ $pq['projectId'] }}">
             @endif
             @if ($filterCorrelationId !== '')
                 <input type="hidden" name="correlationId" value="{{ $filterCorrelationId }}">

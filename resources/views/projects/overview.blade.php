@@ -169,7 +169,7 @@
         @else
             <p class="text-[13.5px] text-nimbus-slate mt-3">
                 Analisis awal belum dicatat.
-                <a href="{{ route('projects.initial-analysis') }}" class="text-nimbus-primary font-semibold hover:underline">Isi dan simpan analisis awal</a>.
+                <a href="{{ route('projects.initial-analysis', $pq) }}" class="text-nimbus-primary font-semibold hover:underline">Isi dan simpan analisis awal</a>.
             </p>
         @endif
 
