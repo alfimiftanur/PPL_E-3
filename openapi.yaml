@@ -1,13 +1,14 @@
 openapi: 3.0.3
 info:
   title: E-3 Planning and Execution Readiness API
-  version: 0.5.2
+  version: 0.5.3
   description: >
     Kontrak API kelompok E-3 (Analisis, Baseline, dan Perencanaan Proyek), ERP PT. Anaheim Nimbus Universal.
     Memuat spesifikasi kesiapan eksekusi (E-4, API-K-E3-01), rujukan baseline dan target progres (E-5 dan D-3, API-K-E3-02),
     operasi Analisis Awal Proyek, alur Baseline (BR-01 kelengkapan matriks, BR-02 penguncian APPROVED dan revisi),
-    matriks hak akses peran per endpoint, jejak audit (audit-logs), dan pelacakan X-Request-Id. Seluruh contoh adalah data fiktif.
+    matriks hak akses peran per endpoint, jejak audit (audit-logs), dan pelacakan X-Request-Id / X-Correlation-Id. Seluruh contoh adalah data fiktif.
     Change Log:
+    - v0.5.3: Kompleksitas pada BaselineMatrixRow kini diturunkan otomatis dari estimasi jam TL pada Technical Plan (Q-02 / FTR-K-E3-06, BUG-INT-25: <= 8 LOW, <= 24 MEDIUM, <= 40 MEDIUM_HIGH, > 40 HIGH; null bila belum diestimasi atau baris Scope); field complexity pada BaselineMatrixRowInput ditandai deprecated dan diabaikan; catatan dukungan header X-Correlation-Id selain X-Request-Id.
     - v0.5.2: Penyelarasan seeder projectId kedua dengan D-1 (4568 -> 4002); perubahan tipe change_request_id menjadi CHAR(36) UUID v7 dengan validasi UUID v7; aturan wajib reason saat changeRequestId diisi (revisi CR E-5); pelonggaran batas panjang reason menjadi 65535 byte (TEXT).
     - v0.5.1: Penambahan field opsional complexity (LOW, MEDIUM, MEDIUM_HIGH, HIGH, nullable) pada BaselineMatrixRowInput dan respons matriks baseline (BUG-14); ringkasan complexityCounts pada snapshot audit.
     - v0.5.0: Endpoint publik GET /api/health; penambahan baselineId dan baselineVersion pada ExecutionReadiness (BUG-INT-04); dukungan body opsional {changeRequestId, reason} pada POST baselines/revisions (BUG-INT-05); pembaruan UUID v7 contoh UI & pesan kunci UI baseline.
@@ -684,7 +685,7 @@ components:
       name: X-Request-Id
       in: header
       required: false
-      description: Identifier korelasi permintaan untuk pelacakan audit. Bila kosong, server menghasilkan UUID v7 dan mengembalikannya di header respons.
+      description: Identifier korelasi permintaan untuk pelacakan audit (middleware juga menerima header alternatif X-Correlation-Id). Bila kosong, server menghasilkan UUID v7 dan mengembalikannya di header respons.
       schema:
         type: string
         maxLength: 64
@@ -968,7 +969,8 @@ components:
           type: string
           enum: [LOW, MEDIUM, MEDIUM_HIGH, HIGH]
           nullable: true
-          description: Tingkat kompleksitas baris matriks (Scope dan Deliverable). Null bila belum dinilai.
+          deprecated: true
+          description: Diabaikan sejak v0.5.3; kompleksitas diturunkan otomatis dari estimasi jam TL pada Technical Plan (Q-02 / FTR-K-E3-06).
 
     BaselineMatrixRow:
       type: object
@@ -984,6 +986,7 @@ components:
           type: string
           enum: [LOW, MEDIUM, MEDIUM_HIGH, HIGH]
           nullable: true
+          description: Turunan dari estimasi jam TL pada Technical Plan (<= 8 LOW, <= 24 MEDIUM, <= 40 MEDIUM_HIGH, > 40 HIGH); null bila belum diestimasi atau baris Scope.
 
     BaselineInput:
       type: object

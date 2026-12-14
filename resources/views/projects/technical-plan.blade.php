@@ -6,6 +6,15 @@
         $items = $technicalPlan['items'] ?? [];
         $version = $technicalPlan['baselineVersion'] ?? null;
         $status = $technicalPlan['baselineStatus'] ?? null;
+        $complexityBadge = function (?string $value): array {
+            return match (strtoupper(trim((string) $value))) {
+                'HIGH' => ['label' => 'High', 'class' => 'bg-[#fbd5d5] text-[#b91c1c]'],
+                'MEDIUM_HIGH' => ['label' => 'Medium-High', 'class' => 'bg-[#e0e7ff] text-[#3730a3]'],
+                'MEDIUM' => ['label' => 'Medium', 'class' => 'bg-[#d1fae5] text-[#047857]'],
+                'LOW' => ['label' => 'Low', 'class' => 'bg-[#e0f2fe] text-[#0369a1]'],
+                default => ['label' => 'Belum dinilai', 'class' => 'bg-slate-100 text-slate-600'],
+            };
+        };
     @endphp
 
     <div>
@@ -34,7 +43,7 @@
     </section>
 
     <div class="mt-4 rounded-xl border border-[#cfe0ff] bg-[#eef4ff] px-4 py-3 text-[12.5px] text-nimbus-primary">
-        Daftar pekerjaan berasal dari Deliverable Matrix pada baseline. Estimasi berupa perkiraan lama pengerjaan dalam satuan jam.
+        Daftar pekerjaan berasal dari Deliverable Matrix pada baseline. Kompleksitas diturunkan otomatis dari estimasi jam TL (1 hari kerja = 8 jam: &le; 8 jam Low, &gt; 8 s.d. 24 jam Medium, &gt; 24 s.d. 40 jam Medium-High, &gt; 40 jam High).
     </div>
 
     <!-- TABLE CARD -->
@@ -55,11 +64,13 @@
                         <tr class="bg-[#eef4ff] text-left text-[10.5px] font-bold tracking-wider text-[#334155] uppercase">
                             <th class="py-3 px-4 rounded-l-lg">Pekerjaan (Deliverable)</th>
                             <th class="py-3 px-4 w-[240px]">Module</th>
-                            <th class="py-3 px-4 w-[180px] rounded-r-lg">Estimasi (jam) *</th>
+                            <th class="py-3 px-4 w-[180px]">Estimasi (jam) *</th>
+                            <th class="py-3 px-4 w-[160px] text-center rounded-r-lg">Kompleksitas</th>
                         </tr>
                     </thead>
                     <tbody id="technicalPlanBody" class="divide-y divide-[#f1f5f9] text-[13px]">
                         @foreach ($items as $item)
+                        @php $badge = $complexityBadge($item['complexity'] ?? null); @endphp
                         <tr data-row-id="{{ $item['rowId'] }}">
                             <td class="py-3.5 px-4 font-medium text-nimbus-ink">{{ $item['description'] ?: $item['module'] }}</td>
                             <td class="py-3.5 px-4 text-nimbus-slate">{{ $item['module'] }}</td>
@@ -67,6 +78,11 @@
                                 <input type="number" min="1" step="0.5" value="{{ $item['estimateHours'] ?? '' }}"
                                     placeholder="contoh: 24"
                                     class="estimate-input w-full rounded-lg border border-[#dce4f0] px-3 py-2 text-[13px] font-mono text-nimbus-ink focus:outline-none focus:border-nimbus-primary">
+                            </td>
+                            <td class="py-3.5 px-4 text-center">
+                                <span class="complexity-badge inline-flex items-center justify-center px-3.5 py-1 rounded-full text-[11px] font-bold {{ $badge['class'] }}">
+                                    {{ $badge['label'] }}
+                                </span>
                             </td>
                         </tr>
                         @endforeach
@@ -97,6 +113,50 @@
         const PROJECT_ID = @json($state['project']['projectId'] ?? '01924b1e-7f32-7a81-9b12-45e8a1234567');
         const btnSave = document.getElementById('btnSaveTechnicalPlan');
         const feedback = document.getElementById('techPlanFeedback');
+
+        // Q-02 / FTR-K-E3-06: kompleksitas diturunkan dari estimasi jam TL (1 hari kerja = 8 jam).
+        function complexityFromHours(rawValue) {
+            if (rawValue === '' || rawValue === null || rawValue === undefined) {
+                return null;
+            }
+            const hours = Number(rawValue);
+            if (!Number.isFinite(hours) || hours <= 0) {
+                return null;
+            }
+            if (hours <= 8) return 'LOW';
+            if (hours <= 24) return 'MEDIUM';
+            if (hours <= 40) return 'MEDIUM_HIGH';
+            return 'HIGH';
+        }
+
+        function badgeMeta(code) {
+            switch (code) {
+                case 'HIGH':
+                    return { label: 'High', cls: 'bg-[#fbd5d5] text-[#b91c1c]' };
+                case 'MEDIUM_HIGH':
+                    return { label: 'Medium-High', cls: 'bg-[#e0e7ff] text-[#3730a3]' };
+                case 'MEDIUM':
+                    return { label: 'Medium', cls: 'bg-[#d1fae5] text-[#047857]' };
+                case 'LOW':
+                    return { label: 'Low', cls: 'bg-[#e0f2fe] text-[#0369a1]' };
+                default:
+                    return { label: 'Belum dinilai', cls: 'bg-slate-100 text-slate-600' };
+            }
+        }
+
+        function renderRowBadge(tr, code) {
+            const badge = tr?.querySelector('.complexity-badge');
+            if (!badge) return;
+            const meta = badgeMeta(code);
+            badge.textContent = meta.label;
+            badge.className = `complexity-badge inline-flex items-center justify-center px-3.5 py-1 rounded-full text-[11px] font-bold ${meta.cls}`;
+        }
+
+        document.getElementById('technicalPlanBody')?.addEventListener('input', (e) => {
+            if (!e.target.classList.contains('estimate-input')) return;
+            const tr = e.target.closest('tr');
+            renderRowBadge(tr, complexityFromHours(e.target.value));
+        });
 
         btnSave?.addEventListener('click', async () => {
             const estimates = [];
@@ -135,6 +195,14 @@
                     body: JSON.stringify({ estimates }),
                 });
                 const payload = await res.json().catch(() => ({}));
+                if (res.ok && Array.isArray(payload.technicalPlan?.items)) {
+                    payload.technicalPlan.items.forEach((item) => {
+                        const tr = document.querySelector(`#technicalPlanBody tr[data-row-id="${item.rowId}"]`);
+                        if (tr) {
+                            renderRowBadge(tr, item.complexity ?? null);
+                        }
+                    });
+                }
                 const msg = res.ok
                     ? (payload.message || 'Estimasi tersimpan.')
                     : window.e3ExtractError(payload, 'Estimasi tidak valid.');

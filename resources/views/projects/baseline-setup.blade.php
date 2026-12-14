@@ -149,13 +149,11 @@
                             <th class="py-3 px-4 w-[280px]">MODULE</th>
                             <th class="py-3 px-4">SCOPE DESCRIPTION</th>
                             <th class="py-3 px-4 w-[180px] text-center">PIC</th>
-                            <th class="py-3 px-4 w-[170px] text-center">KOMPLEKSITAS</th>
                             <th class="py-3 px-4 rounded-r-lg w-[80px] text-center">AKSI</th>
                         </tr>
                     </thead>
                     <tbody id="scopeTableBody" class="divide-y divide-[#f1f5f9] text-[13px]">
                         @foreach($scopeRows as $idx => $row)
-                        @php $rowComplexity = (string) ($row['complexity'] ?? ''); @endphp
                         <tr class="group" data-code="{{ $row['code'] ?? '' }}">
                             <td class="py-4 px-4 font-mono text-[12.5px] font-semibold text-nimbus-slate">#{{ str_pad((string) ($idx + 1), 2, '0', STR_PAD_LEFT) }}</td>
                             <td class="py-4 px-4">
@@ -166,15 +164,6 @@
                             </td>
                             <td class="py-4 px-4">
                                 <input type="text" value="{{ $row['picRole'] }}" @disabled($isBaselineLocked) class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink text-center focus:outline-none focus:border-nimbus-primary disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" />
-                            </td>
-                            <td class="py-4 px-4">
-                                <select @disabled($isBaselineLocked) class="scope-complexity w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-2.5 py-2.5 text-[12.5px] font-medium text-nimbus-ink focus:outline-none focus:border-nimbus-primary disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed">
-                                    <option value="" @selected($rowComplexity === '')>Belum dinilai</option>
-                                    <option value="LOW" @selected($rowComplexity === 'LOW')>Low</option>
-                                    <option value="MEDIUM" @selected($rowComplexity === 'MEDIUM')>Medium</option>
-                                    <option value="MEDIUM_HIGH" @selected($rowComplexity === 'MEDIUM_HIGH')>Medium-High</option>
-                                    <option value="HIGH" @selected($rowComplexity === 'HIGH')>High</option>
-                                </select>
                             </td>
                             <td class="py-4 px-4 text-center">
                                 <button type="button" @disabled($isBaselineLocked) class="btn-delete-row inline-flex items-center justify-center p-2 rounded-lg text-red-600 hover:bg-red-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none" title="Hapus Baris">
@@ -223,27 +212,16 @@
                             <th class="py-3 px-4 w-[280px]">MODULE</th>
                             <th class="py-3 px-4">DELIVERABLE SPECIFICATION</th>
                             <th class="py-3 px-4 w-[180px] text-center">PIC</th>
-                            <th class="py-3 px-4 w-[170px] text-center">KOMPLEKSITAS</th>
                             <th class="py-3 px-4 rounded-r-lg w-[80px] text-center">AKSI</th>
                         </tr>
                     </thead>
                     <tbody id="deliverableTableBody" class="divide-y divide-[#f1f5f9] text-[13px]">
                         @foreach($deliverableRows as $idx => $row)
-                        @php $rowComplexity = (string) ($row['complexity'] ?? ''); @endphp
                         <tr data-code="{{ $row['code'] ?? '' }}">
                             <td class="py-4 px-4 font-mono text-[12.5px] font-semibold text-nimbus-slate">#{{ str_pad((string) ($idx + 1), 2, '0', STR_PAD_LEFT) }}</td>
                             <td class="py-4 px-4"><input type="text" value="{{ $row['module'] }}" @disabled($isBaselineLocked) class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" /></td>
                             <td class="py-4 px-4"><input type="text" value="{{ $row['description'] }}" @disabled($isBaselineLocked) class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" /></td>
                             <td class="py-4 px-4"><input type="text" value="{{ $row['picRole'] }}" @disabled($isBaselineLocked) class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink text-center disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" /></td>
-                            <td class="py-4 px-4">
-                                <select @disabled($isBaselineLocked) class="deliverable-complexity w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-2.5 py-2.5 text-[12.5px] font-medium text-nimbus-ink focus:outline-none focus:border-nimbus-primary disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed">
-                                    <option value="" @selected($rowComplexity === '')>Belum dinilai</option>
-                                    <option value="LOW" @selected($rowComplexity === 'LOW')>Low</option>
-                                    <option value="MEDIUM" @selected($rowComplexity === 'MEDIUM')>Medium</option>
-                                    <option value="MEDIUM_HIGH" @selected($rowComplexity === 'MEDIUM_HIGH')>Medium-High</option>
-                                    <option value="HIGH" @selected($rowComplexity === 'HIGH')>High</option>
-                                </select>
-                            </td>
                             <td class="py-4 px-4 text-center">
                                 <span class="inline-flex items-center justify-center p-2 text-red-600 {{ $isBaselineLocked ? 'opacity-40' : '' }}"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></span>
                             </td>
@@ -447,14 +425,12 @@
             if (!tbody) return rows;
             tbody.querySelectorAll('tr').forEach((tr, idx) => {
                 const inputs = tr.querySelectorAll('input');
-                const select = tr.querySelector('select');
                 rows.push({
                     rowId: idx + 1,
                     code: tr.dataset.code || null,
                     module: inputs[0]?.value || '',
                     description: inputs[1]?.value || '',
                     picRole: inputs[2]?.value || '',
-                    complexity: select && select.value !== '' ? select.value : null,
                 });
             });
 
@@ -591,15 +567,6 @@
                 </td>
                 <td class="py-4 px-4">
                     <input type="text" value="Technical Lead" class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink text-center focus:outline-none focus:border-nimbus-primary" />
-                </td>
-                <td class="py-4 px-4">
-                    <select class="scope-complexity w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-2.5 py-2.5 text-[12.5px] font-medium text-nimbus-ink focus:outline-none focus:border-nimbus-primary">
-                        <option value="" selected>Belum dinilai</option>
-                        <option value="LOW">Low</option>
-                        <option value="MEDIUM">Medium</option>
-                        <option value="MEDIUM_HIGH">Medium-High</option>
-                        <option value="HIGH">High</option>
-                    </select>
                 </td>
                 <td class="py-4 px-4 text-center">
                     <button type="button" class="btn-delete-row inline-flex items-center justify-center p-2 rounded-lg text-red-600 hover:bg-red-50 transition-colors" title="Hapus Baris">
