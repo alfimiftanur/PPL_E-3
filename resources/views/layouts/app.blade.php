@@ -75,7 +75,7 @@
                 @if($canMenu('plan.read'))
                 <!-- Initial Analysis -->
                 @php $isInitialAnalysis = ($activeMenu ?? '') === 'initial-analysis'; @endphp
-                <a href="{{ route('projects.initial-analysis') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isInitialAnalysis ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
+                <a href="{{ route('projects.initial-analysis', $pq) }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isInitialAnalysis ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
                     <svg class="w-4 h-4 {{ $isInitialAnalysis ? 'text-white' : 'text-[#475569]' }} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                         <rect x="4" y="3" width="16" height="18" rx="2"/>
                         <path d="M8 14v3"/>
@@ -87,7 +87,7 @@
 
                 <!-- Baseline Setup -->
                 @php $isBaselineSetup = ($activeMenu ?? '') === 'baseline-setup'; @endphp
-                <a href="{{ route('projects.baseline-setup') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isBaselineSetup ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
+                <a href="{{ route('projects.baseline-setup', $pq) }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isBaselineSetup ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
                     <svg class="w-4 h-4 {{ $isBaselineSetup ? 'text-white' : 'text-[#475569]' }} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                         <rect x="4" y="3" width="16" height="18" rx="2"/>
                         <path d="m9 12 2 2 4-4"/>
@@ -97,7 +97,7 @@
 
                 <!-- Planned Date & Project Plan -->
                 @php $isPlannedDate = ($activeMenu ?? '') === 'planned-date'; @endphp
-                <a href="{{ route('projects.planned-date') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isPlannedDate ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
+                <a href="{{ route('projects.planned-date', $pq) }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isPlannedDate ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
                     <svg class="w-4 h-4 {{ $isPlannedDate ? 'text-white' : 'text-[#475569]' }} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                         <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
                         <line x1="16" y1="2" x2="16" y2="6"/>
@@ -110,7 +110,7 @@
 
                 <!-- Baseline Review & Approval -->
                 @php $isBaselineReview = ($activeMenu ?? '') === 'baseline-review'; @endphp
-                <a href="{{ route('projects.baseline-review') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isBaselineReview ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
+                <a href="{{ route('projects.baseline-review', $pq) }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isBaselineReview ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
                     <svg class="w-4 h-4 {{ $isBaselineReview ? 'text-white' : 'text-[#475569]' }} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/>
                         <path d="m9 12 2 2 4-4"/>
@@ -122,7 +122,7 @@
                 @if($canMenu('estimate.read'))
                 <!-- Technical Plan -->
                 @php $isTechnicalPlan = ($activeMenu ?? '') === 'technical-plan'; @endphp
-                <a href="{{ route('projects.technical-plan') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isTechnicalPlan ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
+                <a href="{{ route('projects.technical-plan', $pq) }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isTechnicalPlan ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
                     <svg class="w-4 h-4 {{ $isTechnicalPlan ? 'text-white' : 'text-[#475569]' }} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="12" cy="12" r="10"/>
                         <polyline points="12 6 12 12 16 14"/>
@@ -134,7 +134,7 @@
                 @if($canMenu('resource.read'))
                 <!-- Resource Matrix -->
                 @php $isResourceMatrix = ($activeMenu ?? '') === 'resource-matrix'; @endphp
-                <a href="{{ route('projects.resource-matrix') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isResourceMatrix ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
+                <a href="{{ route('projects.resource-matrix', $pq) }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isResourceMatrix ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
                     <svg class="w-4 h-4 {{ $isResourceMatrix ? 'text-white' : 'text-[#475569]' }} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
                         <circle cx="9" cy="7" r="4"/>
@@ -148,7 +148,7 @@
                 @if($canMenu('raci.read'))
                 <!-- Matriks RACI -->
                 @php $isRaciMatrix = ($activeMenu ?? '') === 'raci-matrix'; @endphp
-                <a href="{{ route('projects.raci-matrix') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isRaciMatrix ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
+                <a href="{{ route('projects.raci-matrix', $pq) }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isRaciMatrix ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
                     <svg class="w-4 h-4 {{ $isRaciMatrix ? 'text-white' : 'text-[#475569]' }} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                         <rect x="3" y="3" width="18" height="18" rx="2"/>
                         <line x1="3" y1="9" x2="21" y2="9"/>
@@ -161,7 +161,7 @@
                 @if($canMenu('kickoff.read'))
                 <!-- Agenda Kickoff -->
                 @php $isKickoffAgenda = ($activeMenu ?? '') === 'kickoff-agenda'; @endphp
-                <a href="{{ route('projects.kickoff-agenda') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isKickoffAgenda ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
+                <a href="{{ route('projects.kickoff-agenda', $pq) }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isKickoffAgenda ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
                     <svg class="w-4 h-4 {{ $isKickoffAgenda ? 'text-white' : 'text-[#475569]' }} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
                         <polyline points="14 2 14 8 20 8"/>
@@ -175,7 +175,7 @@
                 @if($canMenu('mom.read'))
                 <!-- MoM Kickoff -->
                 @php $isMomKickoff = ($activeMenu ?? '') === 'mom-kickoff'; @endphp
-                <a href="{{ route('projects.mom-kickoff') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isMomKickoff ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
+                <a href="{{ route('projects.mom-kickoff', $pq) }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isMomKickoff ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
                     <svg class="w-4 h-4 {{ $isMomKickoff ? 'text-white' : 'text-[#475569]' }} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M9 11l3 3L22 4"/>
                         <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
@@ -187,7 +187,7 @@
                 @if($canMenu('plan.read'))
                 <!-- Ringkasan Data -->
                 @php $isOverview = ($activeMenu ?? '') === 'overview'; @endphp
-                <a href="{{ route('projects.overview') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isOverview ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
+                <a href="{{ route('projects.overview', $pq) }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isOverview ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
                     <svg class="w-4 h-4 {{ $isOverview ? 'text-white' : 'text-[#475569]' }} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M8 6h13"/>
                         <path d="M8 12h13"/>
@@ -203,7 +203,7 @@
                 @if($canMenu('audit.read'))
                 <!-- Log Audit -->
                 @php $isAuditLog = ($activeMenu ?? '') === 'audit-log'; @endphp
-                <a href="{{ route('projects.audit-log') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isAuditLog ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
+                <a href="{{ route('projects.audit-log', $pq) }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-[13px] transition-colors {{ $isAuditLog ? 'bg-nimbus-primary text-white font-semibold shadow-xs' : 'font-medium text-[#334155] hover:bg-slate-100/80' }}">
                     <svg class="w-4 h-4 {{ $isAuditLog ? 'text-white' : 'text-[#475569]' }} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M12 8v4l3 3"/>
                         <circle cx="12" cy="12" r="9"/>
@@ -245,6 +245,13 @@
                 <span class="inline-flex items-center px-2.5 sm:px-3 py-1 rounded-full bg-nimbus-primary text-white text-[11.5px] sm:text-[12px] font-semibold tracking-tight truncate">
                     {{ $breadcrumb ?? 'Analisis Awal' }}
                 </span>
+
+                @isset($state['project']['projectName'])
+                    <span class="hidden md:inline truncate max-w-[260px] text-[12.5px] text-[#475569]"
+                          title="{{ $state['project']['projectId'] }}">
+                        {{ $state['project']['projectName'] }}
+                    </span>
+                @endisset
             </div>
 
             <!-- Right User Profile -->
