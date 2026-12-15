@@ -444,7 +444,7 @@
 
     <!-- BOTTOM ACTION FOOTER -->
     <section class="bg-white border border-nimbus-border rounded-xl px-4 sm:px-6 py-4 mt-5 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
-        <a href="{{ route('projects.baseline-setup') }}" class="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#e8eef7] hover:bg-[#dbeafe] text-nimbus-ink text-[12px] font-bold transition-colors">
+        <a href="{{ route('projects.baseline-setup', $pq) }}" class="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#e8eef7] hover:bg-[#dbeafe] text-nimbus-ink text-[12px] font-bold transition-colors">
             <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="19" y1="12" x2="5" y2="12"/>
                 <polyline points="12 19 5 12 12 5"/>
@@ -470,7 +470,7 @@
             <span class="text-[12px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg">Mode baca saja</span>
             @endif
 
-            <a id="btnNextProjectPlan" href="{{ route('projects.planned-date') }}" class="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-[12.5px] font-bold transition-all {{ $isApproved ? 'bg-nimbus-primary hover:bg-nimbus-primaryHover text-white shadow-xs' : 'bg-[#e8eef7] text-[#64748b]' }}">
+            <a id="btnNextProjectPlan" href="{{ route('projects.planned-date', $pq) }}" class="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-[12.5px] font-bold transition-all {{ $isApproved ? 'bg-nimbus-primary hover:bg-nimbus-primaryHover text-white shadow-xs' : 'bg-[#e8eef7] text-[#64748b]' }}">
                 <span>Lanjut ke Project Plan</span>
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <line x1="5" y1="12" x2="19" y2="12"/>

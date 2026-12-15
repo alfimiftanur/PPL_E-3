@@ -61,15 +61,15 @@
                     </tr>
                     @empty
                     <tr>
-                        <td class="py-3 px-2"><input type="text" value="Developer/TA" @disabled(! $isWritable) class="rm-role w-full rounded-lg border border-[#dce4f0] px-2.5 py-2 text-[12.5px] disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"></td>
+                        <td class="py-3 px-2"><input type="text" value="" placeholder="Developer/TA" @disabled(! $isWritable) class="rm-role w-full rounded-lg border border-[#dce4f0] px-2.5 py-2 text-[12.5px] disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"></td>
                         <td class="py-3 px-2">
                             <input type="text" value="Tenaga Ahli Dummy 01" @disabled(! $isWritable) class="rm-name w-full rounded-lg border border-[#dce4f0] px-2.5 py-2 text-[12.5px] disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed">
                             <span class="inline-block mt-1 px-1.5 py-0.5 rounded bg-[#fef3c7] text-[#b45309] text-[10px] font-bold">DUMMY</span>
                         </td>
-                        <td class="py-3 px-2"><input type="text" value="Semua modul" @disabled(! $isWritable) class="rm-module w-full rounded-lg border border-[#dce4f0] px-2.5 py-2 text-[12.5px] disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"></td>
-                        <td class="py-3 px-2"><input type="number" min="1" max="100" value="100" @disabled(! $isWritable) class="rm-alloc w-full rounded-lg border border-[#dce4f0] px-2.5 py-2 text-[12.5px] font-mono disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"></td>
-                        <td class="py-3 px-2"><input type="date" value="2026-10-19" @disabled(! $isWritable) class="rm-start w-full rounded-lg border border-[#dce4f0] px-2 py-2 text-[12px] font-mono disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"></td>
-                        <td class="py-3 px-2"><input type="date" value="2026-10-30" @disabled(! $isWritable) class="rm-end w-full rounded-lg border border-[#dce4f0] px-2 py-2 text-[12px] font-mono disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"></td>
+                        <td class="py-3 px-2"><input type="text" value="" placeholder="Semua modul" @disabled(! $isWritable) class="rm-module w-full rounded-lg border border-[#dce4f0] px-2.5 py-2 text-[12.5px] disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"></td>
+                        <td class="py-3 px-2"><input type="number" min="1" max="100" value="" placeholder="80" @disabled(! $isWritable) class="rm-alloc w-full rounded-lg border border-[#dce4f0] px-2.5 py-2 text-[12.5px] font-mono disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"></td>
+                        <td class="py-3 px-2"><input type="date" value="" @disabled(! $isWritable) class="rm-start w-full rounded-lg border border-[#dce4f0] px-2 py-2 text-[12px] font-mono disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"></td>
+                        <td class="py-3 px-2"><input type="date" value="" @disabled(! $isWritable) class="rm-end w-full rounded-lg border border-[#dce4f0] px-2 py-2 text-[12px] font-mono disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed"></td>
                         @if ($isWritable)
                         <td class="py-3 px-2 text-center"><button type="button" class="btn-rm-delete text-red-600 text-[12px] font-semibold hover:underline">Hapus</button></td>
                         @endif
@@ -115,12 +115,12 @@
             const count = tbody.querySelectorAll('tr').length + 1;
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                <td class="py-3 px-2"><input type="text" value="Developer/TA" class="rm-role w-full rounded-lg border border-[#dce4f0] px-2.5 py-2 text-[12.5px]"></td>
+                <td class="py-3 px-2"><input type="text" value="" placeholder="Developer/TA" class="rm-role w-full rounded-lg border border-[#dce4f0] px-2.5 py-2 text-[12.5px]"></td>
                 <td class="py-3 px-2"><input type="text" value="Tenaga Ahli Dummy ${String(count).padStart(2, '0')}" class="rm-name w-full rounded-lg border border-[#dce4f0] px-2.5 py-2 text-[12.5px]"><span class="inline-block mt-1 px-1.5 py-0.5 rounded bg-[#fef3c7] text-[#b45309] text-[10px] font-bold">DUMMY</span></td>
-                <td class="py-3 px-2"><input type="text" value="Semua modul" class="rm-module w-full rounded-lg border border-[#dce4f0] px-2.5 py-2 text-[12.5px]"></td>
-                <td class="py-3 px-2"><input type="number" min="1" max="100" value="80" class="rm-alloc w-full rounded-lg border border-[#dce4f0] px-2.5 py-2 text-[12.5px] font-mono"></td>
-                <td class="py-3 px-2"><input type="date" value="2026-10-19" class="rm-start w-full rounded-lg border border-[#dce4f0] px-2 py-2 text-[12px] font-mono"></td>
-                <td class="py-3 px-2"><input type="date" value="2026-11-10" class="rm-end w-full rounded-lg border border-[#dce4f0] px-2 py-2 text-[12px] font-mono"></td>
+                <td class="py-3 px-2"><input type="text" value="" placeholder="Semua modul" class="rm-module w-full rounded-lg border border-[#dce4f0] px-2.5 py-2 text-[12.5px]"></td>
+                <td class="py-3 px-2"><input type="number" min="1" max="100" value="" placeholder="80" class="rm-alloc w-full rounded-lg border border-[#dce4f0] px-2.5 py-2 text-[12.5px] font-mono"></td>
+                <td class="py-3 px-2"><input type="date" value="" class="rm-start w-full rounded-lg border border-[#dce4f0] px-2 py-2 text-[12px] font-mono"></td>
+                <td class="py-3 px-2"><input type="date" value="" class="rm-end w-full rounded-lg border border-[#dce4f0] px-2 py-2 text-[12px] font-mono"></td>
                 <td class="py-3 px-2 text-center"><button type="button" class="btn-rm-delete text-red-600 text-[12px] font-semibold hover:underline">Hapus</button></td>
             `;
             tbody.appendChild(tr);

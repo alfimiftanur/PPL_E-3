@@ -23,7 +23,7 @@
         </div>
     @else
         <div class="mt-4 rounded-xl border border-[#fecaca] bg-[#fee2e2] px-4 py-3 text-[12.5px] text-[#b91c1c]">
-            Project plan belum tersimpan. Simpan project plan terlebih dahulu pada halaman <a href="{{ route('projects.planned-date') }}" class="underline font-bold">Tanggal Rencana</a>.
+            Project plan belum tersimpan. Simpan project plan terlebih dahulu pada halaman <a href="{{ route('projects.planned-date', $pq) }}" class="underline font-bold">Tanggal Rencana</a>.
         </div>
     @endif
 

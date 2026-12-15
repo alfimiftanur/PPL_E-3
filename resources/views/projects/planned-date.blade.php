@@ -229,19 +229,35 @@
 
                     <div class="mt-5 pt-4 border-t border-[#f1f5f9] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <span class="text-[11.5px] text-nimbus-muted">Keempat bagian wajib diisi lengkap. Berpindah tab tidak menghapus isian.</span>
-                        @if ($canWrite ?? true)
-                        <button type="button" id="btnSaveProjectPlanDetail" class="px-5 py-2.5 rounded-lg bg-nimbus-primary hover:bg-nimbus-primaryHover text-white text-[12.5px] font-bold shadow-xs transition-colors">
-                            Simpan Project Plan
-                        </button>
-                        @else
-                        <span class="text-[12px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg">Mode baca saja</span>
-                        @endif
+                        <div class="flex flex-wrap items-center gap-2">
+                            @if (! empty($plan['planId']))
+                            <a href="{{ route('projects.project-plan-print', request()->only('projectId')) }}"
+                               target="_blank"
+                               class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#e8f0fe] hover:bg-[#dbeafe] text-nimbus-ink text-[12.5px] font-bold transition-colors">
+                                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                    <polyline points="14 2 14 8 20 8"/>
+                                    <line x1="16" y1="13" x2="8" y2="13"/>
+                                    <line x1="16" y1="17" x2="8" y2="17"/>
+                                    <polyline points="10 9 9 9 8 9"/>
+                                </svg>
+                                Lihat sebagai dokumen
+                            </a>
+                            @endif
+                            @if ($canWrite ?? true)
+                            <button type="button" id="btnSaveProjectPlanDetail" class="px-5 py-2.5 rounded-lg bg-nimbus-primary hover:bg-nimbus-primaryHover text-white text-[12.5px] font-bold shadow-xs transition-colors">
+                                Simpan Project Plan
+                            </button>
+                            @else
+                            <span class="text-[12px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg">Mode baca saja</span>
+                            @endif
+                        </div>
                     </div>
                 </div>
             </div>
         @else
             <div class="mt-4 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] px-4 py-3 text-[12.5px] text-nimbus-slate">
-                Empat bagian Project Plan tetap terkunci sampai baseline disetujui melalui halaman <a href="{{ route('projects.baseline-review') }}" class="text-nimbus-primary font-semibold underline">Tinjau &amp; Persetujuan</a>.
+                Empat bagian Project Plan tetap terkunci sampai baseline disetujui melalui halaman <a href="{{ route('projects.baseline-review', $pq) }}" class="text-nimbus-primary font-semibold underline">Tinjau &amp; Persetujuan</a>.
             </div>
         @endif
     </section>
