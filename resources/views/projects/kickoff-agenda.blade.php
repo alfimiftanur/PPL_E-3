@@ -40,25 +40,42 @@
                             <th class="py-2.5 px-3 rounded-l-lg w-[48px]">No</th>
                             <th class="py-2.5 px-3">Topik *</th>
                             <th class="py-2.5 px-3 w-[120px]">Penyaji</th>
+                            @if ($canWrite ?? false)
                             <th class="py-2.5 px-3 rounded-r-lg w-[65px] text-center">Aksi</th>
+                            @endif
                         </tr>
                     </thead>
                     <tbody id="agendaTableBody" class="divide-y divide-[#f1f5f9] text-[13px]">
                         @foreach ($agendaItems as $idx => $item)
                         <tr>
                             <td class="py-3 px-3 font-mono text-nimbus-slate">{{ $idx + 1 }}</td>
-                            <td class="py-3 px-2"><input type="text" value="{{ $item['topic'] }}" class="ag-topic w-full rounded-lg border border-[#dce4f0] px-3 py-2 text-[12.5px]"></td>
-                            <td class="py-3 px-2"><input type="text" value="{{ $item['presenter'] }}" class="ag-presenter w-full rounded-lg border border-[#dce4f0] px-3 py-2 text-[12.5px]"></td>
-                            <td class="py-3 px-2 text-center"><button type="button" class="btn-ag-del text-red-600 text-[12px] font-semibold hover:underline">Hapus</button></td>
+                            <td class="py-3 px-2">
+                                <input type="text" value="{{ $item['topic'] }}"
+                                    title="{{ $item['topic'] }}"
+                                    class="ag-topic w-full rounded-lg border border-[#dce4f0] px-3 py-2 text-[12.5px] min-w-0 @if(!($canWrite ?? false)) bg-slate-50 text-nimbus-slate cursor-default @endif"
+                                    @readonly(!($canWrite ?? false))>
+                            </td>
+                            <td class="py-3 px-2">
+                                <input type="text" value="{{ $item['presenter'] }}"
+                                    class="ag-presenter w-full rounded-lg border border-[#dce4f0] px-3 py-2 text-[12.5px] @if(!($canWrite ?? false)) bg-slate-50 text-nimbus-slate cursor-default @endif"
+                                    @readonly(!($canWrite ?? false))>
+                            </td>
+                            @if ($canWrite ?? false)
+                            <td class="py-3 px-2 text-center">
+                                <button type="button" class="btn-ag-del text-red-600 text-[12px] font-semibold hover:underline">Hapus</button>
+                            </td>
+                            @endif
                         </tr>
                         @endforeach
                     </tbody>
                 </table>
             </div>
 
+            @if ($canWrite ?? false)
             <button type="button" id="btnAddAgenda" class="mt-4 px-3.5 py-2 rounded-lg bg-[#e8f0fe] hover:bg-[#dbeafe] text-nimbus-primary text-[12px] font-bold">
                 + Tambah agenda
             </button>
+            @endif
         </section>
 
         <!-- RIGHT 5 COLS: 10 POIN MATERI SOP LEVEL 1 -->
@@ -104,6 +121,7 @@
 <script>
     (function () {
         const PROJECT_ID = @json($state['project']['projectId'] ?? '01924b1e-7f32-7a81-9b12-45e8a1234567');
+        const CAN_WRITE = @json($canWrite ?? false);
         const tbody = document.getElementById('agendaTableBody');
         const btnAdd = document.getElementById('btnAddAgenda');
         const btnSave = document.getElementById('btnSaveKickoffAgenda');
@@ -116,6 +134,7 @@
         }
 
         btnAdd?.addEventListener('click', () => {
+            if (!CAN_WRITE) return;
             const count = tbody.querySelectorAll('tr').length + 1;
             const tr = document.createElement('tr');
             tr.innerHTML = `
