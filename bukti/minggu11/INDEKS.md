@@ -68,6 +68,38 @@ Distribusi petunjuk dilakukan setelah finalisasi dokumentasi dan merge Pull Requ
 
 ## Bukti pengujian lainnya
 
-Bukti CT-01 sampai CT-03 telah tersedia pada folder `kontrak/`. Pencatatan metadata pengujian pada indeks bersama menunggu pelengkapan PIC terkait.
+### Uji kontrak sisi E-3
+
+Penguji: Alfi. Uji di lokal; belum ada bukti dari sisi E-4.
+
+| ID | Berkas (relatif terhadap bukti/minggu11) | Kasus | SHA E-3 | SHA pemasok/mitra | Waktu WIB |
+|---|---|---|---|---|---|
+| CT-01 | kontrak/CT-01_respons.json | execution-readiness 200 | f8c9081 | F-1 4b7c6eb lokal | 14 Des 2026 21:48 |
+| CT-02a, CT-02b | kontrak/CT-02a_respons.json, CT-02b_respons.json | Proyek tidak ada 404; format projectId salah 400 | f8c9081 | F-1 4b7c6eb lokal | 14 Des 2026 21:48 |
+| CT-03a s.d. CT-03c | kontrak/CT-03a_respons.json s.d. CT-03c_respons.json | Tanpa token 401; token tidak valid 401; EMPLOYEE 403 | f8c9081 | F-1 4b7c6eb lokal | 14 Des 2026 21:48 |
+| API-05 | kontrak/API-05_uji-ulang-D1-minggu-11-demo.txt | Uji ulang D-1; satu kasus gagal: JWT tanpa exp diterima D-1 | 015dd8e | D-1 2b2a0b6; F-1 4b7c6eb lokal | 16 Des 2026 04:07 |
+
+### Jalur demo
+
+| ID | Berkas (relatif terhadap bukti/minggu11) | Kasus | SHA E-3 | SHA pemasok/mitra | Waktu WIB |
+|---|---|---|---|---|---|
+| DEMO-01a s.d. 01j | demo/DEMO-01*.png | Analisis awal, baseline v1, revisi, persetujuan v2 (Alfi) | 015dd8e | D-1 2b2a0b6; F-1 4b7c6eb lokal | 16 Des 2026 04:45-04:49 |
+| DEMO-02a s.d. 02e | demo/adit/DEMO-02* | Tanggal rencana, project plan, cetak PDF (Aditya) | Sebelum PR #21 digabung | Tidak dicatat | 15 Des 2026 sekitar 00:07-00:13 |
+| DEMO-03b s.d. 03e | demo/adit/DEMO-03* | Kompleksitas, resource matrix, RACI (Aditya) | Tidak dicatat | Tidak dicatat | Tidak dicatat |
+| DEMO-04a s.d. 04e | demo/DEMO-04*.png | Agenda, MoM, kickoff selesai, proyek 4569 (Alfi) | 015dd8e | F-1 4b7c6eb lokal | 16 Des 2026 04:34-04:36 |
+| DEMO-05a s.d. 05d | demo/DEMO-05*.png | Hak akses EMPLOYEE dan data proyek D-1 (Alfi) | 015dd8e | D-1 2b2a0b6; F-1 4b7c6eb lokal | 16 Des 2026 mulai 04:38 |
+
+### Uji ulang tiket
+
+| ID | Berkas (relatif terhadap bukti/minggu11) | Kasus | SHA E-3 | SHA pemasok/mitra | Waktu WIB |
+|---|---|---|---|---|---|
+| M11-03 | uji-ulang/M11-03_uji-ulang-1 s.d. 4 | projectId terbawa di menu: lulus | 015dd8e | D-1 2b2a0b6 | 16 Des 2026, simpan 04:20 |
+| M11-04 | demo/M11-04_uji-ulang-1 s.d. 4b | Kompleksitas dari estimasi jam: lulus | f8c9081 | Tidak ada mitra | 14 Des 2026, simpan 21:58 |
+| M11-05 | uji-ulang/M11-05_sebelum-perbaikan.png | Cetak project plan: perlu revisi | 015dd8e | Tidak dicatat | 16 Des 2026 04:27 |
+| M11-06 | demo/M11-06_sebelum-perbaikan.png; uji-ulang/M11-06_uji-ulang-1 s.d. 4 | Baris baru kosong dan baris tanpa modul ditolak: lulus | 015dd8e | Tidak ada mitra | 16 Des 2026 04:23 |
+| M11-07 | demo/rafi/M11-07_*.png | Tampilan 375 px dan 412 px: perlu revisi (Rafi) | Tidak dicatat | Tidak dicatat | Tidak dicatat |
+| M11-09 | kontrak/M11-09_uji-ulang-alfi-200.png | Uji ulang Alfi di server, akun TL: planning-references dan execution-readiness 200 | Tidak dicatat | Tidak dicatat | 14 Des 2026 23:06 |
+| Temuan | uji-ulang/TEMUAN_analisis-awal-4568-status-diterima-PM.png | Status muncul untuk proyek yang tidak ada | 015dd8e | D-1 2b2a0b6 | 16 Des 2026 |
+| Uji otomatis | uji-ulang/php-artisan-test-103-passed-015dd8e.png | 103 lulus, 1.168 pemeriksaan | 015dd8e | Tidak ada mitra | 15 Des 2026 23:24 |
 
 Hasil uji ulang independen Alfi telah dicatat berdasarkan konfirmasi dan review Pull Request. Bukti pengujian bersama mitra serta metadata distribusi petunjuk dan pemberian token berikutnya ditambahkan setelah kegiatan tersebut dilaksanakan.
