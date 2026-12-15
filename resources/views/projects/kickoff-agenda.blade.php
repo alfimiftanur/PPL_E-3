@@ -12,15 +12,19 @@
         <h1 class="text-[20px] sm:text-[23px] lg:text-[25px] font-display font-extrabold text-nimbus-ink tracking-tight">
             Agenda dan Materi Kickoff
         </h1>
+        @if ($canWrite ?? false)
         <p class="text-[13px] sm:text-[13.5px] text-nimbus-slate leading-relaxed mt-1.5">
             Project Manager menyiapkan agenda dan 10 poin materi presentasi kickoff SOP Level 1 agar seluruh stakeholder memiliki pemahaman awal yang sama.
         </p>
+        @endif
     </div>
 
     @if ($hasProjectPlan)
+        @if ($canWrite ?? false)
         <div class="mt-4 rounded-xl border border-[#a7f3d0] bg-[#f0fdf4] px-4 py-3 text-[12.5px] text-[#047857]">
             Project plan sudah tersimpan. Agenda dan materi kickoff dapat disusun.
         </div>
+        @endif
     @else
         <div class="mt-4 rounded-xl border border-[#fecaca] bg-[#fee2e2] px-4 py-3 text-[12.5px] text-[#b91c1c]">
             Project plan belum tersimpan. Simpan project plan terlebih dahulu pada halaman <a href="{{ route('projects.planned-date', $pq) }}" class="underline font-bold">Tanggal Rencana</a>.
@@ -84,11 +88,14 @@
 
         <!-- RIGHT 5 COLS: 10 POIN MATERI SOP LEVEL 1 -->
         <section class="lg:col-span-5 bg-white border border-nimbus-border rounded-xl p-5 shadow-card">
-            <h2 class="text-[15px] font-display font-bold text-nimbus-ink">Materi Kickoff (10 Poin SOP Level 1)</h2>
+            <h2 class="text-[15px] font-display font-bold text-nimbus-ink">Materi Kickoff</h2>
+            @if ($canWrite ?? false)
             <p class="text-[12px] text-nimbus-muted mt-0.5">Klik setiap poin untuk menandai status Terisi atau Kosong.</p>
+            @endif
 
             <div id="materialGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-4">
                 @foreach ($materialPoints as $pt)
+                @if ($canWrite ?? false)
                 <label class="flex items-center justify-between gap-2 p-2.5 rounded-lg border border-[#e6ecf5] bg-[#f8fafc] cursor-pointer text-[12px]">
                     <span class="flex items-center gap-2 min-w-0">
                         <input type="checkbox" class="mat-check w-4 h-4 rounded text-nimbus-primary"
@@ -101,6 +108,14 @@
                         {{ $pt['filled'] ? 'Terisi' : 'Kosong' }}
                     </span>
                 </label>
+                @else
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg border border-[#e6ecf5] bg-[#f8fafc] text-[12px]">
+                    <span class="font-semibold text-nimbus-ink break-words">Poin {{ $pt['pointNo'] }}: {{ $pt['title'] }}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 {{ $pt['filled'] ? 'bg-[#d1fae5] text-[#047857]' : 'bg-[#fef3c7] text-[#b45309]' }}">
+                        {{ $pt['filled'] ? 'Terisi' : 'Kosong' }}
+                    </span>
+                </div>
+                @endif
                 @endforeach
             </div>
         </section>
@@ -108,17 +123,15 @@
 
     <p id="kickoffAgendaFeedback" class="hidden mt-4 text-[12px] font-semibold px-3 py-2 rounded-lg"></p>
 
+    @if ($canWrite ?? false)
     <section class="bg-white border border-nimbus-border rounded-xl px-5 py-4 mt-5 shadow-card flex items-center justify-between">
         <span class="text-[12px] text-nimbus-muted">Minimal 1 agenda harus terisi sebelum disimpan.</span>
-        @if ($canWrite ?? true)
         <button type="button" id="btnSaveKickoffAgenda" @disabled(! $hasProjectPlan)
             class="px-5 py-2.5 rounded-lg bg-nimbus-primary hover:bg-nimbus-primaryHover text-white text-[12.5px] font-bold shadow-xs transition-colors disabled:bg-slate-200 disabled:text-slate-400">
             Simpan Agenda dan Materi
         </button>
-        @else
-        <span class="text-[12px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg">Mode baca saja</span>
-        @endif
     </section>
+    @endif
 @endsection
 
 @push('scripts')
