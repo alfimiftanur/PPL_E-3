@@ -48,20 +48,24 @@
                     <tbody id="agendaTableBody" class="divide-y divide-[#f1f5f9] text-[13px]">
                         @foreach ($agendaItems as $idx => $item)
                         <tr>
-                            <td class="py-3 px-3 font-mono text-nimbus-slate">{{ $idx + 1 }}</td>
+                            <td class="py-3 px-3 font-mono text-nimbus-slate align-top">{{ $idx + 1 }}</td>
                             <td class="py-3 px-2">
-                                <input type="text" value="{{ $item['topic'] }}"
-                                    title="{{ $item['topic'] }}"
-                                    class="ag-topic w-full rounded-lg border border-[#dce4f0] px-3 py-2 text-[12.5px] min-w-0 @if(!($canWrite ?? false)) bg-slate-50 text-nimbus-slate cursor-default @endif"
-                                    @readonly(!($canWrite ?? false))>
+                                @if ($canWrite ?? false)
+                                <textarea rows="2" class="ag-topic w-full rounded-lg border border-[#dce4f0] px-3 py-2 text-[12.5px] resize-none">{{ $item['topic'] }}</textarea>
+                                @else
+                                <p class="ag-topic whitespace-pre-line break-words text-[12.5px] text-nimbus-ink">{{ $item['topic'] }}</p>
+                                @endif
                             </td>
-                            <td class="py-3 px-2">
+                            <td class="py-3 px-2 align-top">
+                                @if ($canWrite ?? false)
                                 <input type="text" value="{{ $item['presenter'] }}"
-                                    class="ag-presenter w-full rounded-lg border border-[#dce4f0] px-3 py-2 text-[12.5px] @if(!($canWrite ?? false)) bg-slate-50 text-nimbus-slate cursor-default @endif"
-                                    @readonly(!($canWrite ?? false))>
+                                    class="ag-presenter w-full rounded-lg border border-[#dce4f0] px-3 py-2 text-[12.5px]">
+                                @else
+                                <p class="ag-presenter break-words text-[12.5px] text-nimbus-ink">{{ $item['presenter'] }}</p>
+                                @endif
                             </td>
                             @if ($canWrite ?? false)
-                            <td class="py-3 px-2 text-center">
+                            <td class="py-3 px-2 text-center align-top">
                                 <button type="button" class="btn-ag-del text-red-600 text-[12px] font-semibold hover:underline">Hapus</button>
                             </td>
                             @endif
@@ -91,7 +95,7 @@
                             data-point-no="{{ $pt['pointNo'] }}"
                             data-title="{{ $pt['title'] }}"
                             @checked($pt['filled'])>
-                        <span class="font-semibold text-nimbus-ink truncate">Poin {{ $pt['pointNo'] }}: {{ $pt['title'] }}</span>
+                        <span class="font-semibold text-nimbus-ink break-words">Poin {{ $pt['pointNo'] }}: {{ $pt['title'] }}</span>
                     </span>
                     <span class="mat-badge px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 {{ $pt['filled'] ? 'bg-[#d1fae5] text-[#047857]' : 'bg-[#fef3c7] text-[#b45309]' }}">
                         {{ $pt['filled'] ? 'Terisi' : 'Kosong' }}
@@ -176,9 +180,11 @@
         btnSave?.addEventListener('click', async () => {
             const agendaItems = [];
             tbody.querySelectorAll('tr').forEach((tr) => {
+                const topicEl = tr.querySelector('.ag-topic');
+                const presenterEl = tr.querySelector('.ag-presenter');
                 agendaItems.push({
-                    topic: tr.querySelector('.ag-topic')?.value || '',
-                    presenter: tr.querySelector('.ag-presenter')?.value || 'PM',
+                    topic: topicEl ? (topicEl.value ?? topicEl.textContent ?? '').trim() : '',
+                    presenter: presenterEl ? (presenterEl.value ?? presenterEl.textContent ?? 'PM').trim() : 'PM',
                 });
             });
             const materialPoints = [];
