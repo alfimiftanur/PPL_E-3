@@ -77,6 +77,7 @@ Penguji: Alfi. Uji di lokal; belum ada bukti dari sisi E-4.
 | CT-01 | kontrak/CT-01_respons.json | execution-readiness 200 | f8c9081 | F-1 4b7c6eb lokal | 14 Des 2026 21:48 |
 | CT-02a, CT-02b | kontrak/CT-02a_respons.json, CT-02b_respons.json | Proyek tidak ada 404; format projectId salah 400 | f8c9081 | F-1 4b7c6eb lokal | 14 Des 2026 21:48 |
 | CT-03a s.d. CT-03c | kontrak/CT-03a_respons.json s.d. CT-03c_respons.json | Tanpa token 401; token tidak valid 401; EMPLOYEE 403 | f8c9081 | F-1 4b7c6eb lokal | 14 Des 2026 21:48 |
+| CT-06 | kontrak/CT-06_planning-references-404.png | planning-references untuk proyek yang tidak ada: PROJECT_NOT_FOUND (sesi web PM) | 4bbcf2f (kode sama dengan 015dd8e) | F-1 4b7c6eb lokal | 16 Des 2026 05:19 |
 | API-05 | kontrak/API-05_uji-ulang-D1-minggu-11-demo.txt | Uji ulang D-1; satu kasus gagal: JWT tanpa exp diterima D-1 | 015dd8e | D-1 2b2a0b6; F-1 4b7c6eb lokal | 16 Des 2026 04:07 |
 
 ### Jalur demo
