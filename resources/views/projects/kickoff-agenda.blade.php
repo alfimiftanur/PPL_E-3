@@ -131,6 +131,10 @@
             Simpan Agenda dan Materi
         </button>
     </section>
+    @else
+    <section class="bg-white border border-nimbus-border rounded-xl px-5 py-4 mt-5 shadow-card flex items-center justify-end">
+        <span class="text-[12px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg">Mode baca saja</span>
+    </section>
     @endif
 @endsection
 
