@@ -76,6 +76,15 @@ class ProjectWorkflowController extends ProjectEndpoint
         ]);
     }
 
+    public function showProjectPlanPrint(Request $request): View
+    {
+        $projectId = $this->resolveWebProjectId($request);
+
+        return view('projects.project-plan-print', [
+            'state' => $this->workflow->getState($projectId),
+        ]);
+    }
+
     public function showBaselineReview(Request $request): View
     {
         $projectId = $this->resolveWebProjectId($request);

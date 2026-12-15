@@ -28,7 +28,7 @@
         $baselineStatusLabel = (string) ($baselineState['statusLabel'] ?? 'Draf Baru Siap');
         $baselineDateText = (string) ($baselineState['createdAt'] ?? 'Otomatis saat simpan');
         $baselineCompletenessLabel = (string) ($baselineState['completenessLabel'] ?? 'Siap Disimpan (3/3 Matriks Lengkap)');
-        $reviewRoute = route('projects.baseline-review', request()->filled('projectId') ? ['projectId' => ($state['project']['projectId'] ?? null)] : []);
+        $reviewRoute = route('projects.baseline-review', $pq);
     @endphp
 
     @if ($isBaselineLocked)
@@ -560,13 +560,13 @@
             tr.innerHTML = `
                 <td class="py-4 px-4 font-mono text-[12.5px] font-semibold text-nimbus-slate">#${String(count).padStart(2, '0')}</td>
                 <td class="py-4 px-4">
-                    <input type="text" value="Modul Pelaporan / MOD-0${count}" class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink focus:outline-none focus:border-nimbus-primary" />
+                    <input type="text" value="" placeholder="Modul Pelaporan / MOD-0${count}" class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink focus:outline-none focus:border-nimbus-primary" />
                 </td>
                 <td class="py-4 px-4">
-                    <input type="text" value="Agregasi laporan eksekutif dan ekspor audit regulasi" class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink focus:outline-none focus:border-nimbus-primary" />
+                    <input type="text" value="" placeholder="Agregasi laporan eksekutif dan ekspor audit regulasi" class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink focus:outline-none focus:border-nimbus-primary" />
                 </td>
                 <td class="py-4 px-4">
-                    <input type="text" value="Technical Lead" class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink text-center focus:outline-none focus:border-nimbus-primary" />
+                    <input type="text" value="" placeholder="Technical Lead" class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink text-center focus:outline-none focus:border-nimbus-primary" />
                 </td>
                 <td class="py-4 px-4 text-center">
                     <button type="button" class="btn-delete-row inline-flex items-center justify-center p-2 rounded-lg text-red-600 hover:bg-red-50 transition-colors" title="Hapus Baris">

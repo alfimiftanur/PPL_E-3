@@ -27,6 +27,8 @@ Route::prefix('projects')->name('projects.')->middleware(['correlation.id', 'f1.
         ->middleware('perm:plan.read')->name('baseline-setup');
     Route::get('/planned-date', [ProjectWorkflowController::class, 'showPlannedDate'])
         ->middleware('perm:plan.read')->name('planned-date');
+    Route::get('/project-plan/print', [ProjectWorkflowController::class, 'showProjectPlanPrint'])
+        ->middleware('perm:plan.read')->name('project-plan-print');
     Route::get('/baseline-review', [ProjectWorkflowController::class, 'showBaselineReview'])
         ->middleware('perm:plan.read')->name('baseline-review');
     Route::get('/technical-plan', [ProjectWorkflowController::class, 'showTechnicalPlan'])
