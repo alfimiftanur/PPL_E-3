@@ -1,0 +1,49 @@
+Uji ulang D-1 dari sisi E-3 (lokal)
+D-1 minggu-11-demo 2b2a0b6 | E-3 dev 015dd8e | F-1 4b7c6eb lokal | token dan secret tidak dicetak
+Mulai: 2026-12-16 04:07:50 WIB
+Login F-1 pm.uji: True
+== D-1 langsung
+[LULUS] health | GET /api/v1/health | HTTP 200 (harap 200)
+    {"status":"ok","service":"d1-project-intake","version":"0.3.0","database":"connected","allowDemoTokens":false,"upstreams":{"f1Configured":true,"f2Configured":true,"f6Configured":true},"correlationId":"req-917c7ab3-edff-4dd7-ab06-5d3f277990e1"}
+[LULUS] 4567 JWT F-1 | GET /api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567 | HTTP 200 (harap 200)
+    {"projectId":"01924b1e-7f32-7a81-9b12-45e8a1234567","canonicalCode":"202601","projectName":"Implementasi Sistem ERP Cloud Phase 1","clientId":"CLI-001","clientName":"PT Maju Jaya","amEmployeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a97","amName":"Account Manager","pmEmployeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a01","pmName":"Sandy Walsh","startDate":"2026-03-01","targetEndDate":"2026-08-31","documentsComplete":true,"poReceived":true,"status":"REGISTERED","active":true,"createdAt":"2026-02-15T08:30:00.000+07:00","updatedAt":"2026-02-18T10:00:00.000+07:00"}
+[LULUS] 4002 JWT F-1 | GET /api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234002 | HTTP 200 (harap 200)
+    {"projectId":"01924b1e-7f32-7a81-9b12-45e8a1234002","canonicalCode":null,"projectName":"Integrasi Sistem Gudang & Otomasi Logistik","clientId":"CLI-002","clientName":"CV Sinar Abadi","amEmployeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a97","amName":"Account Manager","pmEmployeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a01","pmName":"Sandy Walsh","startDate":"2026-11-01","targetEndDate":"2027-05-30","documentsComplete":true,"poReceived":false,"status":"UNDER_REVIEW","active":false,"createdAt":"2026-10-18T09:15:00.000+07:00","updatedAt":"2026-10-18T09:15:00.000+07:00"}
+[LULUS] 4568 tidak ada | GET /api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234568 | HTTP 404 (harap 404)
+    {"code":"PROJECT_NOT_FOUND","message":"Data proyek dengan ID 01924b1e-7f32-7a81-9b12-45e8a1234568 tidak ditemukan di sistem intake","details":{"requestedProjectId":"01924b1e-7f32-7a81-9b12-45e8a1234568"},"correlationId":"req-3080038b-efb4-4581-be55-42ebffec8255"}
+[LULUS] tanpa token | GET /api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567 | HTTP 401 (harap 401)
+    {"code":"UNAUTHORIZED","message":"Autentikasi wajib menggunakan Authorization: Bearer <token> yang sah.","details":{"authMode":"ANONYMOUS"},"correlationId":"req-b4999c57-16c9-4102-990f-faafa431d05f"}
+[LULUS] tanda tangan palsu | GET /api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567 | HTTP 401 (harap 401)
+    {"code":"UNAUTHORIZED","message":"Tanda tangan token JWT tidak sah atau token rusak.","details":{"authMode":"INVALID_TOKEN"},"correlationId":"req-0a39074f-a998-40c2-abee-28401a0f27e9"}
+[LULUS] kedaluwarsa | GET /api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567 | HTTP 401 (harap 401)
+    {"code":"UNAUTHORIZED","message":"Token JWT telah kedaluwarsa.","details":{"authMode":"TOKEN_EXPIRED"},"correlationId":"req-776999df-daa9-4cdf-b55a-6800fe4db642"}
+[LULUS] token-coo statis | GET /api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567 | HTTP 401 (harap 401)
+    {"code":"UNAUTHORIZED","message":"Token demo tidak diizinkan pada mode ini. Gunakan JWT asli dari F-1.","details":{"authMode":"DEMO_TOKEN_DISABLED"},"correlationId":"req-5cc09460-bf18-475f-a0fc-cb939e5571d6"}
+[GAGAL] tanpa exp | GET /api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567 | HTTP 200 (harap 401)
+    {"projectId":"01924b1e-7f32-7a81-9b12-45e8a1234567","canonicalCode":"202601","projectName":"Implementasi Sistem ERP Cloud Phase 1","clientId":"CLI-001","clientName":"PT Maju Jaya","amEmployeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a97","amName":"Account Manager","pmEmployeeId":"01929b4a-5f10-7a22-9d44-3c8f1b2e7a01","pmName":"Sandy Walsh","startDate":"2026-03-01","targetEndDate":"2026-08-31","documentsComplete":true,"poReceived":true,"status":"REGISTERED","active":true,"createdAt":"2026-02-15T08:30:00.000+07:00","updatedAt":"2026-02-18T10:00:00.000+07:00"}
+== Lewat halaman web E-3 (login pm.uji)
+overview ...4567:
+    tampil: Sumber data proyek: D-1
+    tampil: 202601
+    tampil: REGISTERED
+    tampil: PT Maju Jaya
+    tampil: Sandy Walsh
+    tampil: Project Manager
+overview ...4002:
+    tampil: Sumber data proyek: D-1
+    tampil: UNDER_REVIEW
+    tampil: CV Sinar Abadi
+    tampil: Sandy Walsh
+    tampil: Project Manager
+initial-analysis ...4567:
+    tampil: SUMBER DATA: D-1 (MODE NYATA)
+    tampil: 202601
+    tampil: REGISTERED
+    tampil: PT Maju Jaya
+    tampil: Project Manager
+initial-analysis ...4002:
+    tampil: SUMBER DATA: D-1 (MODE NYATA)
+    tampil: UNDER_REVIEW
+    tampil: CV Sinar Abadi
+    tampil: Project Manager
+Selesai: 2026-12-16 04:07:56 WIB
