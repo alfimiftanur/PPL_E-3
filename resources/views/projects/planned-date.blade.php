@@ -256,7 +256,7 @@
             </div>
         @else
             <div class="mt-4 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] px-4 py-3 text-[12.5px] text-nimbus-slate">
-                Empat bagian Project Plan tetap terkunci sampai baseline disetujui melalui halaman <a href="{{ route('projects.baseline-review') }}" class="text-nimbus-primary font-semibold underline">Tinjau &amp; Persetujuan</a>.
+                Empat bagian Project Plan tetap terkunci sampai baseline disetujui melalui halaman <a href="{{ route('projects.baseline-review', request()->only('projectId')) }}" class="text-nimbus-primary font-semibold underline">Tinjau &amp; Persetujuan</a>.
             </div>
         @endif
     </section>
