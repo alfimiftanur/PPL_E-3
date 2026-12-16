@@ -80,13 +80,24 @@ Penguji: Alfi. Uji di lokal; belum ada bukti dari sisi E-4.
 | CT-06 | kontrak/CT-06_planning-references-404.png | planning-references untuk proyek yang tidak ada: PROJECT_NOT_FOUND (sesi web PM) | 4bbcf2f (kode sama dengan 015dd8e) | F-1 4b7c6eb lokal | 16 Des 2026 05:19 |
 | API-05 | kontrak/API-05_uji-ulang-D1-minggu-11-demo.txt | Uji ulang D-1; satu kasus gagal: JWT tanpa exp diterima D-1 | 015dd8e | D-1 2b2a0b6; F-1 4b7c6eb lokal | 16 Des 2026 04:07 |
 
+### Pemeriksaan server setelah PR #36
+
+Pemeriksa: Ananda. Server bersama https://e3.tubes.my.id, SHA E-3 12a23c0 (kode aplikasi sama dengan 5a5b424), versi 0.5.3.
+
+| ID | Berkas (relatif terhadap bukti/minggu11) | Hasil | Waktu WIB |
+|---|---|---|---|
+| DEP-02 | kontrak/DEP-02_log-reset-database-pr36.jpg | Deploy PR #36 menjalankan migrate:fresh --seed pukul 20:45:45 dan selesai 20:46:02; cadangan sebelum reset tersedia dan utuh | 16 Des 2026 22:19 |
+| M11-09-V | kontrak/M11-09_verifikasi-data-4567.jpg | Proyek 4567: empat nama baselineItems baru, baselineVersion 1, readyForExecution true | 16 Des 2026 22:20 |
+| M11-09-S1 | kontrak/M11-09_uji-ulang-server-pm-200.jpg | pm.uji: planning-references dan execution-readiness 200 | 16 Des 2026 22:21:01 |
+| M11-09-S2 | kontrak/M11-09_uji-ulang-server-tl-200.jpg | amaliyah.tl: planning-references dan execution-readiness 200 | 16 Des 2026 22:21:46 |
+
 ### Bukti awal dari aplikasi E-4
 
 Penguji: Tubagus Muhammad Wildan (E-4), 16 Desember 2026 pukul 20:52 WIB, E-4 46628ee. Instans E-3 yang dibaca E-4 belum dipastikan, jadi bukti ini belum menggantikan uji bersama CT-01 s.d. CT-03.
 
 | ID | Berkas (relatif terhadap bukti/minggu11) | Kasus | Catatan |
 |---|---|---|---|
-| E4-01 | kontrak/E4-01_dashboard-siap-eksekusi.pdf | Dashboard E-4 menampilkan siap eksekusi dan baseline versi 1 | baselineId berbeda dengan server E-3 pada 14 Des 2026 |
+| E4-01 | kontrak/E4-01_dashboard-siap-eksekusi.pdf | Dashboard E-4 menampilkan siap eksekusi dan baseline versi 1 | baselineId berbeda dengan server E-3 pada 14 Des 2026 dan setelah reset 16 Des 2026 |
 | E4-02 | kontrak/E4-02_proyek-read-only.pdf | Proyek non-REGISTERED tidak dapat dipilih | Bukan uji proyek tidak ada (CT-02) |
 | E4-03 | kontrak/E4-03_ringkasan-uji-e4.md | Ringkasan E-4 dan respons 401 | 401 berasal dari API E-4, bukan E-3 |
 
