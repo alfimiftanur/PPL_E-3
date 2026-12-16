@@ -336,4 +336,74 @@ class UiConsistencyAndUploadsTest extends TestCase
             @unlink($tmpHtml);
         }
     }
+
+    public function test_project_plan_print_page_accessible_by_pm_and_shows_four_sections(): void
+    {
+        config(['services.auth.mock_role' => 'PM']);
+
+        $html = $this->get('/projects/project-plan/print?projectId='.self::READY_PROJECT_ID)
+            ->assertOk()
+            ->getContent();
+
+        // Keempat judul bagian harus muncul
+        $this->assertStringContainsString('Scope', $html);
+        $this->assertStringContainsString('Deliverable', $html);
+        $this->assertStringContainsString('Timeline', $html);
+        $this->assertStringContainsString('Roadmap', $html);
+
+        // Tombol cetak dan kembali harus ada
+        $this->assertStringContainsString('window.print()', $html);
+        $this->assertStringContainsString('window.close()', $html);
+    }
+
+    public function test_project_plan_print_page_shows_version_label_not_uuid(): void
+    {
+        config(['services.auth.mock_role' => 'PM']);
+
+        $html = $this->get('/projects/project-plan/print?projectId='.self::READY_PROJECT_ID)
+            ->assertOk()
+            ->getContent();
+
+        // versionLabel ("v1.0") harus tampil, UUID mentah tidak boleh bocor ke label "Versi Baseline"
+        $this->assertMatchesRegularExpression('/VERSI BASELINE.*v\d+\.\d+/si', $html);
+        $this->assertDoesNotMatchRegularExpression(
+            '/VERSI BASELINE[^<]{0,200}[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/si',
+            $html,
+            'UUID mentah tidak boleh muncul di bawah label Versi Baseline'
+        );
+    }
+
+    public function test_project_plan_print_page_shows_pm_name_not_uuid_as_authorized_by(): void
+    {
+        config(['services.auth.mock_role' => 'PM']);
+
+        $html = $this->get('/projects/project-plan/print?projectId='.self::READY_PROJECT_ID)
+            ->assertOk()
+            ->getContent();
+
+        // "Disahkan oleh" harus menampilkan nama (Project Manager atau nama PM), bukan UUID
+        $this->assertDoesNotMatchRegularExpression(
+            '/DISAHKAN OLEH[^<]{0,200}[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/si',
+            $html,
+            'UUID tidak boleh muncul sebagai nilai Disahkan oleh'
+        );
+    }
+
+    public function test_project_plan_print_page_shows_unavailable_message_when_no_plan(): void
+    {
+        config(['services.auth.mock_role' => 'PM']);
+
+        // Proyek draft belum punya project plan
+        $this->get('/projects/project-plan/print?projectId='.self::DRAFT_PROJECT_ID)
+            ->assertOk()
+            ->assertSee('Project plan belum tersedia', false);
+    }
+
+    public function test_project_plan_print_page_returns_403_for_employee(): void
+    {
+        config(['services.auth.mock_role' => 'EMPLOYEE']);
+
+        $this->get('/projects/project-plan/print?projectId='.self::READY_PROJECT_ID)
+            ->assertStatus(403);
+    }
 }

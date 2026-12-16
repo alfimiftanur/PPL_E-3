@@ -57,9 +57,13 @@
     </div>
 
     @php
-        $project = $state['project'] ?? [];
-        $plan    = $state['projectPlan'] ?? [];
-        $hasPlan = ! empty($plan['planId']);
+        $project       = $state['project'] ?? [];
+        $plan          = $state['projectPlan'] ?? [];
+        $baseline      = $state['baseline'] ?? [];
+        $hasPlan       = ! empty($plan['planId']);
+        $kodeProyek    = $project['canonicalCode'] ?? '-';
+        $versiBaseline = $baseline['versionLabel'] ?? '-';
+        $disahkanOleh  = $project['pmName'] ?? 'Project Manager';
     @endphp
 
     <div class="max-w-3xl mx-auto px-6 py-8">
@@ -97,7 +101,7 @@
                                 {{ $project['projectName'] ?? '-' }}
                             </h1>
                             <p class="text-[12px] text-nimbus-slate mt-1">
-                                {{ $project['projectCode'] ?? '-' }}
+                                {{ $kodeProyek }}
                                 @if (!empty($project['clientName']))
                                     · {{ $project['clientName'] }}
                                 @endif
@@ -120,8 +124,8 @@
                             ['label' => 'Tenggat H-1',     'value' => $plan['dueDateH1']
                                 ? ($plan['dueDayName'] . ', ' . $plan['dueDateH1'] . ' · ' . $plan['cutoffTime'])
                                 : '-'],
-                            ['label' => 'Versi Baseline',  'value' => $plan['baselineId'] ?? '-'],
-                            ['label' => 'Disahkan oleh',   'value' => $plan['authorizedBy'] ?? '-'],
+                            ['label' => 'Versi Baseline',  'value' => $versiBaseline],
+                            ['label' => 'Disahkan oleh',   'value' => $disahkanOleh],
                             ['label' => 'Terakhir disimpan', 'value' => $plan['lastSavedAt']
                                 ? \Carbon\Carbon::parse($plan['lastSavedAt'])->setTimezone('Asia/Jakarta')->format('d M Y, H:i') . ' WIB'
                                 : '-'],
