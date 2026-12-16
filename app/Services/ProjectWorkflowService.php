@@ -1020,7 +1020,7 @@ class ProjectWorkflowService
             'projectName' => $project?->project_name ?? 'Proyek Tidak Ditemukan',
             'clientName' => $project?->client_name ?? '-',
             'clientDivision' => $project?->client_division,
-            'intakeStatus' => $project?->intake_status ?? 'diterima PM',
+            'intakeStatus' => $project ? ($project->intake_status ?? 'diterima PM') : '-',
             'handoverDate' => $project?->handover_date?->format('Y-m-d'),
             'pmName' => $project?->pm_name ?? 'Project Manager',
             'pmEmployeeId' => $project?->pm_employee_id,
@@ -1048,6 +1048,19 @@ class ProjectWorkflowService
                 ? $analysis->updated_at->setTimezone('Asia/Jakarta')->format('Y-m-d\TH:i:sP')
                 : null,
         ];
+    }
+
+    private function approverName(Baseline $baseline): ?string
+    {
+        if (! $baseline->approved_by) {
+            return null;
+        }
+
+        $name = Project::where('project_id', $baseline->project_id)
+            ->where('pm_user_id', $baseline->approved_by)
+            ->value('pm_name');
+
+        return $name ?: 'Project Manager';
     }
 
     private function formatBaseline(?Baseline $baseline, ?Collection $rows = null): array
@@ -1131,7 +1144,7 @@ class ProjectWorkflowService
             'completenessSub' => $isComplete
                 ? 'Scope, Deliverables, Timeline'
                 : 'Belum diisi: '.implode(', ', $check['missing']),
-            'approvedBy' => $baseline->approved_by,
+            'approvedBy' => $this->approverName($baseline),
             'approvedAt' => $baseline->approved_at
                 ? $baseline->approved_at->setTimezone('Asia/Jakarta')->format('Y-m-d\TH:i:sP')
                 : null,
