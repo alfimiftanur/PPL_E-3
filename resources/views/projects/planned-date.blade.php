@@ -239,7 +239,6 @@
                                     <polyline points="14 2 14 8 20 8"/>
                                     <line x1="16" y1="13" x2="8" y2="13"/>
                                     <line x1="16" y1="17" x2="8" y2="17"/>
-                                    <polyline points="10 9 9 9 8 9"/>
                                 </svg>
                                 Lihat sebagai dokumen
                             </a>
@@ -257,7 +256,7 @@
             </div>
         @else
             <div class="mt-4 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] px-4 py-3 text-[12.5px] text-nimbus-slate">
-                Empat bagian Project Plan tetap terkunci sampai baseline disetujui melalui halaman <a href="{{ route('projects.baseline-review', $pq) }}" class="text-nimbus-primary font-semibold underline">Tinjau &amp; Persetujuan</a>.
+                Empat bagian Project Plan tetap terkunci sampai baseline disetujui melalui halaman <a href="{{ route('projects.baseline-review') }}" class="text-nimbus-primary font-semibold underline">Tinjau &amp; Persetujuan</a>.
             </div>
         @endif
     </section>

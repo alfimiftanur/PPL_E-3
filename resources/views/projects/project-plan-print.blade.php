@@ -11,7 +11,6 @@
             .print-hidden { display: none !important; }
             body { background: #fff !important; }
             .section-block { break-inside: avoid; }
-            /* Paksa warna background tetap muncul saat cetak */
             .doc-header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             .section-header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             .meta-card { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -37,7 +36,7 @@
             </div>
         </div>
         <div class="flex items-center gap-2">
-            <button type="button" onclick="window.close()"
+            <button type="button" onclick="if(window.opener||window.history.length<=1){window.close()}else{history.back()}"
                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-nimbus-subtle hover:bg-nimbus-border text-nimbus-ink text-[11.5px] font-bold transition-colors border border-nimbus-border">
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <polyline points="15 18 9 12 15 6"/>
@@ -57,14 +56,21 @@
     </div>
 
     @php
-        $project = $state['project'] ?? [];
-        $plan    = $state['projectPlan'] ?? [];
-        $hasPlan = ! empty($plan['planId']);
+        $project  = $state['project'] ?? [];
+        $plan     = $state['projectPlan'] ?? [];
+        $baseline = $state['baseline'] ?? [];
+        $hasPlan  = ! empty($plan['planId']);
+
+        // Kode proyek dari D-1 (canonicalCode), versi dari baseline, nama dari pmName
+        $kodeProyek    = $project['canonicalCode'] ?? '-';
+        $versiBaseline = $baseline['versionLabel'] ?? '-';
+        $disahkanOleh  = $project['pmName'] ?? 'Project Manager';
     @endphp
 
     <div class="max-w-3xl mx-auto px-6 py-8">
 
         @if (! $hasPlan)
+            {{-- State kosong --}}
             <div class="bg-white border border-nimbus-warningBorder rounded-xl p-8 flex flex-col items-center text-center shadow-card">
                 <div class="w-11 h-11 rounded-full bg-nimbus-warningBg flex items-center justify-center mb-3">
                     <svg class="w-5 h-5 text-nimbus-warningText" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -79,7 +85,7 @@
 
         @else
 
-            {{-- Header --}}
+            {{-- Header dokumen --}}
             <div class="mb-6">
                 <div class="doc-header bg-[#eef4ff] border border-[#c7d9ff] rounded-xl px-6 py-5 flex items-start justify-between">
                     <div class="flex items-start gap-4">
@@ -97,7 +103,7 @@
                                 {{ $project['projectName'] ?? '-' }}
                             </h1>
                             <p class="text-[12px] text-nimbus-slate mt-1">
-                                {{ $project['projectCode'] ?? '-' }}
+                                {{ $kodeProyek }}
                                 @if (!empty($project['clientName']))
                                     · {{ $project['clientName'] }}
                                 @endif
@@ -116,12 +122,12 @@
                 <div class="grid grid-cols-2 sm:grid-cols-3 divide-x divide-y divide-nimbus-border">
                     @php
                         $meta = [
-                            ['label' => 'Tanggal Rencana', 'value' => $plan['plannedDate'] ?? '-'],
-                            ['label' => 'Tenggat H-1',     'value' => $plan['dueDateH1']
+                            ['label' => 'Tanggal Rencana',   'value' => $plan['plannedDate'] ?? '-'],
+                            ['label' => 'Tenggat H-1',       'value' => $plan['dueDateH1']
                                 ? ($plan['dueDayName'] . ', ' . $plan['dueDateH1'] . ' · ' . $plan['cutoffTime'])
                                 : '-'],
-                            ['label' => 'Versi Baseline',  'value' => $plan['baselineId'] ?? '-'],
-                            ['label' => 'Disahkan oleh',   'value' => $plan['authorizedBy'] ?? '-'],
+                            ['label' => 'Versi Baseline',    'value' => $versiBaseline],
+                            ['label' => 'Disahkan oleh',     'value' => $disahkanOleh],
                             ['label' => 'Terakhir disimpan', 'value' => $plan['lastSavedAt']
                                 ? \Carbon\Carbon::parse($plan['lastSavedAt'])->setTimezone('Asia/Jakarta')->format('d M Y, H:i') . ' WIB'
                                 : '-'],
