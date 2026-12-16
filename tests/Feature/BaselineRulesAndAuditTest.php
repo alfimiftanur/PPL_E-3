@@ -263,6 +263,7 @@ class BaselineRulesAndAuditTest extends TestCase
             ->assertJsonPath('baseline.version', 2)
             ->assertJsonPath('baseline.status', 'APPROVED')
             ->assertJsonPath('baseline.approvedBy', $f1PmUuid)
+            ->assertJsonPath('baseline.approvedByName', 'Project Manager')
             ->assertJsonPath('planningReferences.baselineVersion', 2);
 
         $this->assertMatchesRegularExpression('/\+07:00$/', (string) $approved->json('baseline.approvedAt'));

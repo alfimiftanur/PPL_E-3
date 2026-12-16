@@ -8,7 +8,7 @@
         $bMissing = $bState['missingMatrices'] ?? [];
         $bVersionLabel = $bState['versionLabel'] ?? 'v1.0';
         $bCreatedAt = $bState['createdAt'] ?? '-';
-        $bApprovedBy = $bState['approvedBy'] ?? null;
+        $bApprovedBy = $bState['approvedByName'] ?? ($bState['approvedBy'] ?? null);
         $bApprovedAt = $bState['approvedAt'] ?? null;
         $isApproved = $bStatus === 'APPROVED';
     @endphp
@@ -517,7 +517,7 @@
                 </div>
                 <h3 class="text-[14px] font-display font-bold text-nimbus-ink mt-4">Baseline Disetujui</h3>
                 <p class="text-[11.5px] text-nimbus-slate leading-relaxed mt-1.5 max-w-[260px]">
-                    Baseline ${baseline.versionLabel || 'v1.0'} disetujui oleh <strong>${baseline.approvedBy || '-'}</strong> pada <span class="font-mono">${baseline.approvedAt || '-'}</span>.
+                    Baseline ${baseline.versionLabel || 'v1.0'} disetujui oleh <strong>${baseline.approvedByName || baseline.approvedBy || '-'}</strong> pada <span class="font-mono">${baseline.approvedAt || '-'}</span>.
                 </p>
                 <div class="mt-5 w-full bg-white border border-[#a7f3d0] rounded-lg px-4 py-2.5 flex items-center justify-center gap-2.5">
                     <span class="w-2 h-2 rounded-full bg-[#059669] shrink-0"></span>
