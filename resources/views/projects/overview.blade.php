@@ -201,7 +201,7 @@
             </div>
             <div>
                 <dt class="text-[11px] font-semibold tracking-[0.06em] text-nimbus-muted uppercase">Disetujui oleh</dt>
-                <dd class="text-[13.5px] text-nimbus-ink mt-1">{{ $val($baseline['approvedBy'] ?? null) }}</dd>
+                <dd class="text-[13.5px] text-nimbus-ink mt-1">{{ $val($baseline['approvedByName'] ?? ($baseline['approvedBy'] ?? null)) }}</dd>
             </div>
             <div>
                 <dt class="text-[11px] font-semibold tracking-[0.06em] text-nimbus-muted uppercase">Disetujui pada</dt>

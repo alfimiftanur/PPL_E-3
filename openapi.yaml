@@ -619,16 +619,16 @@ paths:
                     planId: 01938a2e-5c1b-7d44-9f0a-444444444444
                     baselineItems:
                       - baselineItemId: 01924b1e-7f32-7b01-8c01-111111111111
-                        name: Modul Registrasi & Rekam Medis Pasien
+                        name: Core Gateway Engine
                         type: SCOPE
                       - baselineItemId: 01924b1e-7f32-7b01-8c01-222222222222
-                        name: Integrasi Modul Farmasi & Kasir
+                        name: Settlement & Ledger Engine
                         type: SCOPE
                       - baselineItemId: 01924b1e-7f32-7b01-8c01-333333333333
-                        name: Fase Desain & Persiapan Lingkungan
+                        name: Timeline Core Gateway Engine (Fase 1)
                         type: TIMELINE
                       - baselineItemId: 01924b1e-7f32-7b01-8c01-444444444444
-                        name: Fase Implementasi & Pengujian UAT
+                        name: Timeline Settlement & Ledger Engine (Fase 2)
                         type: TIMELINE
                     targetProgress:
                       - date: "2026-10-20"
@@ -874,7 +874,7 @@ components:
         name:
           type: string
           description: Nama rincian scope atau tahapan timeline baseline.
-          example: Modul Registrasi & Rekam Medis Pasien
+          example: Core Gateway Engine
         type:
           type: string
           enum: [SCOPE, DELIVERABLE, TIMELINE]
@@ -1018,6 +1018,7 @@ components:
           type: array
           items: {type: string, enum: [scope, deliverable, timeline]}
         approvedBy: {type: string, format: uuid, nullable: true}
+        approvedByName: {type: string, nullable: true}
         approvedAt: {type: string, format: date-time, nullable: true}
         changeRequestId:
           type: string
