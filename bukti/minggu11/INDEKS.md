@@ -85,8 +85,10 @@ Penguji: Alfi. Uji di lokal; belum ada bukti dari sisi E-4.
 | ID | Berkas (relatif terhadap bukti/minggu11) | Kasus | SHA E-3 | SHA pemasok/mitra | Waktu WIB |
 |---|---|---|---|---|---|
 | DEMO-01a s.d. 01j | demo/DEMO-01*.png | Analisis awal, baseline v1, revisi, persetujuan v2 (Alfi) | 015dd8e | D-1 2b2a0b6; F-1 4b7c6eb lokal | 16 Des 2026 04:45-04:49 |
-| DEMO-02a s.d. 02e | demo/adit/DEMO-02* | Tanggal rencana, project plan, cetak PDF (Aditya) | Sebelum PR #21 digabung | Tidak dicatat | 15 Des 2026 sekitar 00:07-00:13 |
-| DEMO-03b s.d. 03e | demo/adit/DEMO-03* | Kompleksitas, resource matrix, RACI (Aditya) | Tidak dicatat | Tidak dicatat | Tidak dicatat |
+| DEMO-02b s.d. 02d | demo/adit/DEMO-02b* s.d. DEMO-02d* | Tanggal rencana dan project plan (Aditya) | Sebelum PR #21 digabung | Tidak dicatat | 15 Des 2026 sekitar 00:07-00:13 |
+| DEMO-02a, DEMO-02e | demo/adit/DEMO-02a_tenggat-h1.png, DEMO-02e_project-plan.pdf | Halaman cetak dan PDF setelah perbaikan M11-05 (Aditya) | Sebelum PR #37 digabung | Tidak dicatat | 16 Des 2026, PDF dicetak 11:46 |
+| DEMO-03b, DEMO-03d, DEMO-03e | demo/adit/DEMO-03b*, DEMO-03d*, DEMO-03e* | Kompleksitas, resource matrix, RACI (Aditya) | Tidak dicatat | Tidak dicatat | Tidak dicatat |
+| DEMO-03a, DEMO-03c | demo/adit/DEMO-03a_tl-simpan-estimasi.png, DEMO-03c_pm-ditolak-403-api.png | TL menyimpan estimasi; PM ditolak 403 FORBIDDEN estimate.write (Aditya) | Tidak dicatat | Tidak dicatat | 16 Des 2026, sebelum 12:57 |
 | DEMO-04a s.d. 04e | demo/DEMO-04*.png | Agenda, MoM, kickoff selesai, proyek 4569 (Alfi) | 015dd8e | F-1 4b7c6eb lokal | 16 Des 2026 04:34-04:36 |
 | DEMO-05a s.d. 05d | demo/DEMO-05*.png | Hak akses EMPLOYEE dan data proyek D-1 (Alfi) | 015dd8e | D-1 2b2a0b6; F-1 4b7c6eb lokal | 16 Des 2026 mulai 04:38 |
 
@@ -97,10 +99,15 @@ Penguji: Alfi. Uji di lokal; belum ada bukti dari sisi E-4.
 | M11-03 | uji-ulang/M11-03_uji-ulang-1 s.d. 4 | projectId terbawa di menu: lulus | 015dd8e | D-1 2b2a0b6 | 16 Des 2026, simpan 04:20 |
 | M11-04 | demo/M11-04_uji-ulang-1 s.d. 4b | Kompleksitas dari estimasi jam: lulus | f8c9081 | Tidak ada mitra | 14 Des 2026, simpan 21:58 |
 | M11-05 | uji-ulang/M11-05_sebelum-perbaikan.png | Cetak project plan: perlu revisi | 015dd8e | Tidak dicatat | 16 Des 2026 04:27 |
+| M11-05 | uji-ulang/M11-05_uji-ulang-1.png | Cetak project plan setelah PR #37: kode dan klien D-1, versi v2.0, nama PM: lulus | 5a5b424 | D-1 2b2a0b6; F-1 4b7c6eb lokal | 16 Des 2026 21:41 |
 | M11-06 | demo/M11-06_sebelum-perbaikan.png; uji-ulang/M11-06_uji-ulang-1 s.d. 4 | Baris baru kosong dan baris tanpa modul ditolak: lulus | 015dd8e | Tidak ada mitra | 16 Des 2026 04:23 |
-| M11-07 | demo/rafi/M11-07_*.png | Tampilan 375 px dan 412 px: perlu revisi (Rafi) | Tidak dicatat | Tidak dicatat | Tidak dicatat |
+| M11-07 | demo/rafi/M11-07_*.png | Tampilan 375 px dan 412 px setelah perbaikan (Rafi) | Sebelum PR #34 digabung | Tidak dicatat | 16 Des 2026, sebelum 07:05 |
+| M11-07 | uji-ulang/M11-07_uji-ulang-1.png | Agenda Kickoff 375 px, EMPLOYEE, setelah PR #34: topik utuh, tanpa tombol Hapus dan Tambah: lulus | 5a5b424 | F-1 4b7c6eb lokal | 16 Des 2026 21:43 |
 | M11-09 | kontrak/M11-09_uji-ulang-alfi-200.png | Uji ulang Alfi di server, akun TL: planning-references dan execution-readiness 200 | Tidak dicatat | Tidak dicatat | 14 Des 2026 23:06 |
 | Temuan | uji-ulang/TEMUAN_analisis-awal-4568-status-diterima-PM.png | Status muncul untuk proyek yang tidak ada | 015dd8e | D-1 2b2a0b6 | 16 Des 2026 |
+| Temuan, uji ulang | uji-ulang/DEMO-05_uji-ulang-1.png | Proyek yang tidak ada menampilkan status "-" setelah PR #36: lulus | 5a5b424 | D-1 2b2a0b6; F-1 4b7c6eb lokal | 16 Des 2026 21:42 |
+| DEMO-01, uji ulang | uji-ulang/DEMO-01_uji-ulang-1.png | Penyetuju baseline tampil sebagai nama, bukan UUID, setelah PR #36: lulus | 5a5b424 | F-1 4b7c6eb lokal | 16 Des 2026 21:42 |
 | Uji otomatis | uji-ulang/php-artisan-test-103-passed-015dd8e.png | 103 lulus, 1.168 pemeriksaan | 015dd8e | Tidak ada mitra | 15 Des 2026 23:24 |
+| Uji otomatis, final | uji-ulang/php-artisan-test-112-passed-5a5b424.png | 112 lulus, 1.213 pemeriksaan | 5a5b424 | Tidak ada mitra | 16 Des 2026 21:45 |
 
 Hasil uji ulang independen Alfi telah dicatat berdasarkan konfirmasi dan review Pull Request. Bukti pengujian bersama mitra serta metadata distribusi petunjuk dan pemberian token berikutnya ditambahkan setelah kegiatan tersebut dilaksanakan.
