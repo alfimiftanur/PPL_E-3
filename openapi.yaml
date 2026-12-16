@@ -1018,6 +1018,7 @@ components:
           type: array
           items: {type: string, enum: [scope, deliverable, timeline]}
         approvedBy: {type: string, format: uuid, nullable: true}
+        approvedByName: {type: string, nullable: true}
         approvedAt: {type: string, format: date-time, nullable: true}
         changeRequestId:
           type: string
