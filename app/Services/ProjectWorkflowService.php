@@ -558,7 +558,7 @@ class ProjectWorkflowService
                 'ok' => true,
                 'status' => 200,
                 'payload' => [
-                    'message' => 'Baseline versi '.$result['baseline']->version.' disetujui oleh '.$formatted['approvedBy'].' pada '.$formatted['approvedAt'].'.',
+                    'message' => 'Baseline versi '.$result['baseline']->version.' disetujui oleh '.$formatted['approvedByName'].' pada '.$formatted['approvedAt'].'.',
                     'baseline' => $formatted,
                 ],
             ];
@@ -1109,6 +1109,7 @@ class ProjectWorkflowService
                 'completenessLabel' => 'Belum Lengkap (0/3 Matriks)',
                 'completenessSub' => 'Scope, Deliverable, Timeline belum diisi',
                 'approvedBy' => null,
+                'approvedByName' => null,
                 'approvedAt' => null,
                 'changeRequestId' => null,
                 'revisionReason' => null,
@@ -1144,7 +1145,8 @@ class ProjectWorkflowService
             'completenessSub' => $isComplete
                 ? 'Scope, Deliverables, Timeline'
                 : 'Belum diisi: '.implode(', ', $check['missing']),
-            'approvedBy' => $this->approverName($baseline),
+            'approvedBy' => $baseline->approved_by,
+            'approvedByName' => $this->approverName($baseline),
             'approvedAt' => $baseline->approved_at
                 ? $baseline->approved_at->setTimezone('Asia/Jakarta')->format('Y-m-d\TH:i:sP')
                 : null,
