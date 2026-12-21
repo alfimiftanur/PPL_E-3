@@ -27,7 +27,9 @@
         $baselineVersionLabel = (string) ($baselineState['versionLabel'] ?? 'v1.0');
         $baselineStatusLabel = (string) ($baselineState['statusLabel'] ?? 'Draf Baru Siap');
         $baselineDateText = (string) ($baselineState['createdAt'] ?? 'Otomatis saat simpan');
-        $baselineCompletenessLabel = (string) ($baselineState['completenessLabel'] ?? 'Siap Disimpan (3/3 Matriks Lengkap)');
+        $baselineCompletenessLabel = (string) ($baselineState['completenessLabel'] ?? 'Belum Lengkap (0/3 Matriks)');
+        $baselineCompletenessSub = (string) ($baselineState['completenessSub'] ?? 'Scope, Deliverable, Timeline belum diisi');
+        $isBaselineComplete = ($baselineState['isComplete'] ?? false) === true;
         $reviewRoute = route('projects.baseline-review', $pq);
     @endphp
 
@@ -72,13 +74,13 @@
             <div>
                 <div class="text-[10.5px] font-bold tracking-wider text-nimbus-muted uppercase">STATUS KESIAPAN BASELINE</div>
                 <div class="mt-1.5">
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#d1fae5] text-[#047857] text-[11px] font-bold">
-                        <span class="w-1.5 h-1.5 rounded-full bg-[#059669]"></span>
-                        {{ $baselineCompletenessLabel }}
+                    <span id="baselineCompletenessBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold {{ $isBaselineComplete ? 'bg-[#d1fae5] text-[#047857]' : 'bg-amber-100 text-amber-800' }}">
+                        <span class="w-1.5 h-1.5 rounded-full {{ $isBaselineComplete ? 'bg-[#059669]' : 'bg-amber-500' }}"></span>
+                        <span>{{ $baselineCompletenessLabel }}</span>
                     </span>
                 </div>
-                <div class="text-[11px] text-nimbus-muted mt-1">
-                    Validasi struktur baseline lulus
+                <div id="baselineCompletenessSub" class="text-[11px] text-nimbus-muted mt-1">
+                    {{ $isBaselineComplete ? 'Validasi struktur baseline lulus' : $baselineCompletenessSub }}
                 </div>
             </div>
 
@@ -115,7 +117,7 @@
 
             <button type="button" data-tab="deliverable" class="matrix-tab-btn pb-3 border-b-2 border-transparent text-nimbus-slate hover:text-nimbus-ink font-display font-semibold text-[12.5px] sm:text-[13px] flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors">
                 <span>2. Deliverable Matrix</span>
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#d1fae5] text-[#047857] text-[10.5px] font-bold">
+                <span id="countBadgeDeliverable" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold {{ count($deliverableRows) > 0 ? 'bg-[#d1fae5] text-[#047857]' : 'bg-amber-100 text-amber-800' }}">
                     <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                     <span>{{ count($deliverableRows) }} Artefak</span>
                 </span>
@@ -123,7 +125,7 @@
 
             <button type="button" data-tab="timeline" class="matrix-tab-btn pb-3 border-b-2 border-transparent text-nimbus-slate hover:text-nimbus-ink font-display font-semibold text-[12.5px] sm:text-[13px] flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors">
                 <span>3. Timeline Matrix</span>
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#d1fae5] text-[#047857] text-[10.5px] font-bold">
+                <span id="countBadgeTimeline" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold {{ count($timelineRows) > 0 ? 'bg-[#d1fae5] text-[#047857]' : 'bg-amber-100 text-amber-800' }}">
                     <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                     <span>{{ count($timelineRows) }} Jadwal</span>
                 </span>
@@ -223,12 +225,25 @@
                             <td class="py-4 px-4"><input type="text" value="{{ $row['description'] }}" @disabled($isBaselineLocked) class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" /></td>
                             <td class="py-4 px-4"><input type="text" value="{{ $row['picRole'] }}" @disabled($isBaselineLocked) class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink text-center disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" /></td>
                             <td class="py-4 px-4 text-center">
-                                <span class="inline-flex items-center justify-center p-2 text-red-600 {{ $isBaselineLocked ? 'opacity-40' : '' }}"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></span>
+                                <button type="button" @disabled($isBaselineLocked) class="btn-delete-row inline-flex items-center justify-center p-2 rounded-lg text-red-600 hover:bg-red-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none" title="Hapus Baris">
+                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                                </button>
                             </td>
                         </tr>
                         @endforeach
                     </tbody>
                 </table>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-[#f1f5f9]">
+                <button type="button" id="btnAddDeliverableRow" @disabled($isBaselineLocked) class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#e8f0fe] hover:bg-[#dbeafe] text-nimbus-primary text-[12.5px] font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="12" y1="8" x2="12" y2="16"/>
+                        <line x1="8" y1="12" x2="16" y2="12"/>
+                    </svg>
+                    <span>+ Tambah Baris Deliverable</span>
+                </button>
             </div>
         </div>
 
@@ -276,12 +291,25 @@
                             </td>
                             <td class="py-4 px-4"><input type="text" value="{{ $row['picRole'] }}" @disabled($isBaselineLocked) class="timeline-pic w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink text-center disabled:bg-slate-50 disabled:text-nimbus-slate disabled:cursor-not-allowed" /></td>
                             <td class="py-4 px-4 text-center">
-                                <span class="inline-flex items-center justify-center p-2 text-red-600 {{ $isBaselineLocked ? 'opacity-40' : '' }}"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></span>
+                                <button type="button" @disabled($isBaselineLocked) class="btn-delete-row inline-flex items-center justify-center p-2 rounded-lg text-red-600 hover:bg-red-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none" title="Hapus Baris">
+                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                                </button>
                             </td>
                         </tr>
                         @endforeach
                     </tbody>
                 </table>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-[#f1f5f9]">
+                <button type="button" id="btnAddTimelineRow" @disabled($isBaselineLocked) class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#e8f0fe] hover:bg-[#dbeafe] text-nimbus-primary text-[12.5px] font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="12" y1="8" x2="12" y2="16"/>
+                        <line x1="8" y1="12" x2="16" y2="12"/>
+                    </svg>
+                    <span>+ Tambah Baris Timeline</span>
+                </button>
             </div>
         </div>
     </section>
@@ -346,21 +374,64 @@
             });
         });
 
-        // Add & Delete Scope Row
+        // Add & Delete Matrix Rows (Scope, Deliverable, Timeline)
         const scopeBody = document.getElementById('scopeTableBody');
+        const deliverableBody = document.getElementById('deliverableTableBody');
+        const timelineBody = document.getElementById('timelineTableBody');
         const btnAddScopeRow = document.getElementById('btnAddScopeRow');
+        const btnAddDeliverableRow = document.getElementById('btnAddDeliverableRow');
+        const btnAddTimelineRow = document.getElementById('btnAddTimelineRow');
         const countBadgeScope = document.getElementById('countBadgeScope');
+        const countBadgeDeliverable = document.getElementById('countBadgeDeliverable');
+        const countBadgeTimeline = document.getElementById('countBadgeTimeline');
+        const completenessBadge = document.getElementById('baselineCompletenessBadge');
+        const completenessSub = document.getElementById('baselineCompletenessSub');
 
-        function renumberRows() {
-            const rows = scopeBody.querySelectorAll('tr');
+        function renumberMatrix(tbody, badgeEl, unitLabel) {
+            if (!tbody) return;
+            const rows = tbody.querySelectorAll('tr');
             rows.forEach((tr, idx) => {
                 const numCell = tr.querySelector('td:first-child');
-                numCell.textContent = '#' + String(idx + 1).padStart(2, '0');
+                if (numCell) {
+                    numCell.textContent = '#' + String(idx + 1).padStart(2, '0');
+                }
             });
-            countBadgeScope.innerHTML = `
-                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                <span>${rows.length} Modul</span>
-            `;
+            if (badgeEl) {
+                const hasRows = rows.length > 0;
+                badgeEl.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold ' + (
+                    hasRows ? 'bg-[#d1fae5] text-[#047857]' : 'bg-amber-100 text-amber-800'
+                );
+                badgeEl.innerHTML = `
+                    <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    <span>${rows.length} ${unitLabel}</span>
+                `;
+            }
+        }
+
+        function renumberRows() {
+            renumberMatrix(scopeBody, countBadgeScope, 'Modul');
+            renumberMatrix(deliverableBody, countBadgeDeliverable, 'Artefak');
+            renumberMatrix(timelineBody, countBadgeTimeline, 'Jadwal');
+        }
+
+        function updateCompletenessUI(baseline) {
+            if (!baseline) return;
+            const isComplete = baseline.isComplete === true;
+            if (completenessBadge) {
+                completenessBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold ' + (
+                    isComplete ? 'bg-[#d1fae5] text-[#047857]' : 'bg-amber-100 text-amber-800'
+                );
+                completenessBadge.innerHTML = `
+                    <span class="w-1.5 h-1.5 rounded-full ${isComplete ? 'bg-[#059669]' : 'bg-amber-500'}"></span>
+                    <span>${baseline.completenessLabel || (isComplete ? 'Lengkap (3/3 Matriks)' : 'Belum Lengkap')}</span>
+                `;
+            }
+            if (completenessSub) {
+                completenessSub.textContent = isComplete
+                    ? 'Validasi struktur baseline lulus'
+                    : (baseline.completenessSub || 'Scope, Deliverable, Timeline belum lengkap');
+            }
+            renumberRows();
         }
 
         const feedbackEl = document.getElementById('baselineSetupFeedback');
@@ -368,7 +439,7 @@
         const isInitiallyLocked = @json($isBaselineLocked);
 
         function lockBaselineForm() {
-            ['btnResetBaseline', 'btnSaveDraft', 'btnSaveBaseline', 'btnAddScopeRow'].forEach((id) => {
+            ['btnResetBaseline', 'btnSaveDraft', 'btnSaveBaseline', 'btnAddScopeRow', 'btnAddDeliverableRow', 'btnAddTimelineRow'].forEach((id) => {
                 const el = document.getElementById(id);
                 if (el) el.disabled = true;
             });
@@ -376,9 +447,6 @@
                 el.disabled = true;
             });
         }
-
-        const deliverableBody = document.getElementById('deliverableTableBody');
-        const timelineBody = document.getElementById('timelineTableBody');
 
         function countWorkDays(startStr, endStr) {
             if (!startStr || !endStr) return null;
@@ -484,9 +552,7 @@
                 if (timelineResult.error) {
                     return { matrices: null, error: timelineResult.error };
                 }
-                if (timelineResult.rows.length > 0) {
-                    matrices.timeline = timelineResult.rows;
-                }
+                matrices.timeline = timelineResult.rows;
             }
 
             return { matrices, error: null };
@@ -581,20 +647,76 @@
             tr.querySelector('input[type="text"]')?.focus();
         });
 
-        scopeBody.addEventListener('click', (e) => {
-            const btn = e.target.closest('.btn-delete-row');
-            if (!btn || btn.disabled || isInitiallyLocked) return;
-            const rows = scopeBody.querySelectorAll('tr');
-            if (rows.length <= 1) {
-                window.e3Alert({
-                    type: 'warning',
-                    title: 'Minimal 1 Baris',
-                    message: 'Minimal harus ada 1 baris pada Scope Matrix.',
-                });
-                return;
-            }
-            btn.closest('tr').remove();
+        btnAddDeliverableRow?.addEventListener('click', () => {
+            if (isInitiallyLocked || btnAddDeliverableRow.disabled) return;
+            const count = deliverableBody.querySelectorAll('tr').length + 1;
+            const tr = document.createElement('tr');
+            tr.className = 'group';
+            tr.innerHTML = `
+                <td class="py-4 px-4 font-mono text-[12.5px] font-semibold text-nimbus-slate">#${String(count).padStart(2, '0')}</td>
+                <td class="py-4 px-4">
+                    <input type="text" value="" placeholder="Deliverable / DEL-0${count}" class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink focus:outline-none focus:border-nimbus-primary" />
+                </td>
+                <td class="py-4 px-4">
+                    <input type="text" value="" placeholder="Spesifikasi artefak atau dokumen serah terima" class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink focus:outline-none focus:border-nimbus-primary" />
+                </td>
+                <td class="py-4 px-4">
+                    <input type="text" value="" placeholder="Technical Lead" class="w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink text-center focus:outline-none focus:border-nimbus-primary" />
+                </td>
+                <td class="py-4 px-4 text-center">
+                    <button type="button" class="btn-delete-row inline-flex items-center justify-center p-2 rounded-lg text-red-600 hover:bg-red-50 transition-colors" title="Hapus Baris">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/>
+                        </svg>
+                    </button>
+                </td>
+            `;
+            deliverableBody.appendChild(tr);
             renumberRows();
+            tr.querySelector('input[type="text"]')?.focus();
+        });
+
+        btnAddTimelineRow?.addEventListener('click', () => {
+            if (isInitiallyLocked || btnAddTimelineRow.disabled) return;
+            const count = timelineBody.querySelectorAll('tr').length + 1;
+            const tr = document.createElement('tr');
+            tr.className = 'group';
+            tr.innerHTML = `
+                <td class="py-4 px-4 font-mono text-[12.5px] font-semibold text-nimbus-slate">#${String(count).padStart(2, '0')}</td>
+                <td class="py-4 px-4">
+                    <input type="text" value="" placeholder="Fase / Modul Jadwal #${count}" class="timeline-module w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink focus:outline-none focus:border-nimbus-primary" />
+                </td>
+                <td class="py-4 px-4">
+                    <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                        <input type="date" value="" aria-label="Tanggal mulai" class="timeline-start flex-1 min-w-[135px] rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-2.5 py-2 text-[12.5px] font-mono font-medium text-nimbus-ink focus:outline-none focus:border-nimbus-primary" />
+                        <span class="text-[11.5px] font-semibold text-nimbus-muted shrink-0">s/d</span>
+                        <input type="date" value="" aria-label="Tanggal selesai" class="timeline-end flex-1 min-w-[135px] rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-2.5 py-2 text-[12.5px] font-mono font-medium text-nimbus-ink focus:outline-none focus:border-nimbus-primary" />
+                        <span class="timeline-duration inline-flex items-center px-2 py-1 rounded-md bg-[#eef4ff] text-nimbus-primary font-mono text-[11px] font-semibold whitespace-nowrap shrink-0">-</span>
+                    </div>
+                </td>
+                <td class="py-4 px-4">
+                    <input type="text" value="" placeholder="Technical Lead" class="timeline-pic w-full rounded-lg border border-[#eef2f7] bg-[#fcfdff] px-3.5 py-2.5 text-[13px] font-medium text-nimbus-ink text-center focus:outline-none focus:border-nimbus-primary" />
+                </td>
+                <td class="py-4 px-4 text-center">
+                    <button type="button" class="btn-delete-row inline-flex items-center justify-center p-2 rounded-lg text-red-600 hover:bg-red-50 transition-colors" title="Hapus Baris">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/>
+                        </svg>
+                    </button>
+                </td>
+            `;
+            timelineBody.appendChild(tr);
+            renumberRows();
+            tr.querySelector('.timeline-module')?.focus();
+        });
+
+        [scopeBody, deliverableBody, timelineBody].forEach((tbody) => {
+            tbody?.addEventListener('click', (e) => {
+                const btn = e.target.closest('.btn-delete-row');
+                if (!btn || btn.disabled || isInitiallyLocked) return;
+                btn.closest('tr')?.remove();
+                renumberRows();
+            });
         });
 
         const btnSaveBaseline = document.getElementById('btnSaveBaseline');
@@ -643,6 +765,7 @@
                     document.getElementById('baselineDateMain').textContent = payload.baseline.createdAt || '2026-10-12 09:40:00 WIB';
                     document.getElementById('baselineVersionBadge').textContent = payload.baseline.versionLabel || 'v1.0';
                     document.getElementById('baselineDraftStatus').textContent = 'Baseline ' + (payload.baseline.versionLabel || 'v1.0') + ' Tersimpan';
+                    updateCompletenessUI(payload.baseline);
                     showSetupFeedback('success', payload.message || 'Baseline berhasil disimpan.', null, null, 'Baseline Tersimpan');
                 } else if (payload.code === 'BASELINE_LOCKED') {
                     lockedAfterResponse = true;
@@ -693,6 +816,7 @@
                 if (res.ok && payload.baseline) {
                     document.getElementById('baselineDateMain').textContent = payload.baseline.createdAt;
                     document.getElementById('baselineDraftStatus').textContent = 'Draf Tersimpan';
+                    updateCompletenessUI(payload.baseline);
                     showSetupFeedback('success', payload.message || 'Draf baseline berhasil disimpan.', null, null, 'Draf Baseline Tersimpan');
                 } else if (payload.code === 'BASELINE_LOCKED') {
                     lockedAfterResponse = true;
