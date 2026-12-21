@@ -54,6 +54,79 @@ class ProjectWorkflowService
         $this->seedPath = base_path('data/ui_seed.json');
     }
 
+    /**
+     * Daftar status intake D-1 yang diizinkan untuk mulai perencanaan (KB-04 / ISS-01 / ISS-07).
+     *
+     * @return list<string>
+     */
+    public function allowedIntakeStatuses(): array
+    {
+        $configured = config('services.e3.allowed_intake_statuses', ['REGISTERED']);
+        $list = is_array($configured) ? $configured : [];
+        $normalized = array_values(array_filter(array_map(
+            static fn ($item) => is_string($item) ? trim($item) : '',
+            $list
+        ), static fn (string $item) => $item !== ''));
+
+        return $normalized !== [] ? $normalized : ['REGISTERED'];
+    }
+
+    public function isIntakeStatusAllowed(?string $status, ?bool $active = null): bool
+    {
+        $normalized = is_string($status) ? trim($status) : '';
+
+        return $normalized !== ''
+            && in_array($normalized, $this->allowedIntakeStatuses(), true)
+            && $active !== false;
+    }
+
+    /**
+     * Mendaftarkan proyek baru dari D-1 saat pertama kali dibuka di antarmuka web (ISS-07).
+     *
+     * @param  array<string, mixed>  $d1Project
+     */
+    public function registerProjectFromD1(array $d1Project, ?array $actor = null): Project
+    {
+        $projectId = trim((string) ($d1Project['projectId'] ?? ''));
+        $status = trim((string) ($d1Project['status'] ?? 'REGISTERED'));
+        $active = array_key_exists('active', $d1Project) ? (bool) $d1Project['active'] : true;
+
+        $project = Project::firstOrCreate(
+            ['project_id' => $projectId],
+            [
+                'canonical_code' => $d1Project['canonicalCode'] ?? null,
+                'project_name' => (string) ($d1Project['projectName'] ?? 'Proyek D-1'),
+                'client_name' => (string) ($d1Project['clientName'] ?? '-'),
+                'intake_status' => $status !== '' ? $status : 'REGISTERED',
+                'pm_name' => (string) ($d1Project['pmName'] ?? 'Project Manager'),
+                'pm_employee_id' => $d1Project['pmEmployeeId'] ?? null,
+                'active' => $active,
+            ]
+        );
+
+        if ($project->wasRecentlyCreated) {
+            $context = $this->normalizeContext($actor, "/projects?projectId={$projectId}");
+            $this->recordAudit($context, [
+                'action' => 'REGISTER_PROJECT',
+                'entity_type' => 'project',
+                'entity_id' => $projectId,
+                'project_id' => $projectId,
+                'result' => 'BERHASIL',
+                'before' => null,
+                'after' => [
+                    'projectId' => $project->project_id,
+                    'canonicalCode' => $project->canonical_code,
+                    'projectName' => $project->project_name,
+                    'clientName' => $project->client_name,
+                    'intakeStatus' => $project->intake_status,
+                    'active' => (bool) $project->active,
+                ],
+            ]);
+        }
+
+        return $project;
+    }
+
     public function getState(string $projectId = self::DEFAULT_PROJECT_ID): array
     {
         try {
