@@ -245,6 +245,7 @@ class AuditLogger
             'SAVE_KICKOFF_AGENDA' => 'Simpan agenda dan materi kickoff',
             'SAVE_MOM' => 'Simpan progres MoM',
             'COMPLETE_KICKOFF' => 'Tetapkan kickoff selesai',
+            'REGISTER_PROJECT' => 'Daftarkan proyek dari D-1',
             'ACCESS_DENIED' => 'Akses ditolak',
         ];
     }
@@ -266,6 +267,8 @@ class AuditLogger
             'MOM_INCOMPLETE' => 'Lampiran MoM atau persetujuan stakeholder belum lengkap',
             'VALIDATION_ERROR' => 'Isian tidak valid',
             'INVALID_PLANNED_DATE' => 'Format tanggal rencana tidak valid',
+            'PROJECT_NOT_READY_FOR_PLANNING' => 'Status intake proyek di D-1 belum diizinkan untuk perencanaan',
+            'D1_UNREACHABLE' => 'Layanan D-1 tidak dapat dihubungi',
             'FORBIDDEN' => 'Peran tidak memiliki izin untuk aksi ini',
         ];
     }
