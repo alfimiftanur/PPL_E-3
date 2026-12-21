@@ -1,0 +1,20 @@
+HTTP/1.1 401 Unauthorized
+Date: Mon, 21 Dec 2026 13:49:16 GMT
+Content-Type: application/json
+Transfer-Encoding: chunked
+Connection: keep-alive
+Server: cloudflare
+Nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+Cache-Control: no-cache, private
+X-Request-Id: 01a298dd-17e8-704a-988c-78a8f5fd9204
+X-Correlation-Id: 01a298dd-17e8-704a-988c-78a8f5fd9204
+Access-Control-Allow-Origin: *
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Referrer-Policy: strict-origin-when-cross-origin
+cf-cache-status: DYNAMIC
+Report-To: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=yXaPmTHVJDg1JTreZ7dwtS5ZFlOfuYNhnI3J2w9YSmgRl6wQ%2FZNb2rJk6ek%2BefTMOR3T0Z6Rgfp7BNQkqdeMaGHZN5dQ6TCSm3FgFHHKjZFVeuv9IZumByiKKL%2BnjCNFPY%2Fim%2FseiW6zIThijw%3D%3D"}]}
+CF-RAY: a6d7595f8c232fae-SIN
+alt-svc: h3=":443"; ma=86400
+
+{"code":"UNAUTHENTICATED","message":"Token JWT F-1 tidak valid atau telah kedaluwarsa."}
