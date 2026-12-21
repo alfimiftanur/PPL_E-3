@@ -108,6 +108,9 @@ class UiConsistencyAndUploadsTest extends TestCase
         Storage::fake('public');
 
         $url = '/api/v1/projects/'.self::READY_PROJECT_ID.'/mom-kickoff';
+        // ISS-09: MoM COMPLETED terkunci; set ke IN_PROGRESS untuk menguji alur upload berkas sah
+        $seedKickoff = Kickoff::where('project_id', self::READY_PROJECT_ID)->latest('kickoff_id')->firstOrFail();
+        MomKickoff::where('kickoff_id', $seedKickoff->kickoff_id)->update(['status' => 'IN_PROGRESS', 'completed_at' => null]);
 
         // Ekstensi terlarang ditolak 422
         $badFile = UploadedFile::fake()->create('malicious.exe', 50);
@@ -296,6 +299,9 @@ class UiConsistencyAndUploadsTest extends TestCase
         Storage::fake('public');
 
         $url = '/api/v1/projects/'.self::READY_PROJECT_ID.'/mom-kickoff';
+        // ISS-09: MoM COMPLETED terkunci; set ke IN_PROGRESS untuk menguji alur upload berkas sah
+        $seedKickoff = Kickoff::where('project_id', self::READY_PROJECT_ID)->latest('kickoff_id')->firstOrFail();
+        MomKickoff::where('kickoff_id', $seedKickoff->kickoff_id)->update(['status' => 'IN_PROGRESS', 'completed_at' => null]);
         $pdfBytes = "%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n";
         $tmpPhp = tempnam(sys_get_temp_dir(), 'e3php');
         $tmpHtml = tempnam(sys_get_temp_dir(), 'e3htm');
