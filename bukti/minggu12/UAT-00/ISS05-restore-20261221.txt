@@ -1,0 +1,25 @@
+ISS-05 | Uji pemulihan backup pada skema terpisah | 21 Desember 2026
+Ananda Rizky Maulana • Transkrip dari keluaran PowerShell, WIB
+Nama skema dan akun sementara disamarkan. Arsip SQL tidak disertakan.
+
+Pemeriksaan awal
+Mulai WIB 2026-12-21T22:30:52+07:00 | ppl_e3_pre-reset_20261221-145318.sql.gz
+SHA-256 6f53e837349f9428a1e06bc63c6e3062de07b2ca007dd04c4f78757197cf8a82
+MySQL 8.4.13, 15 tabel sumber, SHA-256 dan gzip OK.
+CHECK OK. Belum melakukan restore.
+Selesai WIB 2026-12-21T22:30:54+07:00
+
+Pemulihan pada skema sementara di instance MySQL yang sama
+Mulai WIB 2026-12-21T22:31:05+07:00 | ppl_e3_pre-reset_20261221-145318.sql.gz
+SHA-256 6f53e837349f9428a1e06bc63c6e3062de07b2ca007dd04c4f78757197cf8a82
+MySQL 8.4.13, 15 tabel sumber, SHA-256 dan gzip OK.
+Skema sementara: [disamarkan] akun lokal: [disamarkan]
+Tujuan dan hak akses akun uji terverifikasi.
+15/15 tabel sesuai dan dapat dibaca: audit_logs, baseline_items, baseline_matrix_rows, baselines, initial_analyses, kickoff_approvals, kickoffs, migrations, mom_kickoffs, project_plans, projects, raci_templates, resource_matrices, sessions, technical_plans
+projects.project_id 01924b1e-7f32-7a81-9b12-45e8a1234567 terbaca tepat 1 baris
+Objek sementara yang dibuat sesi ini sudah dihapus.
+Jumlah tabel utama sebelum/sesudah: 15/15. RESTORE PASS.
+Selesai WIB 2026-12-21T22:31:10+07:00
+
+Lingkup verifikasi
+Uji ini memeriksa daftar dan keterbacaan tabel, keberadaan satu baris proyek yang ditentukan, serta jumlah tabel utama sebelum dan sesudah uji. Isi seluruh baris dan status kickoff pada salinan tidak dibandingkan. Verifikasi baseline dan kickoff melalui API dilakukan terpisah pada 21.56 WIB.
