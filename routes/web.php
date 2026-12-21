@@ -21,6 +21,7 @@ Route::post('/login', [LoginController::class, 'login'])->name('login.attempt');
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
 Route::prefix('projects')->name('projects.')->middleware(['correlation.id', 'f1.session'])->group(function () {
+    Route::get('/options', [ProjectWorkflowController::class, 'projectOptions'])->name('options');
     Route::get('/initial-analysis', [ProjectWorkflowController::class, 'showInitialAnalysis'])
         ->middleware('perm:plan.read')->name('initial-analysis');
     Route::get('/baseline-setup', [ProjectWorkflowController::class, 'showBaselineSetup'])

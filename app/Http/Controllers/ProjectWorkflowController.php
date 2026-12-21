@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Project;
 use App\Services\AuditLogger;
 use App\Services\D1ProjectClient;
 use App\Services\F2SdmClient;
@@ -105,6 +106,127 @@ class ProjectWorkflowController extends ProjectEndpoint
         ]);
     }
 
+    /**
+     * Endpoint web JSON untuk memuat opsi dropdown pemilih proyek di header (ISS-07).
+     * Dimuat saat dropdown dibuka agar render halaman utama tidak menunggu D-1.
+     */
+    public function projectOptions(Request $request): JsonResponse
+    {
+        $q = trim((string) $request->query('q', ''));
+        $actorRole = strtoupper((string) $request->attributes->get('actor_role', config('services.auth.mock_role', 'PM')));
+        $f1Account = $request->attributes->get('f1_account');
+        $employeeId = '';
+        if (is_array($f1Account) && ! empty($f1Account['employeeId'])) {
+            $employeeId = trim((string) $f1Account['employeeId']);
+        } elseif ($request->hasSession()) {
+            $employeeId = trim((string) $request->session()->get('f1.employeeId', ''));
+        }
+
+        $sessionJwt = $request->hasSession() ? trim((string) $request->session()->get('f1.jwt', '')) : '';
+        $forwardToken = $sessionJwt !== '' ? $sessionJwt : null;
+        $correlationId = trim((string) $request->attributes->get('correlation_id', ''));
+        if ($correlationId === '') {
+            $correlationId = Str::uuid7()->toString();
+            $request->attributes->set('correlation_id', $correlationId);
+        }
+
+        if ($this->d1->isReal()) {
+            $res = $this->d1->list(['q' => $q, 'limit' => 100], $forwardToken, $correlationId);
+            if ($res['ok']) {
+                $options = array_map(function (array $p) use ($employeeId): array {
+                    $status = is_string($p['status'] ?? null) ? trim($p['status']) : '';
+                    $active = array_key_exists('active', $p) ? (bool) $p['active'] : true;
+                    $pmEmployeeId = (string) ($p['pmEmployeeId'] ?? '');
+
+                    return [
+                        'projectId' => (string) ($p['projectId'] ?? ''),
+                        'canonicalCode' => $p['canonicalCode'] ?? null,
+                        'projectName' => (string) ($p['projectName'] ?? '-'),
+                        'clientName' => (string) ($p['clientName'] ?? '-'),
+                        'status' => $status !== '' ? $status : '-',
+                        'active' => $active,
+                        'pmEmployeeId' => $pmEmployeeId !== '' ? $pmEmployeeId : null,
+                        'isMine' => $employeeId !== '' && $pmEmployeeId === $employeeId,
+                        'selectable' => $this->workflow->isIntakeStatusAllowed($status, $active),
+                    ];
+                }, $res['projects']);
+
+                if ($actorRole === 'PM' && $employeeId !== '') {
+                    usort($options, fn (array $a, array $b): int => ($b['isMine'] <=> $a['isMine'])
+                        ?: strcmp($a['projectName'], $b['projectName']));
+                }
+
+                return response()->json([
+                    'source' => 'd1',
+                    'sourceLabel' => 'D-1',
+                    'warning' => null,
+                    'options' => $options,
+                ]);
+            }
+
+            $localOptions = $this->localProjectOptions($q, $actorRole, $employeeId);
+
+            return response()->json([
+                'source' => 'local',
+                'sourceLabel' => 'data lokal',
+                'warning' => 'D-1 tidak dapat dihubungi ('.($res['code'] ?? 'D1_UNREACHABLE').'); menampilkan data lokal.',
+                'options' => $localOptions,
+            ]);
+        }
+
+        return response()->json([
+            'source' => 'local',
+            'sourceLabel' => 'data lokal',
+            'warning' => null,
+            'options' => $this->localProjectOptions($q, $actorRole, $employeeId),
+        ]);
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function localProjectOptions(string $q, string $actorRole, string $employeeId): array
+    {
+        $query = Project::query()->orderBy('project_name');
+        if ($q !== '') {
+            $like = '%'.$q.'%';
+            $query->where(function ($sub) use ($like) {
+                $sub->where('project_name', 'like', $like)
+                    ->orWhere('client_name', 'like', $like)
+                    ->orWhere('canonical_code', 'like', $like)
+                    ->orWhere('project_id', 'like', $like);
+            });
+        }
+
+        $allowed = $this->workflow->allowedIntakeStatuses();
+        $isMock = ! $this->d1->isReal();
+
+        $options = $query->limit(100)->get()->map(function (Project $p) use ($allowed, $isMock, $employeeId): array {
+            $status = trim((string) ($p->intake_status ?? ''));
+            $active = (bool) $p->active;
+            $pmEmployeeId = (string) ($p->pm_employee_id ?? '');
+            $selectable = ($isMock && $status === 'diterima PM')
+                || (in_array($status, $allowed, true) && $active);
+
+            return [
+                'projectId' => (string) $p->project_id,
+                'canonicalCode' => $p->canonical_code,
+                'projectName' => (string) ($p->project_name ?? '-'),
+                'clientName' => (string) ($p->client_name ?? '-'),
+                'status' => $status !== '' ? $status : '-',
+                'active' => $active,
+                'pmEmployeeId' => $pmEmployeeId !== '' ? $pmEmployeeId : null,
+                'isMine' => $employeeId !== '' && $pmEmployeeId === $employeeId,
+                'selectable' => $selectable,
+            ];
+        })->all();
+
+        if ($actorRole === 'PM' && $employeeId !== '') {
+            usort($options, fn (array $a, array $b): int => ($b['isMine'] <=> $a['isMine'])
+                ?: strcmp($a['projectName'], $b['projectName']));
+        }
+
+        return $options;
+    }
+
     public function showOverview(Request $request): View
     {
         $projectId = $this->resolveWebProjectId($request);
@@ -162,7 +284,12 @@ class ProjectWorkflowController extends ProjectEndpoint
         }
 
         if ($this->d1->isReal()) {
-            $d1 = $this->d1->find($projectId, $forwardToken, $correlationId);
+            $cached = $request->attributes->get('d1_resolved_project');
+            if (is_array($cached) && ($cached['projectId'] ?? null) === $projectId && is_array($cached['result'] ?? null)) {
+                $d1 = $cached['result'];
+            } else {
+                $d1 = $this->d1->find($projectId, $forwardToken, $correlationId);
+            }
 
             if ($d1['ok']) {
                 $state['project'] = array_merge($state['project'] ?? [], $d1['project']);
@@ -625,6 +752,8 @@ class ProjectWorkflowController extends ProjectEndpoint
                 return ProjectWorkflowService::DEFAULT_PROJECT_ID;
             }
             if (ProjectData::isValidId($candidate)) {
+                $this->ensureWebProjectAvailableFromD1($request, $candidate);
+
                 return $candidate;
             }
             $displayValue = $candidate;
@@ -632,20 +761,7 @@ class ProjectWorkflowController extends ProjectEndpoint
             $displayValue = '(format parameter bukan teks)';
         }
 
-        $routeName = (string) ($request->route()?->getName() ?? '');
-        [$activeMenu, $breadcrumb] = match ($routeName) {
-            'projects.initial-analysis' => ['initial-analysis', 'Analisis Awal'],
-            'projects.baseline-setup' => ['baseline-setup', 'Penyusunan Baseline Proyek'],
-            'projects.planned-date' => ['planned-date', 'Penentuan Tanggal Rencana'],
-            'projects.baseline-review' => ['baseline-review', 'Peninjauan & Persetujuan Baseline'],
-            'projects.technical-plan' => ['technical-plan', 'Technical Plan'],
-            'projects.resource-matrix' => ['resource-matrix', 'Resource Matrix'],
-            'projects.raci-matrix' => ['raci-matrix', 'Matriks RACI'],
-            'projects.kickoff-agenda' => ['kickoff-agenda', 'Agenda Kickoff'],
-            'projects.mom-kickoff' => ['mom-kickoff', 'MoM Kickoff'],
-            'projects.audit-log' => ['audit-log', 'Log Audit'],
-            default => ['overview', 'Ringkasan Data'],
-        };
+        [$activeMenu, $breadcrumb] = $this->webRouteMeta($request);
 
         throw new HttpResponseException(
             response()->view('projects.invalid-project-id', [
@@ -661,6 +777,128 @@ class ProjectWorkflowController extends ProjectEndpoint
                 'Expires' => '0',
             ])
         );
+    }
+
+    /**
+     * ISS-07: Saat halaman web membuka projectId UUID v7 valid yang belum ada di DB E-3,
+     * cek ke D-1 (saat mode real) dan daftarkan otomatis bila status diizinkan & user punya plan.write.
+     */
+    private function ensureWebProjectAvailableFromD1(Request $request, string $projectId): void
+    {
+        if (! $this->d1->isReal() || $this->data->exists($projectId)) {
+            return;
+        }
+
+        $sessionJwt = $request->hasSession() ? trim((string) $request->session()->get('f1.jwt', '')) : '';
+        $forwardToken = $sessionJwt !== '' ? $sessionJwt : null;
+        $correlationId = trim((string) $request->attributes->get('correlation_id', ''));
+        if ($correlationId === '') {
+            $correlationId = Str::uuid7()->toString();
+            $request->attributes->set('correlation_id', $correlationId);
+        }
+
+        $d1 = $this->d1->find($projectId, $forwardToken, $correlationId);
+        $request->attributes->set('d1_resolved_project', [
+            'projectId' => $projectId,
+            'result' => $d1,
+        ]);
+
+        // D-1 mengembalikan 404: biarkan alur existing menangani PROJECT_NOT_FOUND
+        if (! $d1['ok'] && (($d1['status'] ?? null) === 404 || ($d1['code'] ?? null) === 'PROJECT_NOT_FOUND')) {
+            return;
+        }
+
+        [$activeMenu, $breadcrumb] = $this->webRouteMeta($request);
+
+        // D-1 tidak terjangkau atau error selain 404: tampilkan pesan khusus (bukan 404)
+        if (! $d1['ok']) {
+            throw new HttpResponseException(
+                response()->view('projects.project-unavailable', [
+                    'activeMenu' => $activeMenu,
+                    'breadcrumb' => $breadcrumb,
+                    'breadcrumbSeparator' => '/',
+                    'breadcrumbActiveStyle' => 'solid',
+                    'httpStatus' => 503,
+                    'badgeCode' => $d1['code'] ?? 'D1_UNREACHABLE',
+                    'heading' => 'D-1 tidak dapat dihubungi',
+                    'reasonMessage' => 'Data proyek belum ada di E-3 dan layanan D-1 tidak dapat dihubungi untuk memverifikasi proyek ini. Coba lagi saat layanan D-1 tersedia.',
+                    'projectMeta' => ['projectId' => $projectId],
+                    'cleanUrl' => url()->current(),
+                ], 503)
+            );
+        }
+
+        $d1Project = $d1['project'] ?? [];
+        $status = is_string($d1Project['status'] ?? null) ? trim($d1Project['status']) : null;
+        $active = array_key_exists('active', $d1Project) ? (bool) $d1Project['active'] : null;
+
+        if (! $this->workflow->isIntakeStatusAllowed($status, $active)) {
+            $allowedText = implode(', ', $this->workflow->allowedIntakeStatuses());
+            $statusLabel = $status !== null && $status !== '' ? $status : 'tidak diketahui';
+            $activeNote = $active === false ? ' (tidak aktif)' : '';
+
+            throw new HttpResponseException(
+                response()->view('projects.project-unavailable', [
+                    'activeMenu' => $activeMenu,
+                    'breadcrumb' => $breadcrumb,
+                    'breadcrumbSeparator' => '/',
+                    'breadcrumbActiveStyle' => 'solid',
+                    'httpStatus' => 422,
+                    'badgeCode' => 'PROJECT_NOT_READY_FOR_PLANNING',
+                    'heading' => 'Proyek belum siap direncanakan',
+                    'reasonMessage' => 'Proyek tidak didaftarkan ke E-3 karena status intake D-1 saat ini '.$statusLabel.$activeNote.'. Status yang diizinkan: '.$allowedText.' (aktif).',
+                    'projectMeta' => [
+                        'projectId' => $projectId,
+                        'projectName' => $d1Project['projectName'] ?? null,
+                        'status' => $statusLabel,
+                    ],
+                    'cleanUrl' => url()->current(),
+                ], 422)
+            );
+        }
+
+        if (! $this->hasPermission($request, 'plan.write')) {
+            throw new HttpResponseException(
+                response()->view('projects.project-unavailable', [
+                    'activeMenu' => $activeMenu,
+                    'breadcrumb' => $breadcrumb,
+                    'breadcrumbSeparator' => '/',
+                    'breadcrumbActiveStyle' => 'solid',
+                    'httpStatus' => 200,
+                    'badgeCode' => 'PROJECT_NOT_PLANNED',
+                    'heading' => 'Proyek belum direncanakan',
+                    'reasonMessage' => 'Proyek ditemukan di D-1 tetapi belum direncanakan di E-3. Minta Project Manager membuka proyek ini untuk mendaftarkan dan memulai perencanaan.',
+                    'projectMeta' => [
+                        'projectId' => $projectId,
+                        'projectName' => $d1Project['projectName'] ?? null,
+                        'status' => $status,
+                    ],
+                    'cleanUrl' => url()->current(),
+                ], 200)
+            );
+        }
+
+        $this->workflow->registerProjectFromD1($d1Project, $this->auditContext($request));
+    }
+
+    /** @return array{0: string, 1: string} */
+    private function webRouteMeta(Request $request): array
+    {
+        $routeName = (string) ($request->route()?->getName() ?? '');
+
+        return match ($routeName) {
+            'projects.initial-analysis' => ['initial-analysis', 'Analisis Awal'],
+            'projects.baseline-setup' => ['baseline-setup', 'Penyusunan Baseline Proyek'],
+            'projects.planned-date' => ['planned-date', 'Penentuan Tanggal Rencana'],
+            'projects.baseline-review' => ['baseline-review', 'Peninjauan & Persetujuan Baseline'],
+            'projects.technical-plan' => ['technical-plan', 'Technical Plan'],
+            'projects.resource-matrix' => ['resource-matrix', 'Resource Matrix'],
+            'projects.raci-matrix' => ['raci-matrix', 'Matriks RACI'],
+            'projects.kickoff-agenda' => ['kickoff-agenda', 'Agenda Kickoff'],
+            'projects.mom-kickoff' => ['mom-kickoff', 'MoM Kickoff'],
+            'projects.audit-log' => ['audit-log', 'Log Audit'],
+            default => ['overview', 'Ringkasan Data'],
+        };
     }
 
     private function queryString(Request $request, string $key): string
