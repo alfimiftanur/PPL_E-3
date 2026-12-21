@@ -467,19 +467,9 @@ class ProjectWorkflowController extends ProjectEndpoint
         }
 
         $rawDate = (string) $request->input('plannedDate', '');
-        $plan = $this->workflow->savePlannedDate($projectId, $rawDate, $this->auditContext($request));
+        $result = $this->workflow->savePlannedDate($projectId, $rawDate, $this->auditContext($request));
 
-        if (! $plan) {
-            return response()->json([
-                'code' => 'INVALID_PLANNED_DATE',
-                'message' => 'Tanggal rencana tidak valid.',
-            ], 422);
-        }
-
-        return response()->json([
-            'message' => 'Tanggal rencana dan tenggat H-1 berhasil disimpan.',
-            'projectPlan' => $plan,
-        ]);
+        return response()->json($result['payload'], $result['status']);
     }
 
     public function storeProjectPlanDetail(Request $request, string $projectId): JsonResponse
