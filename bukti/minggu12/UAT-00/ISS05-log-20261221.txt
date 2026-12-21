@@ -1,0 +1,83 @@
+E-3 | Insiden deploy dev | 21 Desember 2026
+Ringkasan dan cuplikan terminal untuk Alfi • Ananda Rizky Maulana
+
+Unit: ppl-e3-ci-deploy@ffb9521cc031bc3991e869090ea3dea10e4779e4.service
+Cuplikan journalctl berikut memakai UTC (14.43 UTC = 21.43 WIB).
+2026-12-21T14:43:35+00:00 ppl-e3-app bash[1186220]:  + d6a5739...ffb9521 dev        -> origin/dev  (forced update)
+2026-12-21T14:43:35+00:00 ppl-e3-app bash[1186214]: Selected commit: ffb9521cc031bc3991e869090ea3dea10e4779e4
+2026-12-21T14:43:35+00:00 ppl-e3-app bash[1186214]: Current deployment : d6a5739
+2026-12-21T14:43:35+00:00 ppl-e3-app bash[1186214]: Latest dev commit  : ffb9521
+2026-12-21T14:43:35+00:00 ppl-e3-app bash[1186214]: ERROR: Unexpected Git history.
+2026-12-21T14:43:35+00:00 ppl-e3-app bash[1186213]: Deployment paused. Manual review required.
+
+Penyebab
+deploy.sh baris 88–91 menghentikan proses karena uji git merge-base --is-ancestor gagal. Proses keluar dengan kode 1 sebelum pemeriksaan perubahan database maupun pembaruan repo. Job ini tidak menjalankan migrate:fresh atau seed.
+
+Pemeriksaan 21.52.58 WIB
+- .auto-deploy-paused ada, tidak ada lock aktif atau marker reset yang terlihat.
+- dev bersih, HEAD d6a5739f298e64cab0a53092bb408f3c092c8380.
+- origin/dev ffb9521cc031bc3991e869090ea3dea10e4779e4.
+- PHP dan web running dengan tag d6a5739 sejak sekitar 21.33 WIB.
+- GET /api/health menunjukkan ok, e3-project-baseline 0.5.3.
+
+Backup pascainsiden 21.53.18 WIB
+ppl_e3_pre-reset_20261221-145318.sql.gz (20K)
+SHA-256 6f53e837349f9428a1e06bc63c6e3062de07b2ca007dd04c4f78757197cf8a82
+Database identity OK. Backup berhasil, gzip -t lulus, restore terpisah kemudian lulus pada 22.31 WIB (lihat ISS05-restore-20261221.txt).
+Health setelah backup tetap ok, versi 0.5.3.
+
+Verifikasi proyek 01924b1e-7f32-7a81-9b12-45e8a1234567
+Sesi dimulai 21.56.05 WIB, sebelum sinkronisasi Git. Hasil terminal penguji:
+UAT-00a_health.json 200 OK
+Kickoff: COMPLETED ready: True
+UAT-00b_execution-readiness_4567.json 200 OK, seluruh field acuan UAT-00 cocok
+Versi 1: True ID sama: True
+Jumlah item: 4 target: 5
+UAT-00e_planning-references_4567.json 200 OK, seluruh field acuan UAT-00 cocok
+
+ID baseline acuan: 01a27f1a-2f55-70d4-a4a9-a0410cc7f631
+Perbandingan terbatas pada field acuan kedua respons.
+
+Sinkronisasi Git server mulai 21.56.49 WIB
+Working tree diperiksa bersih. Auto-deploy dalam keadaan paused.
+Old tree: 938e1074ad6ce98f2b1adb3e550a332370c2908a
+New tree: 938e1074ad6ce98f2b1adb3e550a332370c2908a
+TREE IDENTICAL: PASSED
+Referensi lama dicadangkan di backup/pre-force-push-20261221.
+Setelah verifikasi tree identik, dev diselaraskan dengan git reset --soft tanpa menjalankan deploy.sh.
+HEAD = origin/dev = ffb9521cc031bc3991e869090ea3dea10e4779e4
+On branch dev
+Your branch is up to date with 'origin/dev'.
+nothing to commit, working tree clean
+
+Status setelah sinkronisasi
+/ppl-e3-php ppl-e3-php:d6a5739 running
+/ppl-e3-web ppl-e3-web:d6a5739 running
+{"status":"ok","service":"e3-project-baseline","version":"0.5.3"}
+
+Penyelarasan acuan deploy • 21 Desember 2026 sekitar 22.15 WIB
+Waktu berdasarkan nama cadangan Compose sha-20261221T151502Z.
+Skrip memeriksa kesamaan tree, identitas image dan marker jeda. Konfigurasi Compose lama dicadangkan. Kedua tag ditambahkan sebagai alias image yang sudah berjalan.
+
+=== COMPOSE IMAGE REFERENCES ===
+5:    image: ppl-e3-php:ffb9521
+26:    image: ppl-e3-web:ffb9521
+=== DOCKER IMAGE TAGS ===
+ppl-e3-php:d6a5739 | fc4e9b5f9d74
+ppl-e3-php:ffb9521 | fc4e9b5f9d74
+ppl-e3-php:ffb9521cc031bc3991e869090ea3dea10e4779e4 | fc4e9b5f9d74
+ppl-e3-web:d6a5739 | a3736c0d0e3d
+ppl-e3-web:ffb9521 | a3736c0d0e3d
+ppl-e3-web:ffb9521cc031bc3991e869090ea3dea10e4779e4 | a3736c0d0e3d
+=== RUNNING CONTAINERS ===
+/ppl-e3-php | ppl-e3-php:d6a5739 | running
+/ppl-e3-web | ppl-e3-web:d6a5739 | running
+=== COMPOSE VALIDATION ===
+COMPOSE VALID
+=== API HEALTH ===
+{"status":"ok","service":"e3-project-baseline","version":"0.5.3"}
+=== DEPLOYMENT STATUS ===
+-rw-r--r-- 1 azureuser azureuser 0 Dec 21 14:43 .auto-deploy-paused
+
+Kesimpulan
+Compose kini menggunakan ffb9521. Container aktif tetap berjalan tanpa restart dan .built-version mencatat build asli. Belum ada deploy percobaan. Pemeriksaan migrasi reguler untuk ISS-05 masih berlangsung. Jeda deploy dan push tetap berlaku.
