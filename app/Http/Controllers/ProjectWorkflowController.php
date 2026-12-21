@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Project;
 use App\Services\AuditLogger;
 use App\Services\D1ProjectClient;
 use App\Services\F2SdmClient;
@@ -103,6 +104,127 @@ class ProjectWorkflowController extends ProjectEndpoint
             'canWrite' => $this->hasPermission($request, 'baseline.approve'),
             'canCreateRevision' => $this->hasPermission($request, 'plan.write'),
         ]);
+    }
+
+    /**
+     * Endpoint web JSON untuk memuat opsi dropdown pemilih proyek di header (ISS-07).
+     * Dimuat saat dropdown dibuka agar render halaman utama tidak menunggu D-1.
+     */
+    public function projectOptions(Request $request): JsonResponse
+    {
+        $q = trim((string) $request->query('q', ''));
+        $actorRole = strtoupper((string) $request->attributes->get('actor_role', config('services.auth.mock_role', 'PM')));
+        $f1Account = $request->attributes->get('f1_account');
+        $employeeId = '';
+        if (is_array($f1Account) && ! empty($f1Account['employeeId'])) {
+            $employeeId = trim((string) $f1Account['employeeId']);
+        } elseif ($request->hasSession()) {
+            $employeeId = trim((string) $request->session()->get('f1.employeeId', ''));
+        }
+
+        $sessionJwt = $request->hasSession() ? trim((string) $request->session()->get('f1.jwt', '')) : '';
+        $forwardToken = $sessionJwt !== '' ? $sessionJwt : null;
+        $correlationId = trim((string) $request->attributes->get('correlation_id', ''));
+        if ($correlationId === '') {
+            $correlationId = Str::uuid7()->toString();
+            $request->attributes->set('correlation_id', $correlationId);
+        }
+
+        if ($this->d1->isReal()) {
+            $res = $this->d1->list(['q' => $q, 'limit' => 100], $forwardToken, $correlationId);
+            if ($res['ok']) {
+                $options = array_map(function (array $p) use ($employeeId): array {
+                    $status = is_string($p['status'] ?? null) ? trim($p['status']) : '';
+                    $active = array_key_exists('active', $p) ? (bool) $p['active'] : true;
+                    $pmEmployeeId = (string) ($p['pmEmployeeId'] ?? '');
+
+                    return [
+                        'projectId' => (string) ($p['projectId'] ?? ''),
+                        'canonicalCode' => $p['canonicalCode'] ?? null,
+                        'projectName' => (string) ($p['projectName'] ?? '-'),
+                        'clientName' => (string) ($p['clientName'] ?? '-'),
+                        'status' => $status !== '' ? $status : '-',
+                        'active' => $active,
+                        'pmEmployeeId' => $pmEmployeeId !== '' ? $pmEmployeeId : null,
+                        'isMine' => $employeeId !== '' && $pmEmployeeId === $employeeId,
+                        'selectable' => $this->workflow->isIntakeStatusAllowed($status, $active),
+                    ];
+                }, $res['projects']);
+
+                if ($actorRole === 'PM' && $employeeId !== '') {
+                    usort($options, fn (array $a, array $b): int => ($b['isMine'] <=> $a['isMine'])
+                        ?: strcmp($a['projectName'], $b['projectName']));
+                }
+
+                return response()->json([
+                    'source' => 'd1',
+                    'sourceLabel' => 'D-1',
+                    'warning' => null,
+                    'options' => $options,
+                ]);
+            }
+
+            $localOptions = $this->localProjectOptions($q, $actorRole, $employeeId);
+
+            return response()->json([
+                'source' => 'local',
+                'sourceLabel' => 'data lokal',
+                'warning' => 'D-1 tidak dapat dihubungi ('.($res['code'] ?? 'D1_UNREACHABLE').'); menampilkan data lokal.',
+                'options' => $localOptions,
+            ]);
+        }
+
+        return response()->json([
+            'source' => 'local',
+            'sourceLabel' => 'data lokal',
+            'warning' => null,
+            'options' => $this->localProjectOptions($q, $actorRole, $employeeId),
+        ]);
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function localProjectOptions(string $q, string $actorRole, string $employeeId): array
+    {
+        $query = Project::query()->orderBy('project_name');
+        if ($q !== '') {
+            $like = '%'.$q.'%';
+            $query->where(function ($sub) use ($like) {
+                $sub->where('project_name', 'like', $like)
+                    ->orWhere('client_name', 'like', $like)
+                    ->orWhere('canonical_code', 'like', $like)
+                    ->orWhere('project_id', 'like', $like);
+            });
+        }
+
+        $allowed = $this->workflow->allowedIntakeStatuses();
+        $isMock = ! $this->d1->isReal();
+
+        $options = $query->limit(100)->get()->map(function (Project $p) use ($allowed, $isMock, $employeeId): array {
+            $status = trim((string) ($p->intake_status ?? ''));
+            $active = (bool) $p->active;
+            $pmEmployeeId = (string) ($p->pm_employee_id ?? '');
+            $selectable = ($isMock && $status === 'diterima PM')
+                || (in_array($status, $allowed, true) && $active);
+
+            return [
+                'projectId' => (string) $p->project_id,
+                'canonicalCode' => $p->canonical_code,
+                'projectName' => (string) ($p->project_name ?? '-'),
+                'clientName' => (string) ($p->client_name ?? '-'),
+                'status' => $status !== '' ? $status : '-',
+                'active' => $active,
+                'pmEmployeeId' => $pmEmployeeId !== '' ? $pmEmployeeId : null,
+                'isMine' => $employeeId !== '' && $pmEmployeeId === $employeeId,
+                'selectable' => $selectable,
+            ];
+        })->all();
+
+        if ($actorRole === 'PM' && $employeeId !== '') {
+            usort($options, fn (array $a, array $b): int => ($b['isMine'] <=> $a['isMine'])
+                ?: strcmp($a['projectName'], $b['projectName']));
+        }
+
+        return $options;
     }
 
     public function showOverview(Request $request): View

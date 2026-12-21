@@ -247,10 +247,33 @@
                 </span>
 
                 @isset($state['project']['projectName'])
-                    <span class="hidden md:inline truncate max-w-[260px] text-[12.5px] text-[#475569]"
-                          title="{{ $state['project']['projectId'] }}">
-                        {{ $state['project']['projectName'] }}
-                    </span>
+                    <div class="relative hidden md:block" id="projectSwitcherWrap">
+                        <button type="button" id="btnProjectSwitcher"
+                                aria-haspopup="listbox" aria-expanded="false"
+                                title="{{ $state['project']['projectId'] }}"
+                                class="inline-flex items-center gap-1.5 max-w-[280px] px-2.5 py-1 rounded-lg border border-transparent hover:border-nimbus-border hover:bg-slate-50 text-[12.5px] font-medium text-[#334155] transition-colors">
+                            <span class="truncate">{{ $state['project']['projectName'] }}</span>
+                            <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="6 9 12 15 18 9"/>
+                            </svg>
+                        </button>
+
+                        <div id="projectSwitcherPanel" hidden
+                             class="hidden absolute left-0 mt-2 w-[360px] max-w-[90vw] rounded-xl bg-white border border-nimbus-border shadow-[0_16px_40px_-10px_rgba(15,23,42,0.18)] z-50 overflow-hidden">
+                            <div class="p-3 border-b border-nimbus-border bg-[#f8fafc]">
+                                <div class="flex items-center justify-between gap-2 mb-2">
+                                    <span class="text-[11px] font-bold tracking-wider uppercase text-nimbus-muted">Pilih Proyek</span>
+                                    <span id="projectSwitcherSource" class="font-mono text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-700">memuat...</span>
+                                </div>
+                                <input type="search" id="projectSwitcherSearch" placeholder="Cari nama proyek atau klien..."
+                                       class="w-full rounded-lg border border-[#dce4f0] bg-white px-3 py-1.5 text-[12.5px] text-nimbus-ink focus:outline-none focus:border-nimbus-primary" />
+                                <p id="projectSwitcherWarning" class="hidden mt-2 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2 py-1"></p>
+                            </div>
+                            <div id="projectSwitcherList" role="listbox" class="max-h-[300px] overflow-y-auto divide-y divide-[#f1f5f9]">
+                                <div class="px-4 py-5 text-center text-[12px] text-nimbus-muted">Buka dropdown untuk memuat daftar proyek.</div>
+                            </div>
+                        </div>
+                    </div>
                 @endisset
             </div>
 
@@ -324,6 +347,137 @@
     </div>
 
     <script>
+        (function () {
+            const btnSwitcher = document.getElementById('btnProjectSwitcher');
+            const panel = document.getElementById('projectSwitcherPanel');
+            const wrap = document.getElementById('projectSwitcherWrap');
+            const searchInput = document.getElementById('projectSwitcherSearch');
+            const sourceBadge = document.getElementById('projectSwitcherSource');
+            const warningEl = document.getElementById('projectSwitcherWarning');
+            const listEl = document.getElementById('projectSwitcherList');
+            const currentProjectId = @json($state['project']['projectId'] ?? '');
+            const optionsUrl = @json(route('projects.options'));
+            let searchTimer = null;
+
+            function escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text == null ? '' : String(text);
+                return div.innerHTML;
+            }
+
+            async function loadOptions(query) {
+                if (!listEl) return;
+                listEl.innerHTML = '<div class="px-4 py-5 text-center text-[12px] text-nimbus-muted">Memuat daftar proyek...</div>';
+                try {
+                    const url = new URL(optionsUrl, window.location.origin);
+                    if (query && query.trim() !== '') {
+                        url.searchParams.set('q', query.trim());
+                    }
+                    const res = await fetch(url.toString(), {
+                        headers: { 'Accept': 'application/json' },
+                    });
+                    const payload = await res.json().catch(() => ({}));
+                    if (sourceBadge) {
+                        sourceBadge.textContent = payload.sourceLabel || 'data lokal';
+                        sourceBadge.className = 'font-mono text-[10.5px] font-semibold px-2 py-0.5 rounded-full ' + (
+                            payload.source === 'd1' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                        );
+                    }
+                    if (warningEl) {
+                        if (payload.warning) {
+                            warningEl.textContent = payload.warning;
+                            warningEl.classList.remove('hidden');
+                        } else {
+                            warningEl.classList.add('hidden');
+                        }
+                    }
+
+                    const options = Array.isArray(payload.options) ? payload.options : [];
+                    if (options.length === 0) {
+                        listEl.innerHTML = '<div class="px-4 py-5 text-center text-[12px] text-nimbus-muted">Tidak ada proyek ditemukan.</div>';
+                        return;
+                    }
+
+                    listEl.innerHTML = options.map((opt) => {
+                        const isActive = opt.projectId === currentProjectId;
+                        const disabledAttr = opt.selectable ? '' : 'disabled';
+                        const rowClass = opt.selectable
+                            ? (isActive ? 'bg-[#eef4ff]' : 'hover:bg-slate-50 cursor-pointer')
+                            : 'bg-slate-50/70 opacity-60 cursor-not-allowed';
+                        const statusClass = opt.selectable
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-amber-100 text-amber-800';
+                        const mineBadge = opt.isMine
+                            ? '<span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-bold">Proyek Saya</span>'
+                            : '';
+                        return `
+                            <button type="button" data-project-id="${escapeHtml(opt.projectId)}" ${disabledAttr}
+                                class="w-full text-left px-3.5 py-2.5 transition-colors ${rowClass}">
+                                <div class="flex items-start justify-between gap-2">
+                                    <span class="text-[12.5px] font-semibold text-nimbus-ink leading-snug">${escapeHtml(opt.projectName)}</span>
+                                    <span class="shrink-0 font-mono text-[10px] font-bold px-2 py-0.5 rounded-full ${statusClass}">${escapeHtml(opt.status)}</span>
+                                </div>
+                                <div class="mt-1 flex items-center gap-2 text-[11.5px] text-nimbus-muted">
+                                    <span class="truncate">${escapeHtml(opt.clientName)}</span>
+                                    ${mineBadge}
+                                </div>
+                            </button>
+                        `;
+                    }).join('');
+                } catch (err) {
+                    listEl.innerHTML = '<div class="px-4 py-5 text-center text-[12px] text-red-700">Gagal memuat daftar proyek.</div>';
+                }
+            }
+
+            function closePanel() {
+                if (!panel || !btnSwitcher) return;
+                panel.hidden = true;
+                panel.classList.add('hidden');
+                btnSwitcher.setAttribute('aria-expanded', 'false');
+            }
+
+            btnSwitcher?.addEventListener('click', () => {
+                if (!panel) return;
+                const willOpen = panel.classList.contains('hidden');
+                if (willOpen) {
+                    panel.hidden = false;
+                    panel.classList.remove('hidden');
+                    btnSwitcher.setAttribute('aria-expanded', 'true');
+                    loadOptions(searchInput?.value || '');
+                    setTimeout(() => searchInput?.focus(), 0);
+                } else {
+                    closePanel();
+                }
+            });
+
+            listEl?.addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-project-id]');
+                if (!btn || btn.disabled) return;
+                const nextId = btn.getAttribute('data-project-id');
+                if (!nextId) return;
+                const url = new URL(window.location.href);
+                url.searchParams.set('projectId', nextId);
+                window.location.href = url.toString();
+            });
+
+            searchInput?.addEventListener('input', () => {
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(() => loadOptions(searchInput.value), 250);
+            });
+
+            document.addEventListener('click', (e) => {
+                if (wrap && !wrap.contains(e.target)) {
+                    closePanel();
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closePanel();
+                }
+            });
+        })();
+
         (function () {
             const sidebar = document.getElementById('appSidebar');
             const backdrop = document.getElementById('sidebarBackdrop');
