@@ -29,7 +29,23 @@
         $baselineDateText = (string) ($baselineState['createdAt'] ?? 'Otomatis saat simpan');
         $baselineCompletenessLabel = (string) ($baselineState['completenessLabel'] ?? 'Siap Disimpan (3/3 Matriks Lengkap)');
         $reviewRoute = route('projects.baseline-review', $pq);
+        $intakeAllowed = ($intakeCheck['allowed'] ?? true) === true;
+        $intakeBlockReason = $intakeCheck['message'] ?? null;
+        $intakeWarning = $intakeCheck['warning'] ?? null;
+        $intakeStatusLabel = $intakeCheck['intakeStatus'] ?? '-';
     @endphp
+
+    @if (! $intakeAllowed)
+        <div id="intakeBlockedBanner" class="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[12.5px] text-red-900" role="alert">
+            <div class="font-bold">Baseline belum dapat disimpan (Status intake D-1: {{ $intakeStatusLabel }})</div>
+            <p class="mt-1 text-red-800 leading-relaxed">{{ $intakeBlockReason }}</p>
+        </div>
+    @elseif (! empty($intakeWarning))
+        <div id="intakeWarningBanner" class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[12.5px] text-amber-900" role="status">
+            <div class="font-bold">Peringatan verifikasi D-1</div>
+            <p class="mt-1 text-amber-800 leading-relaxed">{{ $intakeWarning }}</p>
+        </div>
+    @endif
 
     @if ($isBaselineLocked)
         <div id="baselineLockedBanner" class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[12.5px] text-amber-900 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
@@ -299,7 +315,7 @@
 
     <!-- BOTTOM ACTION FOOTER -->
     <section class="bg-white border border-nimbus-border rounded-xl px-4 sm:px-6 py-4 mt-5 shadow-card flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2.5 sm:gap-3">
-        @if ($canWrite ?? true)
+        @if (($canWrite ?? true) && $intakeAllowed)
         <button type="button" id="btnResetBaseline" @disabled($isBaselineLocked) class="w-full sm:w-auto px-4 py-2.5 rounded-lg bg-[#f1f5f9] hover:bg-[#e2e8f0] text-nimbus-ink text-[12.5px] font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none">
             Reset / Batal
         </button>
@@ -313,8 +329,10 @@
             </svg>
             <span>Simpan Baseline</span>
         </button>
-        @else
+        @elseif (! ($canWrite ?? true))
         <span class="text-[12px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg">Mode baca saja</span>
+        @else
+        <span class="text-[12px] font-semibold text-red-800 bg-red-50 border border-red-200 px-3 py-1.5 rounded-lg">Penyimpanan baseline dinonaktifkan karena status intake D-1 belum diizinkan</span>
         @endif
     </section>
 @endsection

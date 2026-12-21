@@ -266,6 +266,8 @@ class AuditLogger
             'MOM_INCOMPLETE' => 'Lampiran MoM atau persetujuan stakeholder belum lengkap',
             'VALIDATION_ERROR' => 'Isian tidak valid',
             'INVALID_PLANNED_DATE' => 'Format tanggal rencana tidak valid',
+            'PROJECT_NOT_READY_FOR_PLANNING' => 'Status intake proyek di D-1 belum diizinkan untuk perencanaan',
+            'D1_UNREACHABLE' => 'Layanan D-1 tidak dapat dihubungi untuk verifikasi status intake',
             'FORBIDDEN' => 'Peran tidak memiliki izin untuk aksi ini',
         ];
     }

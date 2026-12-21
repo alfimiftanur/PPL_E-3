@@ -49,9 +49,168 @@ class ProjectWorkflowService
 
     private string $seedPath;
 
-    public function __construct(private readonly AuditLogger $auditLogger)
-    {
+    private readonly D1ProjectClient $d1;
+
+    public function __construct(
+        private readonly AuditLogger $auditLogger,
+        ?D1ProjectClient $d1 = null
+    ) {
         $this->seedPath = base_path('data/ui_seed.json');
+        $this->d1 = $d1 ?? app(D1ProjectClient::class);
+    }
+
+    /**
+     * Daftar status intake D-1 yang diizinkan untuk mulai perencanaan (KB-04 / ISS-01).
+     *
+     * @return list<string>
+     */
+    public function allowedIntakeStatuses(): array
+    {
+        $configured = config('services.e3.allowed_intake_statuses', ['REGISTERED']);
+        $list = is_array($configured) ? $configured : [];
+        $normalized = array_values(array_filter(array_map(
+            static fn ($item) => is_string($item) ? trim($item) : '',
+            $list
+        ), static fn (string $item) => $item !== ''));
+
+        return $normalized !== [] ? $normalized : ['REGISTERED'];
+    }
+
+    /**
+     * Mengevaluasi kelayakan status intake proyek dari respons D-1 (ISS-01).
+     *
+     * @param  array<string, mixed>|null  $d1Response
+     * @return array{
+     *     allowed: bool,
+     *     statusCode: int,
+     *     code: string|null,
+     *     message: string|null,
+     *     intakeStatus: string|null,
+     *     active: bool|null,
+     *     allowedStatuses: list<string>,
+     *     warning: string|null
+     * }
+     */
+    public function evaluateIntakeStatus(?array $d1Response): array
+    {
+        $allowedStatuses = $this->allowedIntakeStatuses();
+
+        if (! $this->d1->isReal() || $d1Response === null) {
+            return [
+                'allowed' => true,
+                'statusCode' => 200,
+                'code' => null,
+                'message' => null,
+                'intakeStatus' => null,
+                'active' => null,
+                'allowedStatuses' => $allowedStatuses,
+                'warning' => null,
+            ];
+        }
+
+        if (! ($d1Response['ok'] ?? false)) {
+            $errCode = (string) ($d1Response['code'] ?? 'D1_UNREACHABLE');
+            if (($d1Response['status'] ?? null) === 404 || $errCode === 'PROJECT_NOT_FOUND') {
+                return [
+                    'allowed' => false,
+                    'statusCode' => 404,
+                    'code' => 'PROJECT_NOT_FOUND',
+                    'message' => 'Proyek tidak ditemukan pada layanan D-1.',
+                    'intakeStatus' => null,
+                    'active' => null,
+                    'allowedStatuses' => $allowedStatuses,
+                    'warning' => null,
+                ];
+            }
+
+            if (config('services.e3.intake_on_d1_unreachable', 'block') === 'allow') {
+                return [
+                    'allowed' => true,
+                    'statusCode' => 200,
+                    'code' => null,
+                    'message' => null,
+                    'intakeStatus' => null,
+                    'active' => null,
+                    'allowedStatuses' => $allowedStatuses,
+                    'warning' => 'Status intake D-1 tidak dapat diverifikasi ('.$errCode.'); penyimpanan diizinkan sementara dengan peringatan.',
+                ];
+            }
+
+            return [
+                'allowed' => false,
+                'statusCode' => 503,
+                'code' => 'D1_UNREACHABLE',
+                'message' => 'Status intake proyek tidak dapat diverifikasi karena layanan D-1 tidak dapat dihubungi ('.$errCode.').',
+                'intakeStatus' => null,
+                'active' => null,
+                'allowedStatuses' => $allowedStatuses,
+                'warning' => null,
+            ];
+        }
+
+        $project = is_array($d1Response['project'] ?? null) ? $d1Response['project'] : [];
+        $status = is_string($project['status'] ?? null) && trim($project['status']) !== ''
+            ? trim($project['status'])
+            : null;
+        $active = array_key_exists('active', $project) ? (bool) $project['active'] : null;
+
+        $isAllowed = $status !== null && in_array($status, $allowedStatuses, true) && $active !== false;
+        if (! $isAllowed) {
+            $statusLabel = $status ?? 'tidak diketahui';
+            $activeNote = $active === false ? ' (tidak aktif)' : '';
+            $allowedText = implode(', ', $allowedStatuses);
+
+            return [
+                'allowed' => false,
+                'statusCode' => 422,
+                'code' => 'PROJECT_NOT_READY_FOR_PLANNING',
+                'message' => 'Proyek belum dapat direncanakan karena status intake D-1 saat ini '.$statusLabel.$activeNote.'. Status yang diizinkan: '.$allowedText.' (aktif).',
+                'intakeStatus' => $status,
+                'active' => $active,
+                'allowedStatuses' => $allowedStatuses,
+                'warning' => null,
+            ];
+        }
+
+        return [
+            'allowed' => true,
+            'statusCode' => 200,
+            'code' => null,
+            'message' => null,
+            'intakeStatus' => $status,
+            'active' => $active,
+            'allowedStatuses' => $allowedStatuses,
+            'warning' => null,
+        ];
+    }
+
+    /**
+     * Memanggil D-1 (saat mode real) dan mengevaluasi status intake sebelum simpan analisis atau baseline.
+     *
+     * @return array{
+     *     allowed: bool,
+     *     statusCode: int,
+     *     code: string|null,
+     *     message: string|null,
+     *     intakeStatus: string|null,
+     *     active: bool|null,
+     *     allowedStatuses: list<string>,
+     *     warning: string|null,
+     *     d1: array<string, mixed>|null
+     * }
+     */
+    public function checkIntakeForPlanning(
+        string $projectId,
+        ?string $bearerToken = null,
+        ?string $correlationId = null
+    ): array {
+        if (! $this->d1->isReal()) {
+            return array_merge($this->evaluateIntakeStatus(null), ['d1' => null]);
+        }
+
+        $d1 = $this->d1->find($projectId, $bearerToken, $correlationId);
+
+        return array_merge($this->evaluateIntakeStatus($d1), ['d1' => $d1]);
     }
 
     public function getState(string $projectId = self::DEFAULT_PROJECT_ID): array
