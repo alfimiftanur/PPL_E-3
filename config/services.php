@@ -38,7 +38,7 @@ return [
     // Pengaturan modul E-3: fallback JSON (nonaktif secara bawaan) & versi layanan
     'e3' => [
         'json_fallback' => filter_var(env('E3_JSON_FALLBACK', false), FILTER_VALIDATE_BOOLEAN),
-        'version' => env('E3_VERSION', '0.5.3'),
+        'version' => env('E3_VERSION', '0.5.4'),
         'allowed_intake_statuses' => array_values(array_filter(array_map(
             'trim',
             explode(',', (string) env('E3_ALLOWED_INTAKE_STATUSES', 'REGISTERED'))
