@@ -84,7 +84,8 @@ class ProjectWorkflowController extends ProjectEndpoint
 
         return view('projects.project-plan-print', [
             'state' => $state,
-            'd1'    => $d1,
+            'd1' => $d1,
+            'approvedByName' => $this->workflow->latestApprovedBaselineApproverName($projectId),
         ]);
     }
 
@@ -660,7 +661,7 @@ class ProjectWorkflowController extends ProjectEndpoint
         return is_string($val) ? $val : '';
     }
 
-    /** @return array{id: string, role: string} */
+    /** @return array{id: string, role: string, name: string|null} */
     private function resolveActor(Request $request): array
     {
         if (config('services.f1.mode') === 'real') {
@@ -674,9 +675,13 @@ class ProjectWorkflowController extends ProjectEndpoint
                     ], 401));
                 }
 
+                $rawName = $f1['name'] ?? $f1['username'] ?? ($request->hasSession() ? $request->session()->get('f1.name') : null);
+                $actorName = is_string($rawName) && trim($rawName) !== '' ? trim($rawName) : null;
+
                 return [
                     'id' => $accountId,
                     'role' => (string) ($f1['roleCode'] ?? 'UNKNOWN'),
+                    'name' => $actorName,
                 ];
             }
 
@@ -689,6 +694,7 @@ class ProjectWorkflowController extends ProjectEndpoint
         return [
             'id' => ProjectWorkflowService::DEFAULT_PM_USER_ID,
             'role' => (string) $request->attributes->get('actor_role', config('services.auth.mock_role', 'PM')),
+            'name' => null,
         ];
     }
 
@@ -718,7 +724,7 @@ class ProjectWorkflowController extends ProjectEndpoint
         ]);
     }
 
-    /** @return array<string, string> */
+    /** @return array<string, string|null> */
     private function auditContext(Request $request): array
     {
         $actor = $this->resolveActor($request);
@@ -726,6 +732,7 @@ class ProjectWorkflowController extends ProjectEndpoint
         return [
             'actor_id' => $actor['id'],
             'actor_role' => $actor['role'],
+            'actor_name' => $actor['name'] ?? null,
             'correlation_id' => ((string) $request->attributes->get('correlation_id', '')) ?: Str::uuid7()->toString(),
             'request_method' => $request->method(),
             'request_path' => '/'.$request->path(),

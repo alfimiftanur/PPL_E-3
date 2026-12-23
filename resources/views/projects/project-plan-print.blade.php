@@ -63,7 +63,7 @@
         $hasPlan       = ! empty($plan['planId']);
         $kodeProyek    = $project['canonicalCode'] ?? '-';
         $versiBaseline = $baseline['versionLabel'] ?? '-';
-        $disahkanOleh  = $project['pmName'] ?? 'Project Manager';
+        $disahkanOleh  = $approvedByName ?? ($baseline['approvedByName'] ?? '-');
     @endphp
 
     <div class="max-w-3xl mx-auto px-6 py-8">

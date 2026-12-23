@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AuditLog;
 use App\Models\Baseline;
 use App\Models\BaselineItem;
 use App\Models\BaselineMatrixRow;
@@ -544,6 +545,9 @@ class ProjectWorkflowService
                 }
 
                 $after = $this->baselineSnapshot($latest, $rows);
+                if (! empty($context['actor_name'])) {
+                    $after['approvedByName'] = $context['actor_name'];
+                }
                 $this->recordAudit($context, [
                     'action' => 'APPROVE_BASELINE',
                     'entity_id' => (string) $latest->baseline_id,
@@ -874,14 +878,17 @@ class ProjectWorkflowService
         ], $overrides));
     }
 
-    /** @return array<string, string> */
+    /** @return array<string, string|null> */
     private function normalizeContext(?array $input, string $defaultPath = '/'): array
     {
         $input ??= [];
+        $rawActorName = $input['actor_name'] ?? null;
+        $actorName = is_string($rawActorName) && trim($rawActorName) !== '' ? trim($rawActorName) : null;
 
         return [
             'actor_id' => (string) ($input['actor_id'] ?? $input['id'] ?? self::DEFAULT_PM_USER_ID),
             'actor_role' => (string) ($input['actor_role'] ?? $input['role'] ?? config('services.auth.mock_role', 'PM')),
+            'actor_name' => $actorName,
             'correlation_id' => ((string) ($input['correlation_id'] ?? '')) ?: Str::uuid7()->toString(),
             'request_method' => (string) ($input['request_method'] ?? 'POST'),
             'request_path' => (string) ($input['request_path'] ?? $defaultPath),
@@ -1105,17 +1112,51 @@ class ProjectWorkflowService
         ];
     }
 
+    public function latestApprovedBaselineApproverName(string $projectId): ?string
+    {
+        $approved = Baseline::where('project_id', $projectId)
+            ->where('status', 'APPROVED')
+            ->orderByDesc('version')
+            ->first();
+
+        return $approved ? $this->approverName($approved) : null;
+    }
+
     private function approverName(Baseline $baseline): ?string
     {
         if (! $baseline->approved_by) {
             return null;
         }
 
-        $name = Project::where('project_id', $baseline->project_id)
+        $audit = AuditLog::where('action', 'APPROVE_BASELINE')
+            ->where('entity_id', (string) $baseline->baseline_id)
+            ->where('result', 'BERHASIL')
+            ->orderByDesc('occurred_at')
+            ->orderByDesc('event_id')
+            ->first();
+
+        $auditName = is_array($audit?->after) ? ($audit->after['approvedByName'] ?? null) : null;
+        if (is_string($auditName) && trim($auditName) !== '') {
+            return trim($auditName);
+        }
+
+        $pmName = Project::where('project_id', $baseline->project_id)
             ->where('pm_user_id', $baseline->approved_by)
             ->value('pm_name');
+        if (is_string($pmName) && trim($pmName) !== '') {
+            return trim($pmName);
+        }
 
-        return $name ?: 'Project Manager';
+        $role = strtoupper(trim((string) ($audit?->actor_role ?? '')));
+        if ($role !== '') {
+            return match ($role) {
+                'PM' => 'Project Manager',
+                'ADMIN' => 'Admin',
+                default => $role,
+            };
+        }
+
+        return 'Project Manager';
     }
 
     private function formatBaseline(?Baseline $baseline, ?Collection $rows = null): array
