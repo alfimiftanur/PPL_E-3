@@ -1864,7 +1864,7 @@ class ProjectWorkflowService
         $before = $this->momSnapshot($kickoff, $existingMom);
         $entityId = (string) ($existingMom?->mom_id ?? $kickoff->kickoff_id);
 
-        if (! $completeKickoff && $existingMom !== null && $existingMom->status === 'COMPLETED') {
+        if ($existingMom !== null && $existingMom->status === 'COMPLETED') {
             $this->recordAudit($context, [
                 'action' => $actionName,
                 'entity_type' => 'kickoff',
@@ -1881,7 +1881,7 @@ class ProjectWorkflowService
                 'status' => 409,
                 'payload' => [
                     'code' => 'KICKOFF_ALREADY_COMPLETED',
-                    'message' => 'Kickoff sudah ditetapkan selesai sehingga progres draf MoM tidak dapat mengubah status selesai.',
+                    'message' => 'Kickoff sudah ditetapkan selesai sehingga data MoM tidak dapat diubah lagi.',
                 ],
             ];
         }
