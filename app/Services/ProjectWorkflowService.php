@@ -744,8 +744,10 @@ class ProjectWorkflowService
 
     /**
      * Menghitung hari kerja H-1 (Senin-Jumat, melewati Sabtu & Minggu) dan menyimpan ke MySQL.
+     *
+     * @return array{ok: bool, status: int, payload: array<string, mixed>}
      */
-    public function savePlannedDate(string $projectId, string $rawDate, ?array $actor = null): ?array
+    public function savePlannedDate(string $projectId, string $rawDate, ?array $actor = null): array
     {
         $context = $this->normalizeContext($actor, "/api/v1/projects/{$projectId}/planned-date");
         $parsed = $this->parseDate($rawDate);
@@ -761,7 +763,41 @@ class ProjectWorkflowService
                 'after' => null,
             ]);
 
-            return null;
+            return [
+                'ok' => false,
+                'status' => 422,
+                'payload' => [
+                    'code' => 'INVALID_PLANNED_DATE',
+                    'message' => 'Tanggal rencana tidak valid.',
+                ],
+            ];
+        }
+
+        $todayWib = Carbon::today('Asia/Jakarta');
+        if ($parsed->lt($todayWib)) {
+            $existing = ProjectPlan::where('project_id', $projectId)->latest('plan_id')->first();
+            $this->recordAudit($context, [
+                'action' => 'SAVE_PLANNED_DATE',
+                'entity_type' => 'project_plan',
+                'entity_id' => $existing ? (string) $existing->plan_id : null,
+                'project_id' => $projectId,
+                'result' => 'DITOLAK',
+                'reason' => 'INVALID_PLANNED_DATE',
+                'before' => $this->plannedDateSnapshot($existing),
+                'after' => [
+                    'plannedDate' => $parsed->format('Y-m-d'),
+                    'todayWib' => $todayWib->format('Y-m-d'),
+                ],
+            ]);
+
+            return [
+                'ok' => false,
+                'status' => 422,
+                'payload' => [
+                    'code' => 'INVALID_PLANNED_DATE',
+                    'message' => 'Tanggal rencana tidak boleh sebelum hari ini ('.$todayWib->format('Y-m-d').' WIB).',
+                ],
+            ];
         }
 
         $h1 = $parsed->copy()->subDay();
@@ -808,7 +844,14 @@ class ProjectWorkflowService
                 return $saved;
             });
 
-            return $this->formatProjectPlan($plan);
+            return [
+                'ok' => true,
+                'status' => 200,
+                'payload' => [
+                    'message' => 'Tanggal rencana dan tenggat H-1 berhasil disimpan.',
+                    'projectPlan' => $this->formatProjectPlan($plan),
+                ],
+            ];
         } catch (\Throwable $e) {
             Log::error('ProjectWorkflowService::savePlannedDate gagal: '.$e->getMessage(), [
                 'projectId' => $projectId,
@@ -2141,10 +2184,14 @@ class ProjectWorkflowService
         $trimmed = trim($raw);
         try {
             if (preg_match('/^\d{2}\/\d{2}\/\d{4}$/', $trimmed)) {
-                return Carbon::createFromFormat('m/d/Y', $trimmed, 'Asia/Jakarta')->startOfDay();
+                $dt = Carbon::createFromFormat('!m/d/Y', $trimmed, 'Asia/Jakarta');
+
+                return ($dt && $dt->format('m/d/Y') === $trimmed) ? $dt->startOfDay() : null;
             }
             if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $trimmed)) {
-                return Carbon::createFromFormat('Y-m-d', $trimmed, 'Asia/Jakarta')->startOfDay();
+                $dt = Carbon::createFromFormat('!Y-m-d', $trimmed, 'Asia/Jakarta');
+
+                return ($dt && $dt->format('Y-m-d') === $trimmed) ? $dt->startOfDay() : null;
             }
         } catch (\Throwable) {
             return null;

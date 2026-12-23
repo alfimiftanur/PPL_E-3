@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Baseline;
 use App\Models\Kickoff;
 use App\Models\MomKickoff;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -183,12 +184,14 @@ class UiConsistencyAndUploadsTest extends TestCase
         $this->assertMatchesRegularExpression('/type="date"[^>]*id="plannedDateInput"/s', $html);
         $this->assertDoesNotMatchRegularExpression('/type="text"[^>]*id="plannedDateInput"/s', $html);
 
+        $nextMonday = Carbon::today('Asia/Jakarta')->next(Carbon::MONDAY);
+        $expectedH1 = $nextMonday->copy()->subDays(3)->format('Y-m-d');
         $this->postJson('/api/v1/projects/'.self::READY_PROJECT_ID.'/planned-date', [
-            'plannedDate' => '2026-10-26',
+            'plannedDate' => $nextMonday->format('Y-m-d'),
         ], $this->authHeaders())
             ->assertOk()
-            ->assertJsonPath('projectPlan.plannedDate', '2026-10-26')
-            ->assertJsonPath('projectPlan.dueDateH1', '2026-10-23')
+            ->assertJsonPath('projectPlan.plannedDate', $nextMonday->format('Y-m-d'))
+            ->assertJsonPath('projectPlan.dueDateH1', $expectedH1)
             ->assertJsonPath('projectPlan.dueDayName', 'Jumat');
     }
 

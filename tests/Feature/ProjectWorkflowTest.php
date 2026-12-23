@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Services\ProjectWorkflowService;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -136,13 +137,15 @@ class ProjectWorkflowTest extends TestCase
 
     public function test_api_planned_date_calculates_h_minus_1_working_day_skipping_weekend(): void
     {
-        // Monday 2026-10-19 -> H-1 working day is Friday 2026-10-16
+        // Upcoming Monday -> H-1 working day is Friday (skipping weekend)
+        $nextMonday = Carbon::today('Asia/Jakarta')->next(Carbon::MONDAY);
+        $expectedH1 = $nextMonday->copy()->subDays(3)->format('Y-m-d');
         $this->postJson('/api/v1/projects/'.self::PROJECT_ID.'/planned-date', [
-            'plannedDate' => '10/19/2026',
+            'plannedDate' => $nextMonday->format('m/d/Y'),
         ], $this->authHeaders())
             ->assertOk()
-            ->assertJsonPath('projectPlan.plannedDate', '2026-10-19')
-            ->assertJsonPath('projectPlan.dueDateH1', '2026-10-16')
+            ->assertJsonPath('projectPlan.plannedDate', $nextMonday->format('Y-m-d'))
+            ->assertJsonPath('projectPlan.dueDateH1', $expectedH1)
             ->assertJsonPath('projectPlan.dueDayName', 'Jumat');
 
         // Invalid date returns 422
