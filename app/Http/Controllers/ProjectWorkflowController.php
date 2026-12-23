@@ -36,6 +36,7 @@ class ProjectWorkflowController extends ProjectEndpoint
         $projectId = $this->resolveWebProjectId($request);
         $state = $this->workflow->getState($projectId);
         ['state' => $state, 'd1' => $d1] = $this->resolveProjectWithD1($request, $projectId, $state, true);
+        $intakeCheck = $this->workflow->evaluateIntakeStatus($d1);
 
         return view('projects.initial-analysis', [
             'activeMenu' => 'initial-analysis',
@@ -44,6 +45,7 @@ class ProjectWorkflowController extends ProjectEndpoint
             'breadcrumbActiveStyle' => 'solid',
             'state' => $state,
             'd1' => $d1,
+            'intakeCheck' => $intakeCheck,
             'canWrite' => $this->hasPermission($request, 'plan.write'),
         ]);
     }
@@ -51,13 +53,18 @@ class ProjectWorkflowController extends ProjectEndpoint
     public function showBaselineSetup(Request $request): View
     {
         $projectId = $this->resolveWebProjectId($request);
+        $state = $this->workflow->getState($projectId);
+        ['state' => $state, 'd1' => $d1] = $this->resolveProjectWithD1($request, $projectId, $state, true);
+        $intakeCheck = $this->workflow->evaluateIntakeStatus($d1);
 
         return view('projects.baseline-setup', [
             'activeMenu' => 'baseline-setup',
             'breadcrumb' => 'Penyusunan Baseline Proyek',
             'breadcrumbSeparator' => '/',
             'breadcrumbActiveStyle' => 'solid',
-            'state' => $this->workflow->getState($projectId),
+            'state' => $state,
+            'd1' => $d1,
+            'intakeCheck' => $intakeCheck,
             'canWrite' => $this->hasPermission($request, 'plan.write'),
         ]);
     }
@@ -320,6 +327,10 @@ class ProjectWorkflowController extends ProjectEndpoint
             return $error;
         }
 
+        if ($intakeError = $this->guardIntakeForPlanning($request, $projectId, 'SAVE_INITIAL_ANALYSIS', 'initial_analysis')) {
+            return $intakeError;
+        }
+
         $need = trim((string) $request->input('projectNeed', ''));
         $condition = trim((string) $request->input('projectCondition', ''));
 
@@ -377,6 +388,10 @@ class ProjectWorkflowController extends ProjectEndpoint
     {
         if ($error = $this->guard($projectId)) {
             return $error;
+        }
+
+        if ($intakeError = $this->guardIntakeForPlanning($request, $projectId, 'SAVE_BASELINE', 'baseline')) {
+            return $intakeError;
         }
 
         $matrices = (array) $request->input('matrices', []);
@@ -593,6 +608,62 @@ class ProjectWorkflowController extends ProjectEndpoint
         }
 
         return response()->json($payload, $result['status']);
+    }
+
+    private function resolveForwardToken(Request $request): ?string
+    {
+        $bearer = trim((string) ($request->bearerToken() ?? ''));
+        if ($bearer !== '') {
+            return $bearer;
+        }
+
+        $sessionJwt = $request->hasSession() ? trim((string) $request->session()->get('f1.jwt', '')) : '';
+
+        return $sessionJwt !== '' ? $sessionJwt : null;
+    }
+
+    private function guardIntakeForPlanning(
+        Request $request,
+        string $projectId,
+        string $action,
+        string $entityType
+    ): ?JsonResponse {
+        $correlationId = trim((string) $request->attributes->get('correlation_id', ''));
+        $intake = $this->workflow->checkIntakeForPlanning(
+            $projectId,
+            $this->resolveForwardToken($request),
+            $correlationId !== '' ? $correlationId : null
+        );
+
+        if ($intake['allowed']) {
+            return null;
+        }
+
+        $this->recordRejectedAudit(
+            $request,
+            $projectId,
+            $action,
+            $entityType,
+            (string) $intake['code'],
+            [
+                'intakeStatus' => $intake['intakeStatus'],
+                'active' => $intake['active'],
+                'allowedStatuses' => $intake['allowedStatuses'],
+            ]
+        );
+
+        $body = [
+            'code' => $intake['code'],
+            'message' => $intake['message'],
+        ];
+
+        if ($intake['statusCode'] === 422) {
+            $body['intakeStatus'] = $intake['intakeStatus'];
+            $body['active'] = $intake['active'];
+            $body['allowedStatuses'] = $intake['allowedStatuses'];
+        }
+
+        return response()->json($body, $intake['statusCode']);
     }
 
     private function hasPermission(Request $request, string $permission): bool

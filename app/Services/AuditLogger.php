@@ -22,7 +22,7 @@ class AuditLogger
             'event_id' => $attributes['event_id'] ?? Str::uuid7()->toString(),
             'occurred_at' => $attributes['occurred_at'] ?? Carbon::now('Asia/Jakarta'),
             'service' => self::SERVICE_NAME,
-            'service_version' => config('services.e3.version', '0.5.3'),
+            'service_version' => config('services.e3.version', '0.5.4'),
             'actor_id' => (string) ($attributes['actor_id'] ?? ProjectWorkflowService::DEFAULT_PM_USER_ID),
             'actor_role' => (string) ($attributes['actor_role'] ?? 'SERVICE'),
             'action' => (string) $attributes['action'],
@@ -266,6 +266,8 @@ class AuditLogger
             'MOM_INCOMPLETE' => 'Lampiran MoM atau persetujuan stakeholder belum lengkap',
             'VALIDATION_ERROR' => 'Isian tidak valid',
             'INVALID_PLANNED_DATE' => 'Format tanggal rencana tidak valid',
+            'PROJECT_NOT_READY_FOR_PLANNING' => 'Status intake proyek di D-1 belum diizinkan untuk perencanaan',
+            'D1_UNREACHABLE' => 'Layanan D-1 tidak dapat dihubungi untuk verifikasi status intake',
             'FORBIDDEN' => 'Peran tidak memiliki izin untuk aksi ini',
         ];
     }
