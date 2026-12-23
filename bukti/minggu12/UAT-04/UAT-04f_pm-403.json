@@ -1,0 +1,29 @@
+﻿{
+    "testId":  "UAT-04f",
+    "step":  4,
+    "executedAtWib":  "2026-12-22 00:23:34 +07:00",
+    "environment":  "lokal (E-3 MySQL + F-1 v0.8.1 + D-1 v0.3.0 Docker Postgres d1_intake)",
+    "commitSha":  "32b06eb",
+    "account":  "pm.uji (PM)",
+    "request":  {
+                    "method":  "POST",
+                    "url":  "http://127.0.0.1:8000/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/technical-plan",
+                    "headers":  {
+                                    "Authorization":  "Bearer [token disamarkan]",
+                                    "Content-Type":  "application/json",
+                                    "X-Correlation-Id":  "e3-uat04-aufa"
+                                },
+                    "body":  {
+
+                             }
+                },
+    "response":  {
+                     "httpStatus":  403,
+                     "body":  {
+                                  "code":  "FORBIDDEN",
+                                  "message":  "Peran PM tidak memiliki izin estimate.write.",
+                                  "permission":  "estimate.write"
+                              }
+                 },
+    "result":  "LULUS"
+}

@@ -1,0 +1,366 @@
+{
+  "testId": "UAT-04k",
+  "executedAtWib": "2026-12-22 00:49:28 +07:00",
+  "environment": "lokal (E-3 MySQL + F-1 v0.8.1 + D-1 v0.3.0 Docker Postgres d1_intake)",
+  "commitSha": "32b06eb",
+  "account": "pm.uji (PM)",
+  "request": {
+    "method": "GET",
+    "url": "http://127.0.0.1:8000/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/overview",
+    "headers": {
+      "Authorization": "Bearer [token disamarkan]",
+      "Accept": "application/json",
+      "X-Correlation-Id": "e3-uat04k-aufa"
+    }
+  },
+  "response": {
+    "httpStatus": 200,
+    "body": {
+      "state": {
+        "project": {
+          "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+          "canonicalCode": "202601",
+          "projectName": "Implementasi Sistem ERP Cloud Phase 1",
+          "clientName": "PT Fikri Solusi Mandiri",
+          "clientDivision": "Perbankan & Finansial",
+          "intakeStatus": "REGISTERED",
+          "handoverDate": "2026-10-06",
+          "pmName": "Project Manager",
+          "pmEmployeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a98",
+          "pmUserId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14"
+        },
+        "initialAnalysis": {
+          "analysisId": "01a299a9-ee53-73a4-a2f0-6ba427fbe0db",
+          "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+          "projectNeed": "",
+          "projectCondition": "",
+          "status": "Belum dicatat",
+          "isSaved": false,
+          "createdBy": null,
+          "createdAt": null,
+          "updatedBy": null,
+          "updatedAt": null
+        },
+        "baseline": {
+          "baselineId": "01a299a9-ee8e-71ab-9109-9d35b5235189",
+          "version": 1,
+          "versionLabel": "v1.0",
+          "baselineDate": "2026-12-22",
+          "createdAt": "2026-12-22T00:33:00+07:00",
+          "status": "APPROVED",
+          "statusLabel": "Disetujui (APPROVED)",
+          "statusSub": "Acuan resmi terkunci",
+          "isComplete": true,
+          "missingMatrices": [],
+          "completenessLabel": "Lengkap (3/3 Matriks)",
+          "completenessSub": "Scope, Deliverables, Timeline",
+          "approvedBy": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+          "approvedByName": "Project Manager",
+          "approvedAt": "2026-10-14T10:00:00+07:00",
+          "changeRequestId": null,
+          "revisionReason": null,
+          "matrices": {
+            "scope": [
+              {
+                "rowId": "01a299a9-eeac-7333-8b67-a04f9a0f5ac1",
+                "code": "MOD-ENG-001",
+                "module": "Core Gateway Engine / MOD-01",
+                "description": "Spesifikasi microservice API Gateway & Auth filter",
+                "startDate": null,
+                "endDate": null,
+                "picRole": "Lead Architect",
+                "complexity": null
+              },
+              {
+                "rowId": "01a299a9-eead-71f9-b366-d744c7263fbb",
+                "code": "MOD-FIN-002",
+                "module": "Modul Settlement / MOD-02",
+                "description": "Pemrosesan batch settlement D+0 & reversal transaction",
+                "startDate": null,
+                "endDate": null,
+                "picRole": "Payment Lead",
+                "complexity": null
+              },
+              {
+                "rowId": "01a299a9-eeae-73f4-8bd2-101a479ea923",
+                "code": "MOD-SEC-003",
+                "module": "Identity & Access Vault / MOD-03",
+                "description": "Manajemen otorisasi RBAC, rotasi kunci kriptografi HSM, dan single sign-on",
+                "startDate": null,
+                "endDate": null,
+                "picRole": "Security Architect",
+                "complexity": null
+              },
+              {
+                "rowId": "01a299a9-eeb1-713f-b2cd-826ba6f47a38",
+                "code": "MOD-RPT-004",
+                "module": "Regulatory & Audit Hub / MOD-04",
+                "description": "Pipeline agregasi laporan kepatuhan BI-FAST dan ekspor jejak audit otomatis",
+                "startDate": null,
+                "endDate": null,
+                "picRole": "Principal Eng",
+                "complexity": null
+              },
+              {
+                "rowId": "01a299a9-eeb3-7205-9dca-8f54f0caf96e",
+                "code": "MOD-MON-005",
+                "module": "Telemetry & Observability / MOD-05",
+                "description": "Pemantauan metrik performa real-time, distributed tracing, dan peringatan SLA",
+                "startDate": null,
+                "endDate": null,
+                "picRole": "DevOps Lead",
+                "complexity": null
+              }
+            ],
+            "deliverable": [
+              {
+                "rowId": "01a299a9-eeb6-72b3-b2b6-da01a05e3d79",
+                "code": "DEL-ENG-001",
+                "module": "Core Gateway Engine / MOD-01",
+                "description": "Dokumen Kontrak OpenAPI 3.0 & Service Proxy mTLS",
+                "startDate": null,
+                "endDate": null,
+                "picRole": "Lead Architect",
+                "complexity": "HIGH"
+              },
+              {
+                "rowId": "01a299a9-eeb8-71bf-bd25-b77859face7c",
+                "code": "DEL-FIN-002",
+                "module": "Modul Settlement / MOD-02",
+                "description": "Engine Rekonsiliasi Batch D+0 & Laporan Pengujian SIT/UAT",
+                "startDate": null,
+                "endDate": null,
+                "picRole": "Payment Lead",
+                "complexity": "MEDIUM"
+              },
+              {
+                "rowId": "01a299a9-eebb-72a5-8949-012a884ba254",
+                "code": "DEL-SEC-003",
+                "module": "Identity & Access Vault / MOD-03",
+                "description": "Modul Middleware OAuth2/JWT & Dokumen Hardening Keamanan",
+                "startDate": null,
+                "endDate": null,
+                "picRole": "Security Architect",
+                "complexity": "MEDIUM"
+              },
+              {
+                "rowId": "01a299a9-eebd-7258-b2ee-2131569af439",
+                "code": "DEL-RPT-004",
+                "module": "Regulatory & Audit Hub / MOD-04",
+                "description": "Generator Laporan Regulasi PDF/JSON & Skema Data Audit",
+                "startDate": null,
+                "endDate": null,
+                "picRole": "Principal Eng",
+                "complexity": "MEDIUM_HIGH"
+              },
+              {
+                "rowId": "01a299a9-eec0-71eb-8218-8f0fa1aaf8e7",
+                "code": "DEL-MON-005",
+                "module": "Telemetry & Observability / MOD-05",
+                "description": "Dasbor Grafana/Prometheus & Konfigurasi Alerting SLA",
+                "startDate": null,
+                "endDate": null,
+                "picRole": "DevOps Lead",
+                "complexity": "MEDIUM"
+              }
+            ],
+            "timeline": [
+              {
+                "rowId": "01a299a9-eec3-7223-baf9-9d969fda400c",
+                "code": "TML-ENG-001",
+                "module": "Core Gateway Engine / MOD-01",
+                "description": "2026-10-19 s/d 2026-10-23 (5 Hari Kerja)",
+                "startDate": "2026-10-19",
+                "endDate": "2026-10-23",
+                "picRole": "Lead Architect",
+                "complexity": null
+              },
+              {
+                "rowId": "01a299a9-eec6-716a-a13e-a1cbfde18cdf",
+                "code": "TML-FIN-002",
+                "module": "Modul Settlement / MOD-02",
+                "description": "2026-10-26 s/d 2026-11-02 (6 Hari Kerja)",
+                "startDate": "2026-10-26",
+                "endDate": "2026-11-02",
+                "picRole": "Payment Lead",
+                "complexity": null
+              },
+              {
+                "rowId": "01a299a9-eec7-7209-aa0b-9b58733435fa",
+                "code": "TML-SEC-003",
+                "module": "Identity & Access Vault / MOD-03",
+                "description": "2026-11-03 s/d 2026-11-10 (6 Hari Kerja)",
+                "startDate": "2026-11-03",
+                "endDate": "2026-11-10",
+                "picRole": "Security Architect",
+                "complexity": null
+              },
+              {
+                "rowId": "01a299a9-eec8-73ed-be30-90deba9708c9",
+                "code": "TML-RPT-004",
+                "module": "Regulatory & Audit Hub / MOD-04",
+                "description": "2026-11-11 s/d 2026-11-18 (6 Hari Kerja)",
+                "startDate": "2026-11-11",
+                "endDate": "2026-11-18",
+                "picRole": "Principal Eng",
+                "complexity": null
+              },
+              {
+                "rowId": "01a299a9-eec9-7213-b1e4-708d2a53907e",
+                "code": "TML-MON-005",
+                "module": "Telemetry & Observability / MOD-05",
+                "description": "2026-11-19 s/d 2026-11-27 (7 Hari Kerja)",
+                "startDate": "2026-11-19",
+                "endDate": "2026-11-27",
+                "picRole": "DevOps Lead",
+                "complexity": null
+              }
+            ]
+          }
+        },
+        "projectPlan": {
+          "planId": "01a299a9-eedc-7336-8b62-788a2ebb79cd",
+          "baselineId": "01a299a9-ee8e-71ab-9109-9d35b5235189",
+          "hasApprovedBaseline": true,
+          "plannedDateInput": "10/19/2026",
+          "plannedDate": "2026-10-19",
+          "dueDateH1": "2026-10-16",
+          "dueDayName": "Jumat",
+          "cutoffTime": "23:59:59 WIB",
+          "lastSavedAt": "2026-12-22T00:33:00+07:00",
+          "authorizedBy": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+          "scopeSection": "Ruang lingkup proyek resmi",
+          "deliverableSection": "Daftar hasil kerja terdefinisi",
+          "timelineSection": "Jadwal implementasi fase 1-3",
+          "roadmapSection": "Peta jalan milestone Q4"
+        },
+        "initialAnalysisSamples": [
+          {
+            "analysisId": "01924b1e-7f32-7d10-8a10-9c0010200001",
+            "projectNeed": "Migrasi core transaction ke arsitektur microservices berdaya tampung 5.000 TPS, enkripsi mTLS penuh antar layanan internal, integrasi settlement otomatis SNAP BI-FAST secara real-time, serta penyediaan dasbor rekonsiliasi terpusat bagi divisi operasional dan kepatuhan perbankan PT Nusantara Sejahtera Pratama, Tbk.",
+            "projectCondition": "Server klien on-premise telah terpasang CentOS 9 Stream dengan klaster database PostgreSQL HA, tim lead architect internal telah disiagakan, dokumen kontrak payung telah ditandatangani, namun otorisasi firewall koneksi database masih dalam proses persetujuan IT Security."
+          },
+          {
+            "analysisId": "01924b1e-7f32-7d10-8a10-9c0010200002",
+            "projectNeed": "Pembangunan gateway otentikasi biometrik wajah dan sidik jari untuk nasabah mobile banking dengan latensi verifikasi di bawah 250ms serta kepatuhan penuh terhadap standar ISO/IEC 27001 dan PDP.",
+            "projectCondition": "Infrastruktur cloud hybrid sudah tersedia di dua data center Jakarta dan Surabaya, SDK e-KTP reader telah siap diuji coba, menunggu finalisasi sertifikat SSL wildcard dari tim infrastruktur klien."
+          },
+          {
+            "analysisId": "01924b1e-7f32-7d10-8a10-9c0010200003",
+            "projectNeed": "Otomatisasi pelacakan kontainer berbasis IoT dan sinkronisasi manifest barang secara real-time antara sistem gudang pelabuhan dengan modul akuntansi pusat ERP.",
+            "projectCondition": "Perangkat sensor RFID di 4 terminal utama sudah terpasang, API sandbox bea cukai telah dapat diakses, namun skema migrasi master SKU lama masih perlu pembersihan duplikasi data."
+          },
+          {
+            "analysisId": "01924b1e-7f32-7d10-8a10-9c0010200004",
+            "projectNeed": "Sentralisasi pemrosesan klaim polis kesehatan dan perhitungan cadangan teknis aktuaria otomatis berbasis aturan underwriting dinamis dengan target pemrosesan 10.000 klaim harian.",
+            "projectCondition": "Database historis polis 5 tahun terakhir tersimpan di Oracle Data Warehouse, tim aktuaria klien telah menyerahkan rumus perhitungan standar, lingkungan staging sudah siap digunakan."
+          },
+          {
+            "analysisId": "01924b1e-7f32-7d10-8a10-9c0010200005",
+            "projectNeed": "Penyusunan engine pelaporan likuiditas harian otomatis (LCR/NSFR) dan integrasi settlement obligasi korporasi ke sistem pelaporan regulator OJK dan Bank Indonesia.",
+            "projectCondition": "Dokumen spesifikasi format pelaporan e-Reporting terbaru sudah lengkap, server aplikasi staging berbasis Kubernetes telah berjalan normal, tim QA dan kepatuhan klien siap mendampingi."
+          }
+        ],
+        "plannedDatePresets": [
+          {
+            "label": "Gelombang 1: 19 Okt 2026 (Senin -> H-1 Jumat)",
+            "plannedDateInput": "10/19/2026",
+            "plannedDate": "2026-10-19",
+            "dueDateH1": "2026-10-16",
+            "dueDayName": "Jumat"
+          },
+          {
+            "label": "Gelombang 2: 26 Okt 2026 (Senin -> H-1 Jumat)",
+            "plannedDateInput": "10/26/2026",
+            "plannedDate": "2026-10-26",
+            "dueDateH1": "2026-10-23",
+            "dueDayName": "Jumat"
+          },
+          {
+            "label": "Gelombang 3: 04 Nov 2026 (Rabu -> H-1 Selasa)",
+            "plannedDateInput": "11/04/2026",
+            "plannedDate": "2026-11-04",
+            "dueDateH1": "2026-11-03",
+            "dueDayName": "Selasa"
+          },
+          {
+            "label": "Gelombang 4: 12 Nov 2026 (Kamis -> H-1 Rabu)",
+            "plannedDateInput": "11/12/2026",
+            "plannedDate": "2026-11-12",
+            "dueDateH1": "2026-11-11",
+            "dueDayName": "Rabu"
+          },
+          {
+            "label": "Gelombang 5: 20 Nov 2026 (Jumat -> H-1 Kamis)",
+            "plannedDateInput": "11/20/2026",
+            "plannedDate": "2026-11-20",
+            "dueDateH1": "2026-11-19",
+            "dueDayName": "Kamis"
+          }
+        ]
+      },
+      "planningReferences": {
+        "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+        "baselineId": "01a299a9-ee8e-71ab-9109-9d35b5235189",
+        "baselineVersion": 1,
+        "approvedAt": "2026-10-14T10:00:00+07:00",
+        "planId": "01a299a9-eedc-7336-8b62-788a2ebb79cd",
+        "baselineItems": [
+          {
+            "baselineItemId": "01924b1e-7f32-7b01-8c01-111111111111",
+            "name": "Core Gateway Engine",
+            "type": "SCOPE"
+          },
+          {
+            "baselineItemId": "01924b1e-7f32-7b01-8c01-222222222222",
+            "name": "Settlement & Ledger Engine",
+            "type": "SCOPE"
+          },
+          {
+            "baselineItemId": "01924b1e-7f32-7b01-8c01-333333333333",
+            "name": "Timeline Core Gateway Engine (Fase 1)",
+            "type": "TIMELINE"
+          },
+          {
+            "baselineItemId": "01924b1e-7f32-7b01-8c01-444444444444",
+            "name": "Timeline Settlement & Ledger Engine (Fase 2)",
+            "type": "TIMELINE"
+          }
+        ],
+        "targetProgress": [
+          {
+            "date": "2026-10-20",
+            "progress": 15
+          },
+          {
+            "date": "2026-10-27",
+            "progress": 35
+          },
+          {
+            "date": "2026-11-03",
+            "progress": 60
+          },
+          {
+            "date": "2026-11-10",
+            "progress": 85
+          },
+          {
+            "date": "2026-11-17",
+            "progress": 100
+          }
+        ]
+      },
+      "executionReadiness": {
+        "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+        "kickoffId": "01a299a9-eefb-733d-a289-7a0e2308f81b",
+        "momId": "01a299a9-ef38-70f6-9788-88e331a900f9",
+        "status": "COMPLETED",
+        "completedAt": "2026-10-16T11:00:00+07:00",
+        "readyForExecution": true,
+        "baselineId": "01a299a9-ee8e-71ab-9109-9d35b5235189",
+        "baselineVersion": 1
+      }
+    }
+  },
+  "result": "LULUS"
+}
