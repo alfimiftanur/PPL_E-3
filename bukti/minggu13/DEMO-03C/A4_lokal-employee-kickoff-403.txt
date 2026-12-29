@@ -1,0 +1,4 @@
+﻿HTTP 403
+X-Correlation-Id: lokal-41c8e712-a4
+
+{"code":"FORBIDDEN","message":"Peran EMPLOYEE tidak memiliki izin kickoff.write.","permission":"kickoff.write"}

@@ -1,0 +1,4 @@
+﻿HTTP 200
+X-Correlation-Id: lokal-bbd7d803-b5
+
+{"message":"Analisis awal tersimpan.","initialAnalysis":{"analysisId":"01a2760d-0cbe-7219-a683-87a7c93a3b28","projectId":"01924b1e-7f32-7a81-9b12-45e8a1234567","projectNeed":"Kebutuhan awal latihan B5 setelah D-1 pulih.","projectCondition":"Kondisi awal latihan B5 setelah D-1 pulih.","status":"Tersimpan","isSaved":true,"createdBy":"01929b4a-e567-73bb-8c78-6a7b8c9d0e14","createdAt":"2026-12-29T20:31:57+07:00","updatedBy":"01929b4a-e567-73bb-8c78-6a7b8c9d0e14","updatedAt":"2026-12-29T20:31:57+07:00"}}
