@@ -1,0 +1,20 @@
+HTTP/1.1 400 Bad Request
+Date: Mon, 21 Dec 2026 17:17:11 GMT
+Content-Type: application/json
+Transfer-Encoding: chunked
+Connection: keep-alive
+Server: cloudflare
+Nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+Cache-Control: no-cache, private
+X-Request-Id: 01a2999b-7561-7318-ab1f-d8e1e466f6ef
+X-Correlation-Id: 01a2999b-7561-7318-ab1f-d8e1e466f6ef
+Access-Control-Allow-Origin: *
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Referrer-Policy: strict-origin-when-cross-origin
+cf-cache-status: DYNAMIC
+Report-To: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=j6E4eiA1XGR26Ut8es5xiSlfCUgau6LGXgOX%2B1Xjp4GR0uYSt3S%2BXGvjfB4LZBK3SmTmqJHpaKOb3byj3T45Yz402U5Rua3WvLesvOi8ex4BkvMrmwnxEoqHWsWOjy4Ui71dP1WGbQhINDA17w%3D%3D"}]}
+CF-RAY: a6d889f53f10f92c-SIN
+alt-svc: h3=":443"; ma=86400
+
+{"code":"INVALID_PROJECT_ID_FORMAT","message":"Format projectId tidak valid.","details":["projectId harus berformat UUID v7"]}

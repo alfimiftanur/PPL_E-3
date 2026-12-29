@@ -37,6 +37,7 @@ class ProjectWorkflowController extends ProjectEndpoint
         $projectId = $this->resolveWebProjectId($request);
         $state = $this->workflow->getState($projectId);
         ['state' => $state, 'd1' => $d1] = $this->resolveProjectWithD1($request, $projectId, $state, true);
+        $intakeCheck = $this->workflow->evaluateIntakeStatus($d1);
 
         return view('projects.initial-analysis', [
             'activeMenu' => 'initial-analysis',
@@ -45,6 +46,7 @@ class ProjectWorkflowController extends ProjectEndpoint
             'breadcrumbActiveStyle' => 'solid',
             'state' => $state,
             'd1' => $d1,
+            'intakeCheck' => $intakeCheck,
             'canWrite' => $this->hasPermission($request, 'plan.write'),
         ]);
     }
@@ -52,13 +54,18 @@ class ProjectWorkflowController extends ProjectEndpoint
     public function showBaselineSetup(Request $request): View
     {
         $projectId = $this->resolveWebProjectId($request);
+        $state = $this->workflow->getState($projectId);
+        ['state' => $state, 'd1' => $d1] = $this->resolveProjectWithD1($request, $projectId, $state, true);
+        $intakeCheck = $this->workflow->evaluateIntakeStatus($d1);
 
         return view('projects.baseline-setup', [
             'activeMenu' => 'baseline-setup',
             'breadcrumb' => 'Penyusunan Baseline Proyek',
             'breadcrumbSeparator' => '/',
             'breadcrumbActiveStyle' => 'solid',
-            'state' => $this->workflow->getState($projectId),
+            'state' => $state,
+            'd1' => $d1,
+            'intakeCheck' => $intakeCheck,
             'canWrite' => $this->hasPermission($request, 'plan.write'),
         ]);
     }
@@ -85,7 +92,8 @@ class ProjectWorkflowController extends ProjectEndpoint
 
         return view('projects.project-plan-print', [
             'state' => $state,
-            'd1'    => $d1,
+            'd1' => $d1,
+            'approvedByName' => $this->workflow->latestApprovedBaselineApproverName($projectId),
         ]);
     }
 
@@ -122,8 +130,7 @@ class ProjectWorkflowController extends ProjectEndpoint
             $employeeId = trim((string) $request->session()->get('f1.employeeId', ''));
         }
 
-        $sessionJwt = $request->hasSession() ? trim((string) $request->session()->get('f1.jwt', '')) : '';
-        $forwardToken = $sessionJwt !== '' ? $sessionJwt : null;
+        $forwardToken = $this->resolveForwardToken($request);
         $correlationId = trim((string) $request->attributes->get('correlation_id', ''));
         if ($correlationId === '') {
             $correlationId = Str::uuid7()->toString();
@@ -137,6 +144,12 @@ class ProjectWorkflowController extends ProjectEndpoint
                     $status = is_string($p['status'] ?? null) ? trim($p['status']) : '';
                     $active = array_key_exists('active', $p) ? (bool) $p['active'] : true;
                     $pmEmployeeId = (string) ($p['pmEmployeeId'] ?? '');
+                    $intake = $this->workflow->evaluateIntakeStatus([
+                        'ok' => true,
+                        'status' => 200,
+                        'code' => null,
+                        'project' => $p,
+                    ]);
 
                     return [
                         'projectId' => (string) ($p['projectId'] ?? ''),
@@ -147,7 +160,7 @@ class ProjectWorkflowController extends ProjectEndpoint
                         'active' => $active,
                         'pmEmployeeId' => $pmEmployeeId !== '' ? $pmEmployeeId : null,
                         'isMine' => $employeeId !== '' && $pmEmployeeId === $employeeId,
-                        'selectable' => $this->workflow->isIntakeStatusAllowed($status, $active),
+                        'selectable' => $intake['allowed'],
                     ];
                 }, $res['projects']);
 
@@ -165,11 +178,15 @@ class ProjectWorkflowController extends ProjectEndpoint
             }
 
             $localOptions = $this->localProjectOptions($q, $actorRole, $employeeId);
+            $errorCode = (string) ($res['code'] ?? 'D1_UNREACHABLE');
+            $warning = in_array($errorCode, ['D1_UNAUTHORIZED', 'D1_FORBIDDEN'], true)
+                ? 'Akses daftar proyek D-1 ditolak ('.$errorCode.'); menampilkan data lokal.'
+                : 'D-1 tidak dapat dihubungi ('.$errorCode.'); menampilkan data lokal.';
 
             return response()->json([
                 'source' => 'local',
                 'sourceLabel' => 'data lokal',
-                'warning' => 'D-1 tidak dapat dihubungi ('.($res['code'] ?? 'D1_UNREACHABLE').'); menampilkan data lokal.',
+                'warning' => $warning,
                 'options' => $localOptions,
             ]);
         }
@@ -446,6 +463,10 @@ class ProjectWorkflowController extends ProjectEndpoint
             return $error;
         }
 
+        if ($intakeError = $this->guardIntakeForPlanning($request, $projectId, 'SAVE_INITIAL_ANALYSIS', 'initial_analysis')) {
+            return $intakeError;
+        }
+
         $need = trim((string) $request->input('projectNeed', ''));
         $condition = trim((string) $request->input('projectCondition', ''));
 
@@ -503,6 +524,10 @@ class ProjectWorkflowController extends ProjectEndpoint
     {
         if ($error = $this->guard($projectId)) {
             return $error;
+        }
+
+        if ($intakeError = $this->guardIntakeForPlanning($request, $projectId, 'SAVE_BASELINE', 'baseline')) {
+            return $intakeError;
         }
 
         $matrices = (array) $request->input('matrices', []);
@@ -594,19 +619,9 @@ class ProjectWorkflowController extends ProjectEndpoint
         }
 
         $rawDate = (string) $request->input('plannedDate', '');
-        $plan = $this->workflow->savePlannedDate($projectId, $rawDate, $this->auditContext($request));
+        $result = $this->workflow->savePlannedDate($projectId, $rawDate, $this->auditContext($request));
 
-        if (! $plan) {
-            return response()->json([
-                'code' => 'INVALID_PLANNED_DATE',
-                'message' => 'Tanggal rencana tidak valid.',
-            ], 422);
-        }
-
-        return response()->json([
-            'message' => 'Tanggal rencana dan tenggat H-1 berhasil disimpan.',
-            'projectPlan' => $plan,
-        ]);
+        return response()->json($result['payload'], $result['status']);
     }
 
     public function storeProjectPlanDetail(Request $request, string $projectId): JsonResponse
@@ -731,6 +746,62 @@ class ProjectWorkflowController extends ProjectEndpoint
         return response()->json($payload, $result['status']);
     }
 
+    private function resolveForwardToken(Request $request): ?string
+    {
+        $bearer = trim((string) ($request->bearerToken() ?? ''));
+        if ($bearer !== '') {
+            return $bearer;
+        }
+
+        $sessionJwt = $request->hasSession() ? trim((string) $request->session()->get('f1.jwt', '')) : '';
+
+        return $sessionJwt !== '' ? $sessionJwt : null;
+    }
+
+    private function guardIntakeForPlanning(
+        Request $request,
+        string $projectId,
+        string $action,
+        string $entityType
+    ): ?JsonResponse {
+        $correlationId = trim((string) $request->attributes->get('correlation_id', ''));
+        $intake = $this->workflow->checkIntakeForPlanning(
+            $projectId,
+            $this->resolveForwardToken($request),
+            $correlationId !== '' ? $correlationId : null
+        );
+
+        if ($intake['allowed']) {
+            return null;
+        }
+
+        $this->recordRejectedAudit(
+            $request,
+            $projectId,
+            $action,
+            $entityType,
+            (string) $intake['code'],
+            [
+                'intakeStatus' => $intake['intakeStatus'],
+                'active' => $intake['active'],
+                'allowedStatuses' => $intake['allowedStatuses'],
+            ]
+        );
+
+        $body = [
+            'code' => $intake['code'],
+            'message' => $intake['message'],
+        ];
+
+        if ($intake['statusCode'] === 422) {
+            $body['intakeStatus'] = $intake['intakeStatus'];
+            $body['active'] = $intake['active'];
+            $body['allowedStatuses'] = $intake['allowedStatuses'];
+        }
+
+        return response()->json($body, $intake['statusCode']);
+    }
+
     private function hasPermission(Request $request, string $permission): bool
     {
         $role = (string) $request->attributes->get('actor_role', config('services.auth.mock_role', 'PM'));
@@ -781,7 +852,7 @@ class ProjectWorkflowController extends ProjectEndpoint
 
     /**
      * ISS-07: Saat halaman web membuka projectId UUID v7 valid yang belum ada di DB E-3,
-     * cek ke D-1 (saat mode real) dan daftarkan otomatis bila status diizinkan & user punya plan.write.
+     * cek ke D-1 (saat mode real) dan daftarkan otomatis bila status diizinkan & peran adalah PM.
      */
     private function ensureWebProjectAvailableFromD1(Request $request, string $projectId): void
     {
@@ -789,8 +860,7 @@ class ProjectWorkflowController extends ProjectEndpoint
             return;
         }
 
-        $sessionJwt = $request->hasSession() ? trim((string) $request->session()->get('f1.jwt', '')) : '';
-        $forwardToken = $sessionJwt !== '' ? $sessionJwt : null;
+        $forwardToken = $this->resolveForwardToken($request);
         $correlationId = trim((string) $request->attributes->get('correlation_id', ''));
         if ($correlationId === '') {
             $correlationId = Str::uuid7()->toString();
@@ -829,14 +899,11 @@ class ProjectWorkflowController extends ProjectEndpoint
         }
 
         $d1Project = $d1['project'] ?? [];
-        $status = is_string($d1Project['status'] ?? null) ? trim($d1Project['status']) : null;
-        $active = array_key_exists('active', $d1Project) ? (bool) $d1Project['active'] : null;
+        $intake = $this->workflow->evaluateIntakeStatus($d1);
+        $status = $intake['intakeStatus'] ?? (is_string($d1Project['status'] ?? null) ? trim($d1Project['status']) : null);
+        $statusLabel = $status !== null && $status !== '' ? $status : 'tidak diketahui';
 
-        if (! $this->workflow->isIntakeStatusAllowed($status, $active)) {
-            $allowedText = implode(', ', $this->workflow->allowedIntakeStatuses());
-            $statusLabel = $status !== null && $status !== '' ? $status : 'tidak diketahui';
-            $activeNote = $active === false ? ' (tidak aktif)' : '';
-
+        if (! $intake['allowed']) {
             throw new HttpResponseException(
                 response()->view('projects.project-unavailable', [
                     'activeMenu' => $activeMenu,
@@ -844,9 +911,9 @@ class ProjectWorkflowController extends ProjectEndpoint
                     'breadcrumbSeparator' => '/',
                     'breadcrumbActiveStyle' => 'solid',
                     'httpStatus' => 422,
-                    'badgeCode' => 'PROJECT_NOT_READY_FOR_PLANNING',
+                    'badgeCode' => $intake['code'] ?? 'PROJECT_NOT_READY_FOR_PLANNING',
                     'heading' => 'Proyek belum siap direncanakan',
-                    'reasonMessage' => 'Proyek tidak didaftarkan ke E-3 karena status intake D-1 saat ini '.$statusLabel.$activeNote.'. Status yang diizinkan: '.$allowedText.' (aktif).',
+                    'reasonMessage' => $intake['message'] ?? ('Proyek tidak didaftarkan ke E-3 karena status intake D-1 saat ini '.$statusLabel.'.'),
                     'projectMeta' => [
                         'projectId' => $projectId,
                         'projectName' => $d1Project['projectName'] ?? null,
@@ -857,7 +924,8 @@ class ProjectWorkflowController extends ProjectEndpoint
             );
         }
 
-        if (! $this->hasPermission($request, 'plan.write')) {
+        $actorRole = strtoupper((string) $request->attributes->get('actor_role', config('services.auth.mock_role', 'PM')));
+        if ($actorRole !== 'PM') {
             throw new HttpResponseException(
                 response()->view('projects.project-unavailable', [
                     'activeMenu' => $activeMenu,
@@ -871,7 +939,7 @@ class ProjectWorkflowController extends ProjectEndpoint
                     'projectMeta' => [
                         'projectId' => $projectId,
                         'projectName' => $d1Project['projectName'] ?? null,
-                        'status' => $status,
+                        'status' => $statusLabel,
                     ],
                     'cleanUrl' => url()->current(),
                 ], 200)
@@ -908,7 +976,7 @@ class ProjectWorkflowController extends ProjectEndpoint
         return is_string($val) ? $val : '';
     }
 
-    /** @return array{id: string, role: string} */
+    /** @return array{id: string, role: string, name: string|null} */
     private function resolveActor(Request $request): array
     {
         if (config('services.f1.mode') === 'real') {
@@ -922,9 +990,13 @@ class ProjectWorkflowController extends ProjectEndpoint
                     ], 401));
                 }
 
+                $rawName = $f1['name'] ?? $f1['username'] ?? ($request->hasSession() ? $request->session()->get('f1.name') : null);
+                $actorName = is_string($rawName) && trim($rawName) !== '' ? trim($rawName) : null;
+
                 return [
                     'id' => $accountId,
                     'role' => (string) ($f1['roleCode'] ?? 'UNKNOWN'),
+                    'name' => $actorName,
                 ];
             }
 
@@ -937,6 +1009,7 @@ class ProjectWorkflowController extends ProjectEndpoint
         return [
             'id' => ProjectWorkflowService::DEFAULT_PM_USER_ID,
             'role' => (string) $request->attributes->get('actor_role', config('services.auth.mock_role', 'PM')),
+            'name' => null,
         ];
     }
 
@@ -966,7 +1039,7 @@ class ProjectWorkflowController extends ProjectEndpoint
         ]);
     }
 
-    /** @return array<string, string> */
+    /** @return array<string, string|null> */
     private function auditContext(Request $request): array
     {
         $actor = $this->resolveActor($request);
@@ -974,6 +1047,7 @@ class ProjectWorkflowController extends ProjectEndpoint
         return [
             'actor_id' => $actor['id'],
             'actor_role' => $actor['role'],
+            'actor_name' => $actor['name'] ?? null,
             'correlation_id' => ((string) $request->attributes->get('correlation_id', '')) ?: Str::uuid7()->toString(),
             'request_method' => $request->method(),
             'request_path' => '/'.$request->path(),

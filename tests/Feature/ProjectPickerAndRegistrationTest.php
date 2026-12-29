@@ -41,23 +41,37 @@ class ProjectPickerAndRegistrationTest extends TestCase
 
     public function test_d1_list_always_sends_limit_and_forwards_token_and_correlation_id(): void
     {
+        $canonicalRow = [
+            'projectId' => self::NEW_REGISTERED_ID,
+            'canonicalCode' => '202650',
+            'projectName' => 'Proyek List D-1',
+            'clientId' => 'CLI-001',
+            'clientName' => 'PT Klien List',
+            'amEmployeeId' => '01929b4a-5f10-7a22-9d44-3c8f1b2e7a97',
+            'amName' => 'Account Manager',
+            'pmEmployeeId' => self::PM_EMP_ID,
+            'pmName' => 'PM Uji',
+            'startDate' => '2026-03-01',
+            'targetEndDate' => '2026-08-31',
+            'documentsComplete' => true,
+            'poReceived' => true,
+            'status' => 'REGISTERED',
+            'active' => true,
+            'createdAt' => '2026-02-15T08:30:00.000+07:00',
+            'updatedAt' => '2026-02-18T10:00:00.000+07:00',
+            'indicativeValue' => 100000000,
+        ];
+
         Http::fake([
             'd1.test/api/v1/projects*' => Http::response([
-                'data' => [
-                    [
-                        'projectId' => self::NEW_REGISTERED_ID,
-                        'canonicalCode' => '202650',
-                        'projectName' => 'Proyek List D-1',
-                        'clientName' => 'PT Klien List',
-                        'status' => 'REGISTERED',
-                        'active' => true,
-                        'indicativeValue' => 100000000,
-                    ],
-                ],
-                'meta' => ['page' => 1, 'limit' => 100, 'total' => 1],
+                'data' => [$canonicalRow],
+                'items' => [$canonicalRow],
+                'meta' => ['page' => 1, 'limit' => 100, 'total' => 1, 'totalPages' => 1],
+                'correlationId' => 'corr-list-01',
             ], 200),
         ]);
 
+        config(['services.d1.token' => 'fallback-service-token']);
         $client = app(D1ProjectClient::class);
         $result = $client->list(['q' => 'List', 'limit' => 250], 'jwt-uji', 'corr-list-01');
 
@@ -72,6 +86,61 @@ class ProjectPickerAndRegistrationTest extends TestCase
                 && $request->header('Authorization') === ['Bearer jwt-uji']
                 && $request->header('X-Correlation-Id') === ['corr-list-01'];
         });
+
+        // Default limit = 50 dan fallback token dari services.d1.token
+        $defaultRes = $client->list([], null, 'corr-list-default');
+        $this->assertTrue($defaultRes['ok']);
+        Http::assertSent(function ($request) {
+            return str_starts_with($request->url(), 'http://d1.test/api/v1/projects?')
+                && str_contains($request->url(), 'limit=50')
+                && $request->header('Authorization') === ['Bearer fallback-service-token']
+                && $request->header('X-Correlation-Id') === ['corr-list-default'];
+        });
+    }
+
+    public function test_d1_list_supports_items_only_shape_and_handles_401_unauthorized(): void
+    {
+        Http::fake([
+            'd1.test/api/v1/projects*' => Http::response([
+                'items' => [
+                    [
+                        'projectId' => self::NEW_REGISTERED_ID,
+                        'canonicalCode' => '202651',
+                        'projectName' => 'Proyek Items Shape',
+                        'clientName' => 'PT Items',
+                        'status' => 'REGISTERED',
+                        'active' => true,
+                    ],
+                ],
+                'meta' => ['page' => 1, 'limit' => 50, 'total' => 1, 'totalPages' => 1],
+                'correlationId' => 'corr-items-01',
+            ], 200),
+        ]);
+
+        $client = app(D1ProjectClient::class);
+        $itemsRes = $client->list([], 'jwt-uji', 'corr-items-01');
+        $this->assertTrue($itemsRes['ok']);
+        $this->assertCount(1, $itemsRes['projects']);
+        $this->assertSame('Proyek Items Shape', $itemsRes['projects'][0]['projectName']);
+
+        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::fake([
+            'd1.test/api/v1/projects*' => Http::response([
+                'code' => 'UNAUTHORIZED',
+                'message' => 'Token wajib diisi',
+            ], 401),
+        ]);
+
+        $unauthRes = $client->list([], 'token-kedaluwarsa', 'corr-401-01');
+        $this->assertFalse($unauthRes['ok']);
+        $this->assertSame(401, $unauthRes['status']);
+        $this->assertSame('D1_UNAUTHORIZED', $unauthRes['code']);
+
+        $this->getJson('/projects/options')
+            ->assertOk()
+            ->assertJsonPath('source', 'local')
+            ->assertJsonPath('sourceLabel', 'data lokal')
+            ->assertJsonPath('warning', 'Akses daftar proyek D-1 ditolak (D1_UNAUTHORIZED); menampilkan data lokal.');
     }
 
     public function test_pm_opening_new_registered_project_auto_registers_and_audits(): void
@@ -91,8 +160,10 @@ class ProjectPickerAndRegistrationTest extends TestCase
             ], 200),
         ]);
 
-        $this->get('/projects/initial-analysis?projectId='.self::NEW_REGISTERED_ID)
+        $this->withHeaders(['X-Correlation-Id' => 'corr-register-001'])
+            ->get('/projects/initial-analysis?projectId='.self::NEW_REGISTERED_ID)
             ->assertOk()
+            ->assertHeader('X-Correlation-Id', 'corr-register-001')
             ->assertSee('Proyek Baru Terdaftar');
 
         $registered = Project::where('project_id', self::NEW_REGISTERED_ID)->first();
@@ -105,12 +176,12 @@ class ProjectPickerAndRegistrationTest extends TestCase
             ->first();
         $this->assertNotNull($audit);
         $this->assertSame('BERHASIL', $audit->result);
+        $this->assertSame('corr-register-001', $audit->correlation_id);
+        $this->assertSame('project', $audit->entity_type);
     }
 
-    public function test_employee_does_not_auto_register_new_project(): void
+    public function test_non_pm_roles_do_not_auto_register_new_project(): void
     {
-        config(['services.auth.mock_role' => 'EMPLOYEE']);
-
         Http::fake([
             'd1.test/api/v1/projects/'.self::NEW_REGISTERED_ID => Http::response([
                 'projectId' => self::NEW_REGISTERED_ID,
@@ -121,8 +192,19 @@ class ProjectPickerAndRegistrationTest extends TestCase
             ], 200),
         ]);
 
+        config(['services.auth.mock_role' => 'EMPLOYEE']);
         $this->get('/projects/raci-matrix?projectId='.self::NEW_REGISTERED_ID)
             ->assertOk()
+            ->assertSee('PROJECT_NOT_PLANNED')
+            ->assertSee('Proyek belum direncanakan');
+
+        $this->assertFalse(Project::where('project_id', self::NEW_REGISTERED_ID)->exists());
+
+        // COO juga punya plan.write tetapi pendaftaran otomatis khusus PM
+        config(['services.auth.mock_role' => 'COO']);
+        $this->get('/projects/initial-analysis?projectId='.self::NEW_REGISTERED_ID)
+            ->assertOk()
+            ->assertSee('PROJECT_NOT_PLANNED')
             ->assertSee('Proyek belum direncanakan');
 
         $this->assertFalse(Project::where('project_id', self::NEW_REGISTERED_ID)->exists());
@@ -138,6 +220,13 @@ class ProjectPickerAndRegistrationTest extends TestCase
                 'status' => 'UNDER_REVIEW',
                 'active' => false,
             ], 200),
+            'd1.test/api/v1/projects/'.self::NEW_REGISTERED_ID => Http::response([
+                'projectId' => self::NEW_REGISTERED_ID,
+                'projectName' => 'Proyek Registered Nonaktif',
+                'clientName' => 'PT Klien Nonaktif',
+                'status' => 'REGISTERED',
+                'active' => false,
+            ], 200),
         ]);
 
         $this->get('/projects/initial-analysis?projectId='.self::NEW_REVIEW_ID)
@@ -146,6 +235,13 @@ class ProjectPickerAndRegistrationTest extends TestCase
             ->assertSee('UNDER_REVIEW');
 
         $this->assertFalse(Project::where('project_id', self::NEW_REVIEW_ID)->exists());
+
+        $this->get('/projects/initial-analysis?projectId='.self::NEW_REGISTERED_ID)
+            ->assertStatus(422)
+            ->assertSee('PROJECT_NOT_READY_FOR_PLANNING')
+            ->assertSee('tidak aktif');
+
+        $this->assertFalse(Project::where('project_id', self::NEW_REGISTERED_ID)->exists());
     }
 
     public function test_d1_unreachable_shows_503_message_not_404(): void

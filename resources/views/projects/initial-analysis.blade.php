@@ -27,6 +27,11 @@
             $sourceDotClass = 'bg-[#64748b]';
             $sourceLabel = 'SUMBER DATA: BASIS DATA E-3 (MODE MOCK)';
         }
+
+        $intakeAllowed = ($intakeCheck['allowed'] ?? true) === true;
+        $intakeBlockReason = $intakeCheck['message'] ?? null;
+        $intakeWarning = $intakeCheck['warning'] ?? null;
+        $intakeStatusLabel = $intakeCheck['intakeStatus'] ?? $projectStatus;
     @endphp
 
     <!-- PAGE HEADER -->
@@ -215,6 +220,18 @@
         </div>
 
         <form id="analysisForm" class="mt-6" novalidate>
+            @if (! $intakeAllowed)
+                <div id="intakeBlockedBanner" class="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3.5 text-[12.5px] text-red-900" role="alert">
+                    <div class="font-bold">Perencanaan belum dapat disimpan (Status intake D-1: {{ $intakeStatusLabel }})</div>
+                    <p class="mt-1 text-red-800 leading-relaxed">{{ $intakeBlockReason }}</p>
+                </div>
+            @elseif (! empty($intakeWarning))
+                <div id="intakeWarningBanner" class="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3.5 text-[12.5px] text-amber-900" role="status">
+                    <div class="font-bold">Peringatan verifikasi D-1</div>
+                    <p class="mt-1 text-amber-800 leading-relaxed">{{ $intakeWarning }}</p>
+                </div>
+            @endif
+
             <!-- Field 1: Initial Project Need -->
             <div>
                 <div class="flex items-center justify-between">
@@ -268,7 +285,7 @@
 
             <!-- Action Buttons Row -->
             <div class="mt-6 pt-5 border-t border-[#f1f5f9] flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3">
-                @if ($canWrite ?? true)
+                @if (($canWrite ?? true) && $intakeAllowed)
                 <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
                     <button type="button" id="btnClearForm" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[#dce4f0] bg-[#f8fafc] hover:bg-slate-100 text-[12.5px] font-medium text-nimbus-slate hover:text-nimbus-ink transition-colors">
                         <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -287,8 +304,10 @@
                     </svg>
                     <span>Simpan Analisis Awal</span>
                 </button>
-                @else
+                @elseif (! ($canWrite ?? true))
                 <span class="text-[12px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg">Mode baca saja</span>
+                @else
+                <span class="text-[12px] font-semibold text-red-800 bg-red-50 border border-red-200 px-3 py-1.5 rounded-lg">Penyimpanan dinonaktifkan sementara sesuai status intake D-1</span>
                 @endif
             </div>
         </form>

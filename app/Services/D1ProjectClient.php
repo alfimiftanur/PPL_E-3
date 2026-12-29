@@ -161,12 +161,20 @@ class D1ProjectClient
         }
 
         $body = $response->json();
-        if (! is_array($body) || ! is_array($body['data'] ?? null)) {
+        $rawItems = null;
+        if (is_array($body)) {
+            if (is_array($body['data'] ?? null)) {
+                $rawItems = $body['data'];
+            } elseif (is_array($body['items'] ?? null)) {
+                $rawItems = $body['items'];
+            }
+        }
+        if ($rawItems === null) {
             return $this->failList('D1_INVALID_RESPONSE', $response->status());
         }
 
         $projects = [];
-        foreach ($body['data'] as $item) {
+        foreach ($rawItems as $item) {
             if (! is_array($item) || empty($item['projectId'])) {
                 continue;
             }

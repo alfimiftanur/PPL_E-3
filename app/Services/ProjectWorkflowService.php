@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AuditLog;
 use App\Models\Baseline;
 use App\Models\BaselineItem;
 use App\Models\BaselineMatrixRow;
@@ -49,13 +50,18 @@ class ProjectWorkflowService
 
     private string $seedPath;
 
-    public function __construct(private readonly AuditLogger $auditLogger)
-    {
+    private readonly D1ProjectClient $d1;
+
+    public function __construct(
+        private readonly AuditLogger $auditLogger,
+        ?D1ProjectClient $d1 = null
+    ) {
         $this->seedPath = base_path('data/ui_seed.json');
+        $this->d1 = $d1 ?? app(D1ProjectClient::class);
     }
 
     /**
-     * Daftar status intake D-1 yang diizinkan untuk mulai perencanaan (KB-04 / ISS-01 / ISS-07).
+     * Daftar status intake D-1 yang diizinkan untuk mulai perencanaan (KB-04 / ISS-01).
      *
      * @return list<string>
      */
@@ -71,13 +77,141 @@ class ProjectWorkflowService
         return $normalized !== [] ? $normalized : ['REGISTERED'];
     }
 
-    public function isIntakeStatusAllowed(?string $status, ?bool $active = null): bool
+    /**
+     * Mengevaluasi kelayakan status intake proyek dari respons D-1 (ISS-01).
+     *
+     * @param  array<string, mixed>|null  $d1Response
+     * @return array{
+     *     allowed: bool,
+     *     statusCode: int,
+     *     code: string|null,
+     *     message: string|null,
+     *     intakeStatus: string|null,
+     *     active: bool|null,
+     *     allowedStatuses: list<string>,
+     *     warning: string|null
+     * }
+     */
+    public function evaluateIntakeStatus(?array $d1Response): array
     {
-        $normalized = is_string($status) ? trim($status) : '';
+        $allowedStatuses = $this->allowedIntakeStatuses();
 
-        return $normalized !== ''
-            && in_array($normalized, $this->allowedIntakeStatuses(), true)
-            && $active !== false;
+        if (! $this->d1->isReal() || $d1Response === null) {
+            return [
+                'allowed' => true,
+                'statusCode' => 200,
+                'code' => null,
+                'message' => null,
+                'intakeStatus' => null,
+                'active' => null,
+                'allowedStatuses' => $allowedStatuses,
+                'warning' => null,
+            ];
+        }
+
+        if (! ($d1Response['ok'] ?? false)) {
+            $errCode = (string) ($d1Response['code'] ?? 'D1_UNREACHABLE');
+            if (($d1Response['status'] ?? null) === 404 || $errCode === 'PROJECT_NOT_FOUND') {
+                return [
+                    'allowed' => false,
+                    'statusCode' => 404,
+                    'code' => 'PROJECT_NOT_FOUND',
+                    'message' => 'Proyek tidak ditemukan pada layanan D-1.',
+                    'intakeStatus' => null,
+                    'active' => null,
+                    'allowedStatuses' => $allowedStatuses,
+                    'warning' => null,
+                ];
+            }
+
+            if (config('services.e3.intake_on_d1_unreachable', 'block') === 'allow') {
+                return [
+                    'allowed' => true,
+                    'statusCode' => 200,
+                    'code' => null,
+                    'message' => null,
+                    'intakeStatus' => null,
+                    'active' => null,
+                    'allowedStatuses' => $allowedStatuses,
+                    'warning' => 'Status intake D-1 tidak dapat diverifikasi ('.$errCode.'); penyimpanan diizinkan sementara dengan peringatan.',
+                ];
+            }
+
+            return [
+                'allowed' => false,
+                'statusCode' => 503,
+                'code' => 'D1_UNREACHABLE',
+                'message' => 'Status intake proyek tidak dapat diverifikasi karena layanan D-1 tidak dapat dihubungi ('.$errCode.').',
+                'intakeStatus' => null,
+                'active' => null,
+                'allowedStatuses' => $allowedStatuses,
+                'warning' => null,
+            ];
+        }
+
+        $project = is_array($d1Response['project'] ?? null) ? $d1Response['project'] : [];
+        $status = is_string($project['status'] ?? null) && trim($project['status']) !== ''
+            ? trim($project['status'])
+            : null;
+        $active = array_key_exists('active', $project) ? (bool) $project['active'] : null;
+
+        $isAllowed = $status !== null && in_array($status, $allowedStatuses, true) && $active !== false;
+        if (! $isAllowed) {
+            $statusLabel = $status ?? 'tidak diketahui';
+            $activeNote = $active === false ? ' (tidak aktif)' : '';
+            $allowedText = implode(', ', $allowedStatuses);
+
+            return [
+                'allowed' => false,
+                'statusCode' => 422,
+                'code' => 'PROJECT_NOT_READY_FOR_PLANNING',
+                'message' => 'Proyek belum dapat direncanakan karena status intake D-1 saat ini '.$statusLabel.$activeNote.'. Status yang diizinkan: '.$allowedText.' (aktif).',
+                'intakeStatus' => $status,
+                'active' => $active,
+                'allowedStatuses' => $allowedStatuses,
+                'warning' => null,
+            ];
+        }
+
+        return [
+            'allowed' => true,
+            'statusCode' => 200,
+            'code' => null,
+            'message' => null,
+            'intakeStatus' => $status,
+            'active' => $active,
+            'allowedStatuses' => $allowedStatuses,
+            'warning' => null,
+        ];
+    }
+
+    /**
+     * Memanggil D-1 (saat mode real) dan mengevaluasi status intake sebelum simpan analisis atau baseline.
+     *
+     * @return array{
+     *     allowed: bool,
+     *     statusCode: int,
+     *     code: string|null,
+     *     message: string|null,
+     *     intakeStatus: string|null,
+     *     active: bool|null,
+     *     allowedStatuses: list<string>,
+     *     warning: string|null,
+     *     d1: array<string, mixed>|null
+     * }
+     */
+    public function checkIntakeForPlanning(
+        string $projectId,
+        ?string $bearerToken = null,
+        ?string $correlationId = null
+    ): array {
+        if (! $this->d1->isReal()) {
+            return array_merge($this->evaluateIntakeStatus(null), ['d1' => null]);
+        }
+
+        $d1 = $this->d1->find($projectId, $bearerToken, $correlationId);
+
+        return array_merge($this->evaluateIntakeStatus($d1), ['d1' => $d1]);
     }
 
     /**
@@ -617,6 +751,9 @@ class ProjectWorkflowService
                 }
 
                 $after = $this->baselineSnapshot($latest, $rows);
+                if (! empty($context['actor_name'])) {
+                    $after['approvedByName'] = $context['actor_name'];
+                }
                 $this->recordAudit($context, [
                     'action' => 'APPROVE_BASELINE',
                     'entity_id' => (string) $latest->baseline_id,
@@ -817,8 +954,10 @@ class ProjectWorkflowService
 
     /**
      * Menghitung hari kerja H-1 (Senin-Jumat, melewati Sabtu & Minggu) dan menyimpan ke MySQL.
+     *
+     * @return array{ok: bool, status: int, payload: array<string, mixed>}
      */
-    public function savePlannedDate(string $projectId, string $rawDate, ?array $actor = null): ?array
+    public function savePlannedDate(string $projectId, string $rawDate, ?array $actor = null): array
     {
         $context = $this->normalizeContext($actor, "/api/v1/projects/{$projectId}/planned-date");
         $parsed = $this->parseDate($rawDate);
@@ -834,7 +973,41 @@ class ProjectWorkflowService
                 'after' => null,
             ]);
 
-            return null;
+            return [
+                'ok' => false,
+                'status' => 422,
+                'payload' => [
+                    'code' => 'INVALID_PLANNED_DATE',
+                    'message' => 'Tanggal rencana tidak valid.',
+                ],
+            ];
+        }
+
+        $todayWib = Carbon::today('Asia/Jakarta');
+        if ($parsed->lt($todayWib)) {
+            $existing = ProjectPlan::where('project_id', $projectId)->latest('plan_id')->first();
+            $this->recordAudit($context, [
+                'action' => 'SAVE_PLANNED_DATE',
+                'entity_type' => 'project_plan',
+                'entity_id' => $existing ? (string) $existing->plan_id : null,
+                'project_id' => $projectId,
+                'result' => 'DITOLAK',
+                'reason' => 'INVALID_PLANNED_DATE',
+                'before' => $this->plannedDateSnapshot($existing),
+                'after' => [
+                    'plannedDate' => $parsed->format('Y-m-d'),
+                    'todayWib' => $todayWib->format('Y-m-d'),
+                ],
+            ]);
+
+            return [
+                'ok' => false,
+                'status' => 422,
+                'payload' => [
+                    'code' => 'INVALID_PLANNED_DATE',
+                    'message' => 'Tanggal rencana tidak boleh sebelum hari ini ('.$todayWib->format('Y-m-d').' WIB).',
+                ],
+            ];
         }
 
         $h1 = $parsed->copy()->subDay();
@@ -881,7 +1054,14 @@ class ProjectWorkflowService
                 return $saved;
             });
 
-            return $this->formatProjectPlan($plan);
+            return [
+                'ok' => true,
+                'status' => 200,
+                'payload' => [
+                    'message' => 'Tanggal rencana dan tenggat H-1 berhasil disimpan.',
+                    'projectPlan' => $this->formatProjectPlan($plan),
+                ],
+            ];
         } catch (\Throwable $e) {
             Log::error('ProjectWorkflowService::savePlannedDate gagal: '.$e->getMessage(), [
                 'projectId' => $projectId,
@@ -904,14 +1084,17 @@ class ProjectWorkflowService
         ], $overrides));
     }
 
-    /** @return array<string, string> */
+    /** @return array<string, string|null> */
     private function normalizeContext(?array $input, string $defaultPath = '/'): array
     {
         $input ??= [];
+        $rawActorName = $input['actor_name'] ?? null;
+        $actorName = is_string($rawActorName) && trim($rawActorName) !== '' ? trim($rawActorName) : null;
 
         return [
             'actor_id' => (string) ($input['actor_id'] ?? $input['id'] ?? self::DEFAULT_PM_USER_ID),
             'actor_role' => (string) ($input['actor_role'] ?? $input['role'] ?? config('services.auth.mock_role', 'PM')),
+            'actor_name' => $actorName,
             'correlation_id' => ((string) ($input['correlation_id'] ?? '')) ?: Str::uuid7()->toString(),
             'request_method' => (string) ($input['request_method'] ?? 'POST'),
             'request_path' => (string) ($input['request_path'] ?? $defaultPath),
@@ -1135,17 +1318,51 @@ class ProjectWorkflowService
         ];
     }
 
+    public function latestApprovedBaselineApproverName(string $projectId): ?string
+    {
+        $approved = Baseline::where('project_id', $projectId)
+            ->where('status', 'APPROVED')
+            ->orderByDesc('version')
+            ->first();
+
+        return $approved ? $this->approverName($approved) : null;
+    }
+
     private function approverName(Baseline $baseline): ?string
     {
         if (! $baseline->approved_by) {
             return null;
         }
 
-        $name = Project::where('project_id', $baseline->project_id)
+        $audit = AuditLog::where('action', 'APPROVE_BASELINE')
+            ->where('entity_id', (string) $baseline->baseline_id)
+            ->where('result', 'BERHASIL')
+            ->orderByDesc('occurred_at')
+            ->orderByDesc('event_id')
+            ->first();
+
+        $auditName = is_array($audit?->after) ? ($audit->after['approvedByName'] ?? null) : null;
+        if (is_string($auditName) && trim($auditName) !== '') {
+            return trim($auditName);
+        }
+
+        $pmName = Project::where('project_id', $baseline->project_id)
             ->where('pm_user_id', $baseline->approved_by)
             ->value('pm_name');
+        if (is_string($pmName) && trim($pmName) !== '') {
+            return trim($pmName);
+        }
 
-        return $name ?: 'Project Manager';
+        $role = strtoupper(trim((string) ($audit?->actor_role ?? '')));
+        if ($role !== '') {
+            return match ($role) {
+                'PM' => 'Project Manager',
+                'ADMIN' => 'Admin',
+                default => $role,
+            };
+        }
+
+        return 'Project Manager';
     }
 
     private function formatBaseline(?Baseline $baseline, ?Collection $rows = null): array
@@ -1937,7 +2154,7 @@ class ProjectWorkflowService
         $before = $this->momSnapshot($kickoff, $existingMom);
         $entityId = (string) ($existingMom?->mom_id ?? $kickoff->kickoff_id);
 
-        if (! $completeKickoff && $existingMom !== null && $existingMom->status === 'COMPLETED') {
+        if ($existingMom !== null && $existingMom->status === 'COMPLETED') {
             $this->recordAudit($context, [
                 'action' => $actionName,
                 'entity_type' => 'kickoff',
@@ -1954,7 +2171,7 @@ class ProjectWorkflowService
                 'status' => 409,
                 'payload' => [
                     'code' => 'KICKOFF_ALREADY_COMPLETED',
-                    'message' => 'Kickoff sudah ditetapkan selesai sehingga progres draf MoM tidak dapat mengubah status selesai.',
+                    'message' => 'Kickoff sudah ditetapkan selesai sehingga data MoM tidak dapat diubah lagi.',
                 ],
             ];
         }
@@ -2214,10 +2431,14 @@ class ProjectWorkflowService
         $trimmed = trim($raw);
         try {
             if (preg_match('/^\d{2}\/\d{2}\/\d{4}$/', $trimmed)) {
-                return Carbon::createFromFormat('m/d/Y', $trimmed, 'Asia/Jakarta')->startOfDay();
+                $dt = Carbon::createFromFormat('!m/d/Y', $trimmed, 'Asia/Jakarta');
+
+                return ($dt && $dt->format('m/d/Y') === $trimmed) ? $dt->startOfDay() : null;
             }
             if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $trimmed)) {
-                return Carbon::createFromFormat('Y-m-d', $trimmed, 'Asia/Jakarta')->startOfDay();
+                $dt = Carbon::createFromFormat('!Y-m-d', $trimmed, 'Asia/Jakarta');
+
+                return ($dt && $dt->format('Y-m-d') === $trimmed) ? $dt->startOfDay() : null;
             }
         } catch (\Throwable) {
             return null;

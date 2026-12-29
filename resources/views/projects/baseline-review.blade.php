@@ -313,6 +313,50 @@
                 </div>
             </section>
 
+            @php
+                $timelineRowsForWorkload = $bState['matrices']['timeline'] ?? [];
+                $workloadPalette = ['#1546c8', '#094e6b', '#525b6c', '#0f766e', '#6366f1'];
+                $workloadItems = [];
+                $totalWorkDays = 0;
+
+                foreach ($timelineRowsForWorkload as $tRow) {
+                    $startStr = (string) ($tRow['startDate'] ?? '');
+                    $endStr = (string) ($tRow['endDate'] ?? '');
+                    if (($startStr === '' || $endStr === '') && preg_match_all('/\d{4}-\d{2}-\d{2}/', (string) ($tRow['description'] ?? ''), $dateMatches)) {
+                        $startStr = $startStr !== '' ? $startStr : ($dateMatches[0][0] ?? '');
+                        $endStr = $endStr !== '' ? $endStr : ($dateMatches[0][1] ?? '');
+                    }
+                    if ($startStr === '' || $endStr === '') {
+                        continue;
+                    }
+                    try {
+                        $cur = \Carbon\Carbon::parse($startStr)->startOfDay();
+                        $end = \Carbon\Carbon::parse($endStr)->startOfDay();
+                        if ($end->lt($cur)) {
+                            continue;
+                        }
+                        $days = 0;
+                        while ($cur->lte($end)) {
+                            if (! $cur->isWeekend()) {
+                                $days++;
+                            }
+                            $cur->addDay();
+                        }
+                        if ($days > 0) {
+                            $workloadItems[] = [
+                                'label' => trim((string) ($tRow['module'] ?? '')) !== '' ? (string) $tRow['module'] : 'Fase',
+                                'days' => $days,
+                                'color' => $workloadPalette[count($workloadItems) % count($workloadPalette)],
+                            ];
+                            $totalWorkDays += $days;
+                        }
+                    } catch (\Throwable) {
+                        continue;
+                    }
+                }
+            @endphp
+
+            @if ($totalWorkDays > 0)
             <!-- Kartu Distribusi Beban Kerja Baseline -->
             <section class="bg-white border border-nimbus-border rounded-xl p-5 shadow-card">
                 <div class="flex items-center justify-between">
@@ -324,43 +368,32 @@
                             Distribusi Beban Kerja Baseline
                         </h3>
                     </div>
-                    <span class="font-mono text-[11.5px] text-nimbus-slate">Total: 30 Hari Kerja</span>
+                    <span class="font-mono text-[11.5px] text-nimbus-slate">Total: {{ $totalWorkDays }} Hari Kerja</span>
                 </div>
 
                 <!-- Segmented Bar -->
                 <div class="mt-3.5 h-3 w-full rounded-full overflow-hidden flex">
-                    <div class="w-1/3 bg-[#1546c8]"></div>
-                    <div class="w-1/3 bg-[#094e6b]"></div>
-                    <div class="w-1/3 bg-[#525b6c]"></div>
+                    @foreach ($workloadItems as $item)
+                        @php $pct = round(($item['days'] / $totalWorkDays) * 100, 1); @endphp
+                        <div style="width: {{ $pct }}%; background-color: {{ $item['color'] }};"></div>
+                    @endforeach
                 </div>
 
-                <!-- 3 Fase Cards -->
+                <!-- Fase Cards -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
-                    <div class="bg-[#f4f7fb] border border-[#e6ecf5] rounded-lg py-3 px-4 text-center">
-                        <div class="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-nimbus-ink">
-                            <span class="w-2.5 h-2.5 rounded-full bg-[#1546c8]"></span>
-                            <span>Fase Arsitektur</span>
+                    @foreach ($workloadItems as $item)
+                        @php $pct = round(($item['days'] / $totalWorkDays) * 100, 1); @endphp
+                        <div class="bg-[#f4f7fb] border border-[#e6ecf5] rounded-lg py-3 px-4 text-center">
+                            <div class="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-nimbus-ink">
+                                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: {{ $item['color'] }};"></span>
+                                <span>{{ $item['label'] }}</span>
+                            </div>
+                            <div class="font-mono text-[11.5px] text-nimbus-slate mt-1">{{ $pct }}% ({{ $item['days'] }} Hari)</div>
                         </div>
-                        <div class="font-mono text-[11.5px] text-nimbus-slate mt-1">33.3% (10 Hari)</div>
-                    </div>
-
-                    <div class="bg-[#f4f7fb] border border-[#e6ecf5] rounded-lg py-3 px-4 text-center">
-                        <div class="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-nimbus-ink">
-                            <span class="w-2.5 h-2.5 rounded-full bg-[#094e6b]"></span>
-                            <span>Fase Core Ledger</span>
-                        </div>
-                        <div class="font-mono text-[11.5px] text-nimbus-slate mt-1">33.3% (10 Hari)</div>
-                    </div>
-
-                    <div class="bg-[#f4f7fb] border border-[#e6ecf5] rounded-lg py-3 px-4 text-center">
-                        <div class="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-nimbus-ink">
-                            <span class="w-2.5 h-2.5 rounded-full bg-[#525b6c]"></span>
-                            <span>Fase Audit &amp; Final</span>
-                        </div>
-                        <div class="font-mono text-[11.5px] text-nimbus-slate mt-1">33.4% (10 Hari)</div>
-                    </div>
+                    @endforeach
                 </div>
             </section>
+            @endif
         </div>
 
         <!-- RIGHT COLUMN (4 COLS): APPROVAL HISTORY -->

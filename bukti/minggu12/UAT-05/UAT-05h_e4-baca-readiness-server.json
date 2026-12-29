@@ -1,0 +1,146 @@
+{
+  "tested_at_wib": "2026-12-23T22:14:55.387405+07:00",
+  "login": {
+    "status": 200,
+    "account": {
+      "accountId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "name": "PM Uji (Demo)",
+      "roleCode": "PM"
+    }
+  },
+  "readiness": {
+    "status": 200,
+    "data": {
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "kickoffId": "01a27f1a-3049-7269-946d-b120daad5360",
+      "momId": "01a27f1a-307d-72b3-8211-121ba1a6844d",
+      "status": "COMPLETED",
+      "completedAt": "2026-10-16T11:00:00+07:00",
+      "readyForExecution": true,
+      "baselineId": "01a27f1a-2f55-70d4-a4a9-a0410cc7f631",
+      "baselineVersion": 1
+    }
+  },
+  "progress_before": {
+    "status": 200,
+    "data": {
+      "totalTasks": 5,
+      "completedTasks": 3,
+      "totalEstimatedManHours": 19.5,
+      "completedManHours": 18,
+      "progressPercentage": 92.31
+    }
+  },
+  "modules_status": 200,
+  "modules": [
+    {
+      "id": "01a27a65-875d-7238-85ba-dbac55b13d17",
+      "code": "BL-01a27a44-5c6f-7230-8f78-b93b58b44e70-111111",
+      "name": "Modul Registrasi & Rekam Medis Pasien",
+      "project_id": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "target_deadline": null
+    },
+    {
+      "id": "01a27a65-8768-7095-b1fa-fa5bb9997334",
+      "code": "BL-01a27a44-5c6f-7230-8f78-b93b58b44e70-222222",
+      "name": "Integrasi Modul Farmasi & Kasir",
+      "project_id": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "target_deadline": null
+    },
+    {
+      "id": "01a27a65-8769-72a6-8b2b-415991b767da",
+      "code": "BL-01a27a44-5c6f-7230-8f78-b93b58b44e70-333333",
+      "name": "Fase Desain & Persiapan Lingkungan",
+      "project_id": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "target_deadline": null
+    },
+    {
+      "id": "01a27a65-876a-7000-95fc-b8081cad348a",
+      "code": "BL-01a27a44-5c6f-7230-8f78-b93b58b44e70-444444",
+      "name": "Fase Implementasi & Pengujian UAT",
+      "project_id": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "target_deadline": null
+    },
+    {
+      "id": "01a28330-7899-706f-9615-dc4b502125f5",
+      "code": "MOD-11",
+      "name": "Modul Ujian",
+      "project_id": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "target_deadline": null
+    }
+  ],
+  "chosen_module": {
+    "id": "01a27a65-875d-7238-85ba-dbac55b13d17",
+    "code": "BL-01a27a44-5c6f-7230-8f78-b93b58b44e70-111111",
+    "name": "Modul Registrasi & Rekam Medis Pasien"
+  },
+  "employees_status": 200,
+  "employees_count": 16,
+  "pic_candidate": {
+    "employeeId": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a92",
+    "name": "Dwi Saputra",
+    "position": null,
+    "status": "Karyawan"
+  },
+  "create": {
+    "status": 201,
+    "message": "Tugas berhasil dibuat dengan status TODO (fase DRAFT) dan menunggu Dual-Approval.",
+    "code": null
+  },
+  "task": {
+    "id": "01a2a378-3d20-729d-a252-a1aaa2faf0cb",
+    "task_code": "TSK-UJI-M12-2312",
+    "title": "Uji Bersama Minggu 12 E3-E4",
+    "status": "TODO",
+    "releaseState": "DRAFT",
+    "estimated_man_hours": "1.00",
+    "target_deadline": "2026-12-30T00:00:00.000000Z",
+    "assignee_id": null,
+    "assignee_name": null,
+    "created_at": "2026-12-23T15:14:55.000000Z"
+  },
+  "approvals": [
+    {
+      "id": "01a2a378-3d27-70d2-8240-6af25c6efe58",
+      "task_id": "01a2a378-3d20-729d-a252-a1aaa2faf0cb",
+      "role": "PROJECT_MANAGER",
+      "status": "PENDING",
+      "approver_id": null,
+      "approver_name": null,
+      "notes": null,
+      "actioned_at": null,
+      "created_at": "2026-12-23T15:14:55.000000Z",
+      "updated_at": "2026-12-23T15:14:55.000000Z"
+    },
+    {
+      "id": "01a2a378-3d25-7374-bad4-cb492f8e42af",
+      "task_id": "01a2a378-3d20-729d-a252-a1aaa2faf0cb",
+      "role": "TECHNICAL_LEAD",
+      "status": "PENDING",
+      "approver_id": null,
+      "approver_name": null,
+      "notes": null,
+      "actioned_at": null,
+      "created_at": "2026-12-23T15:14:55.000000Z",
+      "updated_at": "2026-12-23T15:14:55.000000Z"
+    }
+  ],
+  "assign_attempt": {
+    "status": 422,
+    "message": "Tugas masih berada pada fase DRAFT dan belum dapat ditugaskan sebelum disetujui rilis (Dual-Approval) oleh TL dan PM.",
+    "pic_id": "01929b4a-5f10-7a22-9d44-3c8f1b2e7a92",
+    "pic_name": "Dwi Saputra"
+  },
+  "tasks_after_count": 6,
+  "task_in_list": true,
+  "progress_after": {
+    "status": 200,
+    "data": {
+      "totalTasks": 6,
+      "completedTasks": 3,
+      "totalEstimatedManHours": 20.5,
+      "completedManHours": 18,
+      "progressPercentage": 87.8
+    }
+  }
+}

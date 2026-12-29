@@ -11,6 +11,7 @@ use App\Models\MomKickoff;
 use App\Models\ProjectPlan;
 use App\Services\AuditLogger;
 use App\Services\ProjectWorkflowService;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use RuntimeException;
 use Tests\TestCase;
@@ -196,11 +197,13 @@ class AuditLogPageAndCompleteAuditTest extends TestCase
         $this->assertFalse($initClear->after['isSaved']);
 
         // 2. SAVE_PLANNED_DATE (PM)
-        $this->postJson($url.'/planned-date', ['plannedDate' => '2026-10-19'], $this->authHeaders('corr-date'))->assertOk();
+        $nextMonday = Carbon::today('Asia/Jakarta')->next(Carbon::MONDAY);
+        $expectedH1 = $nextMonday->copy()->subDays(3)->format('Y-m-d');
+        $this->postJson($url.'/planned-date', ['plannedDate' => $nextMonday->format('Y-m-d')], $this->authHeaders('corr-date'))->assertOk();
         $dateLog = AuditLog::where('action', 'SAVE_PLANNED_DATE')->latest('occurred_at')->firstOrFail();
         $this->assertSame('project_plan', $dateLog->entity_type);
-        $this->assertSame('2026-10-19', $dateLog->after['plannedDate']);
-        $this->assertSame('2026-10-16', $dateLog->after['dueDateH1']);
+        $this->assertSame($nextMonday->format('Y-m-d'), $dateLog->after['plannedDate']);
+        $this->assertSame($expectedH1, $dateLog->after['dueDateH1']);
 
         // 3. SAVE_PROJECT_PLAN (BERHASIL pada approved project & DITOLAK BASELINE_NOT_APPROVED pada draft project)
         $this->postJson($url.'/project-plan-detail', [

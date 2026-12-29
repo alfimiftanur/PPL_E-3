@@ -1,0 +1,20 @@
+HTTP/1.1 401 Unauthorized
+Date: Mon, 21 Dec 2026 13:49:05 GMT
+Content-Type: application/json
+Transfer-Encoding: chunked
+Connection: keep-alive
+Server: cloudflare
+Nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+Cache-Control: no-cache, private
+X-Request-Id: 01a298dc-ef9f-712e-9a90-2337c9ba7805
+X-Correlation-Id: 01a298dc-ef9f-712e-9a90-2337c9ba7805
+Access-Control-Allow-Origin: *
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Referrer-Policy: strict-origin-when-cross-origin
+cf-cache-status: DYNAMIC
+Report-To: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=4l1HLZ1SkoDzzoubbBiPI5AoQO7of5A1WBz83ug7DqBKu7%2BQDzbrfrerSb1LbN3vMnHW%2B2lDNdRqi4mrurDr2U9K2REIxDrumIBKmdEpYWmOS5NIwZUCi%2FvhLqflv9%2BO5aHaD%2BG%2FTCm%2FqnMLGw%3D%3D"}]}
+CF-RAY: a6d7591f0b755feb-SIN
+alt-svc: h3=":443"; ma=86400
+
+{"code":"UNAUTHENTICATED","message":"Token tidak ada atau tidak valid."}

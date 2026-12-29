@@ -1,13 +1,14 @@
 openapi: 3.0.3
 info:
   title: E-3 Planning and Execution Readiness API
-  version: 0.5.3
+  version: 0.5.4
   description: >
     Kontrak API kelompok E-3 (Analisis, Baseline, dan Perencanaan Proyek), ERP PT. Anaheim Nimbus Universal.
     Memuat spesifikasi kesiapan eksekusi (E-4, API-K-E3-01), rujukan baseline dan target progres (E-5 dan D-3, API-K-E3-02),
     operasi Analisis Awal Proyek, alur Baseline (BR-01 kelengkapan matriks, BR-02 penguncian APPROVED dan revisi),
     matriks hak akses peran per endpoint, jejak audit (audit-logs), dan pelacakan X-Request-Id / X-Correlation-Id. Seluruh contoh adalah data fiktif.
     Change Log:
+    - v0.5.4: Validasi status intake D-1 sebelum simpan Analisis Awal dan Baseline sesuai keputusan KB-04 (hanya REGISTERED dengan active=true, poReceived tidak dicek; ISS-01); penambahan respons 422 PROJECT_NOT_READY_FOR_PLANNING dan 503 D1_UNREACHABLE pada POST initial-analysis dan POST baselines.
     - v0.5.3: Kompleksitas pada BaselineMatrixRow kini diturunkan otomatis dari estimasi jam TL pada Technical Plan (Q-02 / FTR-K-E3-06, BUG-INT-25: <= 8 LOW, <= 24 MEDIUM, <= 40 MEDIUM_HIGH, > 40 HIGH; null bila belum diestimasi atau baris Scope); field complexity pada BaselineMatrixRowInput ditandai deprecated dan diabaikan; catatan dukungan header X-Correlation-Id selain X-Request-Id.
     - v0.5.2: Penyelarasan seeder projectId kedua dengan D-1 (4568 -> 4002); perubahan tipe change_request_id menjadi CHAR(36) UUID v7 dengan validasi UUID v7; aturan wajib reason saat changeRequestId diisi (revisi CR E-5); pelonggaran batas panjang reason menjadi 65535 byte (TEXT).
     - v0.5.1: Penambahan field opsional complexity (LOW, MEDIUM, MEDIUM_HIGH, HIGH, nullable) pada BaselineMatrixRowInput dan respons matriks baseline (BUG-14); ringkasan complexityCounts pada snapshot audit.
@@ -67,6 +68,8 @@ paths:
         Bila data belum ada, mencatat analisis baru (Buat, B-01).
         Bila data sudah ada, memperbarui kondisi tanpa mengubah analysisId, projectId, createdBy, dan createdAt (Ubah, B-03).
         Validasi menolak field yang kosong dengan kode 422 VALIDATION_ERROR (B-06).
+        Pada mode D1_MODE=real, status intake proyek dari D-1 diperiksa lebih dulu (KB-04 / ISS-01): hanya REGISTERED dengan active=true yang diizinkan;
+        status lain ditolak 422 PROJECT_NOT_READY_FOR_PLANNING, dan bila D-1 tidak dapat dihubungi dengan kebijakan blokir ditolak 503 D1_UNREACHABLE.
       security:
         - bearerAuth: []
       parameters:
@@ -127,7 +130,31 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
-          $ref: '#/components/responses/ValidationError'
+          description: Isian wajib belum terpenuhi (VALIDATION_ERROR) atau status intake D-1 belum diizinkan untuk perencanaan (PROJECT_NOT_READY_FOR_PLANNING).
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ValidationError'
+                  - $ref: '#/components/schemas/IntakeNotReadyError'
+              examples:
+                validationError:
+                  summary: Field wajib kosong (VALIDATION_ERROR)
+                  value:
+                    code: VALIDATION_ERROR
+                    message: Isian wajib belum terpenuhi.
+                    errors:
+                      projectCondition: Kondisi awal wajib diisi.
+                intakeNotReady:
+                  summary: Status intake D-1 belum diizinkan (PROJECT_NOT_READY_FOR_PLANNING)
+                  value:
+                    code: PROJECT_NOT_READY_FOR_PLANNING
+                    message: 'Proyek belum dapat direncanakan karena status intake D-1 saat ini UNDER_REVIEW (tidak aktif). Status yang diizinkan: REGISTERED (aktif).'
+                    intakeStatus: UNDER_REVIEW
+                    active: false
+                    allowedStatuses: [REGISTERED]
+        '503':
+          $ref: '#/components/responses/D1Unreachable'
     delete:
       operationId: clearInitialAnalysis
       tags: [initial-analysis]
@@ -186,6 +213,8 @@ paths:
         kunci matriks yang tidak dikirim tidak diubah.
         Menghitung isComplete secara otomatis sesuai BR-01 (ketiga matriks minimal 1 baris dengan module tidak kosong).
         Bila baseline versi terbaru sudah APPROVED, permintaan ditolak dengan 409 BASELINE_LOCKED.
+        Pada mode D1_MODE=real, status intake proyek dari D-1 diperiksa lebih dulu (KB-04 / ISS-01): hanya REGISTERED dengan active=true yang diizinkan;
+        status lain ditolak 422 PROJECT_NOT_READY_FOR_PLANNING, dan bila D-1 tidak dapat dihubungi dengan kebijakan blokir ditolak 503 D1_UNREACHABLE.
       security:
         - bearerAuth: []
       parameters:
@@ -237,7 +266,31 @@ paths:
                 baselineId: 01938a2e-5c1b-7d44-9f0a-2b6c8e1d4a77
                 version: 1
         '422':
-          $ref: '#/components/responses/ValidationError'
+          description: Isian tidak valid (VALIDATION_ERROR) atau status intake D-1 belum diizinkan untuk perencanaan (PROJECT_NOT_READY_FOR_PLANNING).
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ValidationError'
+                  - $ref: '#/components/schemas/IntakeNotReadyError'
+              examples:
+                validationError:
+                  summary: Input tidak valid (VALIDATION_ERROR)
+                  value:
+                    code: VALIDATION_ERROR
+                    message: Isian wajib belum terpenuhi.
+                    errors:
+                      matrices: Struktur matriks tidak valid.
+                intakeNotReady:
+                  summary: Status intake D-1 belum diizinkan (PROJECT_NOT_READY_FOR_PLANNING)
+                  value:
+                    code: PROJECT_NOT_READY_FOR_PLANNING
+                    message: 'Proyek belum dapat direncanakan karena status intake D-1 saat ini UNDER_REVIEW (tidak aktif). Status yang diizinkan: REGISTERED (aktif).'
+                    intakeStatus: UNDER_REVIEW
+                    active: false
+                    allowedStatuses: [REGISTERED]
+        '503':
+          $ref: '#/components/responses/D1Unreachable'
 
   /api/v1/projects/{projectId}/baselines/approve:
     post:
@@ -1060,6 +1113,19 @@ components:
           type: array
           items: {type: string, enum: [scope, deliverable, timeline]}
 
+    IntakeNotReadyError:
+      type: object
+      required: [code, message, intakeStatus, active, allowedStatuses]
+      properties:
+        code: {type: string, example: PROJECT_NOT_READY_FOR_PLANNING}
+        message: {type: string, example: 'Proyek belum dapat direncanakan karena status intake D-1 saat ini UNDER_REVIEW (tidak aktif). Status yang diizinkan: REGISTERED (aktif).'}
+        intakeStatus: {type: string, nullable: true, example: UNDER_REVIEW}
+        active: {type: boolean, nullable: true, example: false}
+        allowedStatuses:
+          type: array
+          items: {type: string}
+          example: [REGISTERED]
+
     AuditLogItem:
       type: object
       properties:
@@ -1093,7 +1159,7 @@ components:
           example: e3-project-baseline
         version:
           type: string
-          example: 0.5.2
+          example: 0.5.4
 
     BaselineRevisionInput:
       type: object
@@ -1163,3 +1229,9 @@ components:
         application/json:
           schema: {$ref: '#/components/schemas/Error'}
           example: {code: DEPENDENCY_UNAVAILABLE, message: Validasi dependensi gagal. Coba lagi.}
+    D1Unreachable:
+      description: Status intake proyek tidak dapat diverifikasi karena layanan D-1 tidak dapat dihubungi dan kebijakan E3_INTAKE_ON_D1_UNREACHABLE bernilai block.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {code: D1_UNREACHABLE, message: 'Status intake proyek tidak dapat diverifikasi karena layanan D-1 tidak dapat dihubungi (D1_UNREACHABLE).'}

@@ -47,7 +47,7 @@ class IntegrationContractAndFixesTest extends TestCase
             ->assertExactJson([
                 'status' => 'ok',
                 'service' => 'e3-project-baseline',
-                'version' => '0.5.3',
+                'version' => '0.5.4',
             ]);
 
         $this->assertNotEmpty($response->headers->get('X-Request-Id'));

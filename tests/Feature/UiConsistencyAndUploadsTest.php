@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Baseline;
 use App\Models\Kickoff;
 use App\Models\MomKickoff;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -108,6 +109,9 @@ class UiConsistencyAndUploadsTest extends TestCase
         Storage::fake('public');
 
         $url = '/api/v1/projects/'.self::READY_PROJECT_ID.'/mom-kickoff';
+        // ISS-09: MoM COMPLETED terkunci; set ke IN_PROGRESS untuk menguji alur upload berkas sah
+        $seedKickoff = Kickoff::where('project_id', self::READY_PROJECT_ID)->latest('kickoff_id')->firstOrFail();
+        MomKickoff::where('kickoff_id', $seedKickoff->kickoff_id)->update(['status' => 'IN_PROGRESS', 'completed_at' => null]);
 
         // Ekstensi terlarang ditolak 422
         $badFile = UploadedFile::fake()->create('malicious.exe', 50);
@@ -180,12 +184,14 @@ class UiConsistencyAndUploadsTest extends TestCase
         $this->assertMatchesRegularExpression('/type="date"[^>]*id="plannedDateInput"/s', $html);
         $this->assertDoesNotMatchRegularExpression('/type="text"[^>]*id="plannedDateInput"/s', $html);
 
+        $nextMonday = Carbon::today('Asia/Jakarta')->next(Carbon::MONDAY);
+        $expectedH1 = $nextMonday->copy()->subDays(3)->format('Y-m-d');
         $this->postJson('/api/v1/projects/'.self::READY_PROJECT_ID.'/planned-date', [
-            'plannedDate' => '2026-10-26',
+            'plannedDate' => $nextMonday->format('Y-m-d'),
         ], $this->authHeaders())
             ->assertOk()
-            ->assertJsonPath('projectPlan.plannedDate', '2026-10-26')
-            ->assertJsonPath('projectPlan.dueDateH1', '2026-10-23')
+            ->assertJsonPath('projectPlan.plannedDate', $nextMonday->format('Y-m-d'))
+            ->assertJsonPath('projectPlan.dueDateH1', $expectedH1)
             ->assertJsonPath('projectPlan.dueDayName', 'Jumat');
     }
 
@@ -296,6 +302,9 @@ class UiConsistencyAndUploadsTest extends TestCase
         Storage::fake('public');
 
         $url = '/api/v1/projects/'.self::READY_PROJECT_ID.'/mom-kickoff';
+        // ISS-09: MoM COMPLETED terkunci; set ke IN_PROGRESS untuk menguji alur upload berkas sah
+        $seedKickoff = Kickoff::where('project_id', self::READY_PROJECT_ID)->latest('kickoff_id')->firstOrFail();
+        MomKickoff::where('kickoff_id', $seedKickoff->kickoff_id)->update(['status' => 'IN_PROGRESS', 'completed_at' => null]);
         $pdfBytes = "%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n";
         $tmpPhp = tempnam(sys_get_temp_dir(), 'e3php');
         $tmpHtml = tempnam(sys_get_temp_dir(), 'e3htm');

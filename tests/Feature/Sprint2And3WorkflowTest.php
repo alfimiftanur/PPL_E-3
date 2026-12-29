@@ -241,6 +241,48 @@ class Sprint2And3WorkflowTest extends TestCase
         $this->assertSame('COMPLETED', $auditLog->before['status'] ?? null);
         $this->assertSame('COMPLETED', $auditLog->after['status'] ?? null);
 
+        // Simpan ulang dengan completeKickoff=true setelah COMPLETED -> wajib ditolak 409 & data tidak berubah (ISS-09)
+        $momBeforeLock = \App\Models\Kickoff::where('project_id', self::APPROVED_PROJECT_ID)
+            ->latest('kickoff_id')
+            ->firstOrFail();
+        $momRowBefore = \App\Models\MomKickoff::where('kickoff_id', $momBeforeLock->kickoff_id)
+            ->latest('mom_id')
+            ->firstOrFail();
+        $approvalsBefore = \App\Models\KickoffApproval::where('mom_id', $momRowBefore->mom_id)
+            ->orderBy('participant_name')
+            ->pluck('participant_name')
+            ->all();
+
+        $this->postJson($url.'/mom-kickoff', [
+            'momAttachment' => 'MoM_Overwrite_Completed.pdf',
+            'approvals' => [
+                ['participantName' => 'Stakeholder Palsu', 'participantRole' => 'PM', 'isApproved' => true],
+            ],
+            'completeKickoff' => true,
+        ], array_merge($this->authHeaders(), ['X-Request-Id' => 'corr-mom-complete-409']))
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'KICKOFF_ALREADY_COMPLETED');
+
+        $momRowAfter = \App\Models\MomKickoff::where('mom_id', $momRowBefore->mom_id)->firstOrFail();
+        $approvalsAfter = \App\Models\KickoffApproval::where('mom_id', $momRowBefore->mom_id)
+            ->orderBy('participant_name')
+            ->pluck('participant_name')
+            ->all();
+
+        $this->assertSame($momRowBefore->mom_attachment, $momRowAfter->mom_attachment);
+        $this->assertSame($approvalsBefore, $approvalsAfter);
+        $this->assertSame(
+            $momRowBefore->completed_at?->toIso8601String(),
+            $momRowAfter->completed_at?->toIso8601String()
+        );
+
+        $completeRejectLog = AuditLog::where('correlation_id', 'corr-mom-complete-409')->latest('event_id')->firstOrFail();
+        $this->assertSame('COMPLETE_KICKOFF', $completeRejectLog->action);
+        $this->assertSame('DITOLAK', $completeRejectLog->result);
+        $this->assertSame('KICKOFF_ALREADY_COMPLETED', $completeRejectLog->reason);
+        $this->assertSame('COMPLETED', $completeRejectLog->before['status'] ?? null);
+        $this->assertSame('COMPLETED', $completeRejectLog->after['status'] ?? null);
+
         // Halaman MoM menyembunyikan tombol Simpan Progres MoM saat kickoff sudah selesai
         $html = $this->get('/projects/mom-kickoff?projectId='.self::APPROVED_PROJECT_ID)
             ->assertOk()
