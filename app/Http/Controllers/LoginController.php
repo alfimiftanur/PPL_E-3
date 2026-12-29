@@ -90,6 +90,7 @@ class LoginController extends Controller
         $request->session()->put('f1', [
             'jwt' => $token,
             'accountId' => (string) ($payload['accountId'] ?? ''),
+            'employeeId' => (string) ($payload['employeeId'] ?? ($result['data']['account']['employeeId'] ?? '')),
             'roleCode' => $role,
             'name' => (string) ($result['data']['account']['name'] ?? ''),
             'expiresAt' => isset($payload['exp']) && is_numeric($payload['exp']) ? (int) $payload['exp'] : null,

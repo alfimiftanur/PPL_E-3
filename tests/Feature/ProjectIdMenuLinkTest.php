@@ -90,4 +90,39 @@ class ProjectIdMenuLinkTest extends TestCase
 
         $this->get('/projects/baseline-setup?projectId=123')->assertStatus(400);
     }
+
+    public function test_header_memiliki_dropdown_pemilih_dan_mempertahankan_project_id_baru_dari_d1(): void
+    {
+        $newId = '01924b1e-7f32-7a81-9b12-45e8a1239999';
+        config([
+            'services.auth.mock_role' => 'PM',
+            'services.d1.mode' => 'real',
+            'services.d1.base_url' => 'http://d1.test/api/v1',
+        ]);
+
+        \Illuminate\Support\Facades\Http::fake([
+            'd1.test/api/v1/projects/'.$newId => \Illuminate\Support\Facades\Http::response([
+                'projectId' => $newId,
+                'canonicalCode' => '202699',
+                'projectName' => 'Proyek Baru Pemilih',
+                'clientName' => 'PT Uji Pemilih',
+                'status' => 'REGISTERED',
+                'active' => true,
+            ], 200),
+        ]);
+
+        $html = $this->get('/projects/baseline-setup?projectId='.$newId)
+            ->assertOk()
+            ->assertSee('id="btnProjectSwitcher"', false)
+            ->assertSee('id="projectSwitcherPanel"', false)
+            ->assertSee('Proyek Baru Pemilih')
+            ->getContent();
+
+        $links = $this->linkProyek($html);
+        $this->assertGreaterThanOrEqual(11, count($links));
+        foreach ($links as $href) {
+            parse_str(parse_url($href, PHP_URL_QUERY) ?? '', $query);
+            $this->assertSame($newId, $query['projectId'] ?? null, "Link tidak membawa projectId baru: {$href}");
+        }
+    }
 }

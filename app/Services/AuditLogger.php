@@ -245,6 +245,7 @@ class AuditLogger
             'SAVE_KICKOFF_AGENDA' => 'Simpan agenda dan materi kickoff',
             'SAVE_MOM' => 'Simpan progres MoM',
             'COMPLETE_KICKOFF' => 'Tetapkan kickoff selesai',
+            'REGISTER_PROJECT' => 'Daftarkan proyek dari D-1',
             'ACCESS_DENIED' => 'Akses ditolak',
         ];
     }
@@ -282,6 +283,7 @@ class AuditLogger
             'technical_plan' => 'Technical plan',
             'project_plan' => 'Project plan',
             'initial_analysis' => 'Analisis awal',
+            'project' => 'Proyek',
             'authorization' => 'Otorisasi',
         ];
     }
