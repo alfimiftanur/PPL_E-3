@@ -1,0 +1,4 @@
+{
+    "code": "INVALID_PLANNED_DATE",
+    "message": "Tanggal rencana tidak boleh sebelum hari ini (2026-12-29 WIB)."
+}
