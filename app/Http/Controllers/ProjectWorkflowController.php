@@ -406,6 +406,10 @@ class ProjectWorkflowController extends ProjectEndpoint
             return $error;
         }
 
+        if ($intakeError = $this->guardIntakeForPlanning($request, $projectId, 'APPROVE_BASELINE', 'baseline')) {
+            return $intakeError;
+        }
+
         $result = $this->workflow->approveBaseline($projectId, $this->auditContext($request));
         $payload = $result['payload'];
 
@@ -420,6 +424,10 @@ class ProjectWorkflowController extends ProjectEndpoint
     {
         if ($error = $this->guard($projectId)) {
             return $error;
+        }
+
+        if ($intakeError = $this->guardIntakeForPlanning($request, $projectId, 'CREATE_BASELINE_REVISION', 'baseline')) {
+            return $intakeError;
         }
 
         $rawChangeRequestId = $request->input('changeRequestId');
