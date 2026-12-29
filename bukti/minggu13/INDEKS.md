@@ -53,10 +53,18 @@ Dokumen ini berisi daftar seluruh bukti pengujian Minggu 13 (`UAT-00`, `DEMO-03A
 | B-32 | `DEMO-03C/A2_lokal-pm-initial-analysis-422.txt` | DEMO-03C (lokal) | `PM` simpan analisis `...4002` (`UNDER_REVIEW`) ditolak `422 PROJECT_NOT_READY_FOR_PLANNING` (`76695c4`, 29 Des 2026; dilengkapi `overview` sebelum/sesudah identik & `audit-logs`) | Rafi |
 | B-33 | `DEMO-03C/B5_lokal-simpan-d1-pulih-200.txt` | DEMO-03C (lokal) | D-1 hidup kembali: simpan ulang analisis `...4567` berhasil `200 OK` (`76695c4`, 29 Des 2026) | Rafi |
 | B-34 | `DEMO-03C/B6_lokal-audit-logs.json` | DEMO-03C (lokal) | Jejak audit `...4567`: `SAVE_INITIAL_ANALYSIS` `BERHASIL` tercatat 1 kali (`lokal-bbd7d803-b5`) setelah penolakan `D1_UNREACHABLE` (`76695c4`, 29 Des 2026) | Rafi |
+| B-35 | `ISS-08/ISS-08_step1_cek-tanggal-awal.json` | Uji ulang `ISS-08` | Kondisi awal tanggal rencana proyek (`845e986`, di server) | Aditya |
+| B-36 | `ISS-08/ISS-08_step2_tanggal-kemarin-422.json` | Uji ulang `ISS-08` | Simpan tanggal rencana lewat (kemarin) ditolak `422` (`845e986`, di server) | Aditya |
+| B-37 | `ISS-08/ISS-08_step3_tanggal-tetap.json` | Uji ulang `ISS-08` | Tanggal rencana sesudah percobaan tetap tidak berubah (`845e986`, di server) | Aditya |
+| B-38 | `ISS-09/ISS-09_step1_kickoff-completed.json` | Uji ulang `ISS-09` | Kondisi awal MoM kickoff berstatus `COMPLETED` (`c47cb23`, di lokal) | Aditya |
+| B-39 | `ISS-09/ISS-09_step2_ubah-mom-ditolak-409.json` | Uji ulang `ISS-09` | Percobaan ubah MoM setelah `COMPLETED` ditolak `409` (`c47cb23`, di lokal) | Aditya |
+| B-40 | `ISS-09/ISS-09_step3_mom-tetap.json` | Uji ulang `ISS-09` | Data MoM kickoff sesudah percobaan tetap tidak berubah (`c47cb23`, di lokal) | Aditya |
+| B-41 | `ISS-09/ISS-09_step4_audit-log.json` | Uji ulang `ISS-09` | *(Menunggu pembaruan audit log yang diperbaiki)* Jejak audit penolakan perubahan MoM `COMPLETED` | Aditya |
+| B-42 | `diagram/Diagram_Integrasi_Alur3_E3_M13.png` | Dokumentasi Alur 3 | Diagram integrasi Alur 3 (`D-1 -> E-3 -> E-4 -> E-5`) Minggu 13 | Aditya |
 
 ## Bukti yang menyusul
 
-- Bukti `#52` dan `#53` (Aditya)
+- Bukti `#52` dan `#53` (Aditya — `ISS-09_step4_audit-log.json` menunggu audit log yang diperbaiki)
 - `DEMO-03A` (Alfi)
 - `DEMO-03B` di server (Aufa)
-- `DEMO-03C` hasil eksekusi & bukti lokal/server (Rafi)
+- `DEMO-03C` hasil eksekusi di server & `C2`/`C3` (Rafi)
