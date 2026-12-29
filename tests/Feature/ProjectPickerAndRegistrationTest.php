@@ -346,4 +346,61 @@ class ProjectPickerAndRegistrationTest extends TestCase
             ->assertStatus(404)
             ->assertJsonPath('code', 'PROJECT_NOT_FOUND');
     }
+
+    public function test_employee_and_restricted_roles_cannot_access_project_options_or_see_switcher(): void
+    {
+        Http::fake();
+
+        // EMPLOYEE ditolak 403 dan D-1 tidak dipanggil
+        config(['services.auth.mock_role' => 'EMPLOYEE']);
+        $this->getJson('/projects/options')
+            ->assertStatus(403)
+            ->assertJsonPath('code', 'FORBIDDEN')
+            ->assertJsonPath('permission', 'plan.read');
+
+        $this->assertSame(1, AuditLog::where('action', 'ACCESS_DENIED')
+            ->where('actor_role', 'EMPLOYEE')
+            ->where('reason', 'FORBIDDEN')
+            ->count());
+
+        // TW juga tidak punya izin plan.read
+        config(['services.auth.mock_role' => 'TW']);
+        $this->getJson('/projects/options')
+            ->assertStatus(403)
+            ->assertJsonPath('code', 'FORBIDDEN')
+            ->assertJsonPath('permission', 'plan.read');
+
+        Http::assertNothingSent();
+
+        // Header untuk EMPLOYEE menampilkan nama proyek teks biasa tanpa dropdown pemilih
+        config(['services.auth.mock_role' => 'EMPLOYEE']);
+        $this->get('/projects/raci-matrix')
+            ->assertOk()
+            ->assertSee('Implementasi Sistem ERP Cloud Phase 1')
+            ->assertDontSee('id="btnProjectSwitcher"', false)
+            ->assertDontSee('id="projectSwitcherPanel"', false);
+
+        // COO punya izin plan.read sehingga tetap boleh memuat opsi proyek
+        config(['services.auth.mock_role' => 'COO']);
+        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::fake([
+            'd1.test/api/v1/projects*' => Http::response([
+                'data' => [
+                    [
+                        'projectId' => self::NEW_REGISTERED_ID,
+                        'projectName' => 'Proyek untuk COO',
+                        'clientName' => 'PT Klien COO',
+                        'status' => 'REGISTERED',
+                        'active' => true,
+                    ],
+                ],
+                'meta' => ['total' => 1],
+            ], 200),
+        ]);
+
+        $this->getJson('/projects/options')
+            ->assertOk()
+            ->assertJsonPath('source', 'd1')
+            ->assertJsonPath('options.0.projectName', 'Proyek untuk COO');
+    }
 }

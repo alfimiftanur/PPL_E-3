@@ -247,33 +247,40 @@
                 </span>
 
                 @isset($state['project']['projectName'])
-                    <div class="relative hidden md:block" id="projectSwitcherWrap">
-                        <button type="button" id="btnProjectSwitcher"
-                                aria-haspopup="listbox" aria-expanded="false"
-                                title="{{ $state['project']['projectId'] }}"
-                                class="inline-flex items-center gap-1.5 max-w-[280px] px-2.5 py-1 rounded-lg border border-transparent hover:border-nimbus-border hover:bg-slate-50 text-[12.5px] font-medium text-[#334155] transition-colors">
-                            <span class="truncate">{{ $state['project']['projectName'] }}</span>
-                            <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                <polyline points="6 9 12 15 18 9"/>
-                            </svg>
-                        </button>
+                    @if($canMenu('plan.read'))
+                        <div class="relative hidden md:block" id="projectSwitcherWrap">
+                            <button type="button" id="btnProjectSwitcher"
+                                    aria-haspopup="listbox" aria-expanded="false"
+                                    title="{{ $state['project']['projectId'] }}"
+                                    class="inline-flex items-center gap-1.5 max-w-[280px] px-2.5 py-1 rounded-lg border border-transparent hover:border-nimbus-border hover:bg-slate-50 text-[12.5px] font-medium text-[#334155] transition-colors">
+                                <span class="truncate">{{ $state['project']['projectName'] }}</span>
+                                <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="6 9 12 15 18 9"/>
+                                </svg>
+                            </button>
 
-                        <div id="projectSwitcherPanel" hidden
-                             class="hidden absolute left-0 mt-2 w-[360px] max-w-[90vw] rounded-xl bg-white border border-nimbus-border shadow-[0_16px_40px_-10px_rgba(15,23,42,0.18)] z-50 overflow-hidden">
-                            <div class="p-3 border-b border-nimbus-border bg-[#f8fafc]">
-                                <div class="flex items-center justify-between gap-2 mb-2">
-                                    <span class="text-[11px] font-bold tracking-wider uppercase text-nimbus-muted">Pilih Proyek</span>
-                                    <span id="projectSwitcherSource" class="font-mono text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-700">memuat...</span>
+                            <div id="projectSwitcherPanel" hidden
+                                 class="hidden absolute left-0 mt-2 w-[360px] max-w-[90vw] rounded-xl bg-white border border-nimbus-border shadow-[0_16px_40px_-10px_rgba(15,23,42,0.18)] z-50 overflow-hidden">
+                                <div class="p-3 border-b border-nimbus-border bg-[#f8fafc]">
+                                    <div class="flex items-center justify-between gap-2 mb-2">
+                                        <span class="text-[11px] font-bold tracking-wider uppercase text-nimbus-muted">Pilih Proyek</span>
+                                        <span id="projectSwitcherSource" class="font-mono text-[10.5px] font-semibold px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-700">memuat...</span>
+                                    </div>
+                                    <input type="search" id="projectSwitcherSearch" placeholder="Cari nama proyek atau klien..."
+                                           class="w-full rounded-lg border border-[#dce4f0] bg-white px-3 py-1.5 text-[12.5px] text-nimbus-ink focus:outline-none focus:border-nimbus-primary" />
+                                    <p id="projectSwitcherWarning" class="hidden mt-2 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2 py-1"></p>
                                 </div>
-                                <input type="search" id="projectSwitcherSearch" placeholder="Cari nama proyek atau klien..."
-                                       class="w-full rounded-lg border border-[#dce4f0] bg-white px-3 py-1.5 text-[12.5px] text-nimbus-ink focus:outline-none focus:border-nimbus-primary" />
-                                <p id="projectSwitcherWarning" class="hidden mt-2 text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-2 py-1"></p>
-                            </div>
-                            <div id="projectSwitcherList" role="listbox" class="max-h-[300px] overflow-y-auto divide-y divide-[#f1f5f9]">
-                                <div class="px-4 py-5 text-center text-[12px] text-nimbus-muted">Buka dropdown untuk memuat daftar proyek.</div>
+                                <div id="projectSwitcherList" role="listbox" class="max-h-[300px] overflow-y-auto divide-y divide-[#f1f5f9]">
+                                    <div class="px-4 py-5 text-center text-[12px] text-nimbus-muted">Buka dropdown untuk memuat daftar proyek.</div>
+                                </div>
                             </div>
                         </div>
-                    </div>
+                    @else
+                        <span class="hidden md:inline truncate max-w-[260px] text-[12.5px] text-[#475569]"
+                              title="{{ $state['project']['projectId'] }}">
+                            {{ $state['project']['projectName'] }}
+                        </span>
+                    @endif
                 @endisset
             </div>
 
