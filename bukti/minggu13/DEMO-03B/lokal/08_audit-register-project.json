@@ -1,0 +1,32 @@
+{
+    "projectId": "01a2c0c3-30e0-7605-af21-c95ac4c5e2a4",
+    "count": 1,
+    "auditLogs": [
+        {
+            "eventId": "01a2c0c3-7c04-7265-9fa2-71d83c64860b",
+            "occurredAt": "2026-12-29T14:46:06+07:00",
+            "service": "e3-project-baseline",
+            "serviceVersion": "0.5.4",
+            "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+            "actorRole": "PM",
+            "action": "REGISTER_PROJECT",
+            "entityType": "project",
+            "entityId": "01a2c0c3-30e0-7605-af21-c95ac4c5e2a4",
+            "projectId": "01a2c0c3-30e0-7605-af21-c95ac4c5e2a4",
+            "result": "BERHASIL",
+            "reason": null,
+            "before": null,
+            "after": {
+                "projectId": "01a2c0c3-30e0-7605-af21-c95ac4c5e2a4",
+                "canonicalCode": "202602",
+                "projectName": "Uji Integrasi DEMO-03B Lokal",
+                "clientName": "PT Maju Jaya",
+                "intakeStatus": "REGISTERED",
+                "active": true
+            },
+            "correlationId": "01a2c0c3-7b1c-7367-a2c7-afe8b8f86585",
+            "requestMethod": "GET",
+            "requestPath": "/projects/initial-analysis"
+        }
+    ]
+}
