@@ -47,6 +47,7 @@ class ProjectWorkflowController extends ProjectEndpoint
             'state' => $state,
             'd1' => $d1,
             'intakeCheck' => $intakeCheck,
+            'projectExists' => $this->data->exists($projectId),
             'canWrite' => $this->hasPermission($request, 'plan.write'),
         ]);
     }

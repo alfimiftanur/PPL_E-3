@@ -32,6 +32,9 @@
         $intakeBlockReason = $intakeCheck['message'] ?? null;
         $intakeWarning = $intakeCheck['warning'] ?? null;
         $intakeStatusLabel = $intakeCheck['intakeStatus'] ?? $projectStatus;
+        $projectNotFound = ! ($projectExists ?? true)
+            || (($d1['code'] ?? null) === 'PROJECT_NOT_FOUND')
+            || (($intakeCheck['code'] ?? null) === 'PROJECT_NOT_FOUND');
     @endphp
 
     <!-- PAGE HEADER -->
@@ -186,6 +189,36 @@
         </div>
     </section>
 
+    @if ($projectNotFound)
+        <!-- PROJECT NOT FOUND BANNER (ISS-12) -->
+        <section id="projectNotFoundBanner" class="bg-white border border-red-200 rounded-xl p-6 mt-5 shadow-card" role="alert">
+            <div class="flex items-start gap-4">
+                <div class="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+                        <line x1="12" y1="9" x2="12" y2="13"/>
+                        <line x1="12" y1="17" x2="12.01" y2="17"/>
+                    </svg>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-red-100 text-red-700 font-mono text-[11px] font-bold">
+                        PROJECT_NOT_FOUND
+                    </span>
+                    <h2 class="mt-2.5 text-[16px] sm:text-[18px] font-display font-extrabold text-nimbus-ink tracking-tight">
+                        Proyek Tidak Ditemukan
+                    </h2>
+                    <p class="mt-1.5 text-[13px] text-nimbus-slate leading-relaxed">
+                        Data proyek dengan ID <span class="font-mono font-semibold text-nimbus-ink break-all">{{ $val($projectIdValue) }}</span> tidak ditemukan di sistem. Formulir Analisis Awal disembunyikan karena proyek belum terdaftar.
+                    </p>
+                    <div class="mt-4">
+                        <a href="{{ route('projects.initial-analysis') }}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-nimbus-primary hover:bg-nimbus-primaryHover text-white text-[13px] font-semibold shadow-xs transition-colors">
+                            <span>Buka Proyek Default</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    @else
     <!-- INFORMATION BANNER -->
     <div id="infoBanner" class="bg-[#eef4ff] border border-[#cfe0ff] rounded-xl px-5 py-4 mt-5 flex items-start gap-3.5">
         <div class="w-8 h-8 rounded-lg bg-white border border-[#dbeafe] flex items-center justify-center shrink-0 text-nimbus-primary mt-0.5">
@@ -312,6 +345,7 @@
             </div>
         </form>
     </section>
+    @endif
 @endsection
 
 @push('scripts')
@@ -334,6 +368,7 @@
         const btnClearForm = document.getElementById('btnClearForm');
         const btnSaveAnalysis = document.getElementById('btnSaveAnalysis');
         const form = document.getElementById('analysisForm');
+        if (!form) return;
 
         function updateCounter(input, label) {
             label.textContent = input.value.length + ' karakter';
