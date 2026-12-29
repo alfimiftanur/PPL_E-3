@@ -1,13 +1,14 @@
 openapi: 3.0.3
 info:
   title: E-3 Planning and Execution Readiness API
-  version: 0.5.4
+  version: 0.5.5
   description: >
     Kontrak API kelompok E-3 (Analisis, Baseline, dan Perencanaan Proyek), ERP PT. Anaheim Nimbus Universal.
     Memuat spesifikasi kesiapan eksekusi (E-4, API-K-E3-01), rujukan baseline dan target progres (E-5 dan D-3, API-K-E3-02),
     operasi Analisis Awal Proyek, alur Baseline (BR-01 kelengkapan matriks, BR-02 penguncian APPROVED dan revisi),
     matriks hak akses peran per endpoint, jejak audit (audit-logs), dan pelacakan X-Request-Id / X-Correlation-Id. Seluruh contoh adalah data fiktif.
     Change Log:
+    - v0.5.5: Penambahan pemeriksaan status intake D-1 pada POST baselines/approve dan POST baselines/revisions (BUG-02 / sisa ISS-01); penambahan respons 422 PROJECT_NOT_READY_FOR_PLANNING dan 503 D1_UNREACHABLE pada kedua endpoint.
     - v0.5.4: Validasi status intake D-1 sebelum simpan Analisis Awal dan Baseline sesuai keputusan KB-04 (hanya REGISTERED dengan active=true, poReceived tidak dicek; ISS-01); penambahan respons 422 PROJECT_NOT_READY_FOR_PLANNING dan 503 D1_UNREACHABLE pada POST initial-analysis dan POST baselines.
     - v0.5.3: Kompleksitas pada BaselineMatrixRow kini diturunkan otomatis dari estimasi jam TL pada Technical Plan (Q-02 / FTR-K-E3-06, BUG-INT-25: <= 8 LOW, <= 24 MEDIUM, <= 40 MEDIUM_HIGH, > 40 HIGH; null bila belum diestimasi atau baris Scope); field complexity pada BaselineMatrixRowInput ditandai deprecated dan diabaikan; catatan dukungan header X-Correlation-Id selain X-Request-Id.
     - v0.5.2: Penyelarasan seeder projectId kedua dengan D-1 (4568 -> 4002); perubahan tipe change_request_id menjadi CHAR(36) UUID v7 dengan validasi UUID v7; aturan wajib reason saat changeRequestId diisi (revisi CR E-5); pelonggaran batas panjang reason menjadi 65535 byte (TEXT).
@@ -300,6 +301,8 @@ paths:
       description: >
         Memvalidasi kelengkapan ketiga matriks (BR-01). Bila belum lengkap, ditolak 422 BASELINE_INCOMPLETE.
         Bila versi terbaru sudah APPROVED, ditolak 409 BASELINE_ALREADY_APPROVED.
+        Bila D1_MODE=real, status intake proyek di D-1 juga diverifikasi sesuai keputusan KB-04 (hanya REGISTERED dengan active=true);
+        status lain ditolak 422 PROJECT_NOT_READY_FOR_PLANNING, dan bila D-1 tidak dapat dihubungi dengan kebijakan blokir ditolak 503 D1_UNREACHABLE.
         Saat disetujui, status berubah menjadi APPROVED, approvedBy diisi accountId JWT F-1 (atau mock-user pada mode mock),
         approvedAt memakai waktu server, dan item baseline untuk E-5 dibentuk ke tabel baseline_items.
       security:
@@ -348,18 +351,33 @@ paths:
                 baselineId: 01938a2e-5c1b-7d44-9f0a-2b6c8e1d4a77
                 version: 1
         '422':
-          description: Baseline belum lengkap (BR-01 tidak terpenuhi).
+          description: Baseline belum lengkap (BR-01 tidak terpenuhi) atau status intake D-1 belum diizinkan untuk perencanaan (PROJECT_NOT_READY_FOR_PLANNING).
           headers:
             X-Request-Id:
               $ref: '#/components/headers/XRequestId'
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/BaselineIncompleteError'
-              example:
-                code: BASELINE_INCOMPLETE
-                message: Baseline belum lengkap.
-                missingMatrices: [timeline]
+                oneOf:
+                  - $ref: '#/components/schemas/BaselineIncompleteError'
+                  - $ref: '#/components/schemas/IntakeNotReadyError'
+              examples:
+                baselineIncomplete:
+                  summary: Baseline belum lengkap (BASELINE_INCOMPLETE)
+                  value:
+                    code: BASELINE_INCOMPLETE
+                    message: Baseline belum lengkap.
+                    missingMatrices: [timeline]
+                intakeNotReady:
+                  summary: Status intake D-1 belum diizinkan (PROJECT_NOT_READY_FOR_PLANNING)
+                  value:
+                    code: PROJECT_NOT_READY_FOR_PLANNING
+                    message: 'Proyek belum dapat direncanakan karena status intake D-1 saat ini UNDER_REVIEW (tidak aktif). Status yang diizinkan: REGISTERED (aktif).'
+                    intakeStatus: UNDER_REVIEW
+                    active: false
+                    allowedStatuses: [REGISTERED]
+        '503':
+          $ref: '#/components/responses/D1Unreachable'
 
   /api/v1/projects/{projectId}/baselines/revisions:
     post:
@@ -368,6 +386,8 @@ paths:
       summary: Buat revisi baseline baru versi N+1 berstatus DRAFT (BR-02)
       description: >
         Membuat versi baseline baru (N+1) berstatus DRAFT dengan menyalin seluruh baris matriks dari versi APPROVED terbaru.
+        Bila D1_MODE=real, status intake proyek di D-1 juga diverifikasi sesuai keputusan KB-04 (hanya REGISTERED dengan active=true);
+        status lain ditolak 422 PROJECT_NOT_READY_FOR_PLANNING, dan bila D-1 tidak dapat dihubungi dengan kebijakan blokir ditolak 503 D1_UNREACHABLE.
         Jika masih ada versi DRAFT aktif yang lebih baru, ditolak dengan 409 BASELINE_DRAFT_EXISTS.
       security:
         - bearerAuth: []
@@ -430,7 +450,34 @@ paths:
                 baselineId: 01938a2e-5c1b-7d44-9f0a-2b6c8e1d4a88
                 version: 2
         '422':
-          $ref: '#/components/responses/ValidationError'
+          description: Data revisi baseline tidak valid (VALIDATION_ERROR) atau status intake D-1 belum diizinkan untuk perencanaan (PROJECT_NOT_READY_FOR_PLANNING).
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/XRequestId'
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ValidationError'
+                  - $ref: '#/components/schemas/IntakeNotReadyError'
+              examples:
+                validationError:
+                  summary: Input tidak valid (VALIDATION_ERROR)
+                  value:
+                    code: VALIDATION_ERROR
+                    message: Data revisi baseline tidak valid.
+                    errors:
+                      reason: reason wajib diisi ketika changeRequestId disertakan (sumber dari decisionNote E-5).
+                intakeNotReady:
+                  summary: Status intake D-1 belum diizinkan (PROJECT_NOT_READY_FOR_PLANNING)
+                  value:
+                    code: PROJECT_NOT_READY_FOR_PLANNING
+                    message: 'Proyek belum dapat direncanakan karena status intake D-1 saat ini UNDER_REVIEW (tidak aktif). Status yang diizinkan: REGISTERED (aktif).'
+                    intakeStatus: UNDER_REVIEW
+                    active: false
+                    allowedStatuses: [REGISTERED]
+        '503':
+          $ref: '#/components/responses/D1Unreachable'
 
   /api/v1/projects/{projectId}/audit-logs:
     get:
@@ -1159,7 +1206,7 @@ components:
           example: e3-project-baseline
         version:
           type: string
-          example: 0.5.4
+          example: 0.5.5
 
     BaselineRevisionInput:
       type: object

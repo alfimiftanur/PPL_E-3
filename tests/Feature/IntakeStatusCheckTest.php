@@ -330,6 +330,80 @@ class IntakeStatusCheckTest extends TestCase
         $this->assertSame(2, (int) $v2->version);
     }
 
+    public function test_coo_with_real_f1_jwt_forwards_token_to_d1_and_can_approve_registered_project(): void
+    {
+        config([
+            'services.f1.mode' => 'real',
+            'services.f1.jwt_secret' => self::F1_SECRET,
+            'services.d1.mode' => 'real',
+        ]);
+
+        $cooId = '01929b4a-c111-7a00-8b22-111111111111';
+        $cooJwt = $this->createJwt([
+            'accountId' => $cooId,
+            'roleCode' => 'COO',
+            'name' => 'Yuril Salsabila',
+        ]);
+
+        $baseline = $this->createCompleteBaseline(self::UNDER_REVIEW_ID, 'DRAFT');
+
+        // 1. Proyek REGISTERED aktif -> token COO diteruskan ke D-1, approve berhasil 200
+        Http::fake([
+            'd1.test/api/v1/projects/'.self::UNDER_REVIEW_ID => Http::response([
+                'projectId' => self::UNDER_REVIEW_ID,
+                'projectName' => 'Proyek Registered COO',
+                'status' => 'REGISTERED',
+                'active' => true,
+            ], 200),
+        ]);
+
+        $this->postJson('/api/v1/projects/'.self::UNDER_REVIEW_ID.'/baselines/approve', [], [
+            'Authorization' => "Bearer {$cooJwt}",
+            'X-Correlation-Id' => 'corr-coo-approve-01',
+        ])
+            ->assertOk()
+            ->assertJsonPath('baseline.status', 'APPROVED')
+            ->assertJsonPath('baseline.approvedBy', $cooId);
+
+        Http::assertSent(function ($request) use ($cooJwt) {
+            return $request->url() === 'http://d1.test/api/v1/projects/'.self::UNDER_REVIEW_ID
+                && $request->header('Authorization') === ["Bearer {$cooJwt}"]
+                && $request->header('X-Correlation-Id') === ['corr-coo-approve-01'];
+        });
+
+        // 2. Proyek UNDER_REVIEW (active: false) -> token COO tetap diteruskan, ditolak 422 dan baseline tetap DRAFT
+        $draftBaseline = $this->createCompleteBaseline(self::UNDER_REVIEW_ID, 'DRAFT');
+
+        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::fake([
+            'd1.test/api/v1/projects/'.self::UNDER_REVIEW_ID => Http::response([
+                'projectId' => self::UNDER_REVIEW_ID,
+                'projectName' => 'Proyek Review COO',
+                'status' => 'UNDER_REVIEW',
+                'active' => false,
+            ], 200),
+        ]);
+
+        $this->postJson('/api/v1/projects/'.self::UNDER_REVIEW_ID.'/baselines/approve', [], [
+            'Authorization' => "Bearer {$cooJwt}",
+            'X-Correlation-Id' => 'corr-coo-approve-02',
+        ])
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'PROJECT_NOT_READY_FOR_PLANNING')
+            ->assertJsonPath('intakeStatus', 'UNDER_REVIEW')
+            ->assertJsonPath('active', false);
+
+        $draftBaseline->refresh();
+        $this->assertSame('DRAFT', $draftBaseline->status);
+        $this->assertNull($draftBaseline->approved_at);
+
+        Http::assertSent(function ($request) use ($cooJwt) {
+            return $request->url() === 'http://d1.test/api/v1/projects/'.self::UNDER_REVIEW_ID
+                && $request->header('Authorization') === ["Bearer {$cooJwt}"]
+                && $request->header('X-Correlation-Id') === ['corr-coo-approve-02'];
+        });
+    }
+
     private function createCompleteBaseline(string $projectId, string $status): Baseline
     {
         $isApproved = $status === 'APPROVED';
