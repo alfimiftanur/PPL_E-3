@@ -3,6 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\AuditLog;
+use App\Models\Baseline;
+use App\Models\BaselineMatrixRow;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
@@ -160,7 +163,276 @@ class IntakeStatusCheckTest extends TestCase
             ->assertStatus(404)
             ->assertJsonPath('code', 'PROJECT_NOT_FOUND');
 
+        $this->postJson('/api/v1/projects/'.self::MISSING_ID.'/baselines/approve', [], $this->mockHeaders())
+            ->assertStatus(404)
+            ->assertJsonPath('code', 'PROJECT_NOT_FOUND');
+
+        $this->postJson('/api/v1/projects/'.self::MISSING_ID.'/baselines/revisions', [], $this->mockHeaders())
+            ->assertStatus(404)
+            ->assertJsonPath('code', 'PROJECT_NOT_FOUND');
+
         Http::assertNothingSent();
+    }
+
+    public function test_approve_baseline_checks_intake_status_and_keeps_draft_when_blocked(): void
+    {
+        $baseline = $this->createCompleteBaseline(self::UNDER_REVIEW_ID, 'DRAFT');
+
+        // 1. UNDER_REVIEW (active: false) -> 422 PROJECT_NOT_READY_FOR_PLANNING, tetap DRAFT
+        Http::fake([
+            'd1.test/api/v1/projects/'.self::UNDER_REVIEW_ID => Http::response([
+                'projectId' => self::UNDER_REVIEW_ID,
+                'projectName' => 'Integrasi Sistem Gudang',
+                'status' => 'UNDER_REVIEW',
+                'active' => false,
+            ], 200),
+        ]);
+
+        $this->postJson('/api/v1/projects/'.self::UNDER_REVIEW_ID.'/baselines/approve', [], $this->mockHeaders())
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'PROJECT_NOT_READY_FOR_PLANNING')
+            ->assertJsonPath('intakeStatus', 'UNDER_REVIEW')
+            ->assertJsonPath('active', false);
+
+        $baseline->refresh();
+        $this->assertSame('DRAFT', $baseline->status);
+        $this->assertNull($baseline->approved_at);
+
+        $this->assertSame(1, AuditLog::where('project_id', self::UNDER_REVIEW_ID)
+            ->where('action', 'APPROVE_BASELINE')
+            ->where('result', 'DITOLAK')
+            ->where('reason', 'PROJECT_NOT_READY_FOR_PLANNING')
+            ->count());
+
+        // 2. REGISTERED tetapi active: false -> 422, tetap DRAFT
+        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::fake([
+            'd1.test/api/v1/projects/'.self::UNDER_REVIEW_ID => Http::response([
+                'projectId' => self::UNDER_REVIEW_ID,
+                'projectName' => 'Proyek Nonaktif',
+                'status' => 'REGISTERED',
+                'active' => false,
+            ], 200),
+        ]);
+
+        $this->postJson('/api/v1/projects/'.self::UNDER_REVIEW_ID.'/baselines/approve', [], $this->mockHeaders())
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'PROJECT_NOT_READY_FOR_PLANNING')
+            ->assertJsonPath('intakeStatus', 'REGISTERED')
+            ->assertJsonPath('active', false);
+
+        $baseline->refresh();
+        $this->assertSame('DRAFT', $baseline->status);
+        $this->assertNull($baseline->approved_at);
+
+        // 3. D-1 tidak terjangkau -> 503 D1_UNREACHABLE, tetap DRAFT
+        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::fake(function () {
+            throw new ConnectionException('Connection refused');
+        });
+
+        $this->postJson('/api/v1/projects/'.self::UNDER_REVIEW_ID.'/baselines/approve', [], $this->mockHeaders())
+            ->assertStatus(503)
+            ->assertJsonPath('code', 'D1_UNREACHABLE');
+
+        $baseline->refresh();
+        $this->assertSame('DRAFT', $baseline->status);
+        $this->assertNull($baseline->approved_at);
+
+        $this->assertSame(1, AuditLog::where('project_id', self::UNDER_REVIEW_ID)
+            ->where('action', 'APPROVE_BASELINE')
+            ->where('result', 'DITOLAK')
+            ->where('reason', 'D1_UNREACHABLE')
+            ->count());
+
+        // 4. REGISTERED (active: true) -> 200 OK, baseline menjadi APPROVED
+        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::fake([
+            'd1.test/api/v1/projects/'.self::UNDER_REVIEW_ID => Http::response([
+                'projectId' => self::UNDER_REVIEW_ID,
+                'projectName' => 'Proyek Registered',
+                'status' => 'REGISTERED',
+                'active' => true,
+            ], 200),
+        ]);
+
+        $this->postJson('/api/v1/projects/'.self::UNDER_REVIEW_ID.'/baselines/approve', [], $this->mockHeaders())
+            ->assertOk();
+
+        $baseline->refresh();
+        $this->assertSame('APPROVED', $baseline->status);
+        $this->assertNotNull($baseline->approved_at);
+    }
+
+    public function test_create_baseline_revision_checks_intake_status_and_keeps_data_when_blocked(): void
+    {
+        $this->createCompleteBaseline(self::UNDER_REVIEW_ID, 'APPROVED');
+        $initialCount = Baseline::where('project_id', self::UNDER_REVIEW_ID)->count();
+
+        // 1. UNDER_REVIEW (active: false) -> 422 PROJECT_NOT_READY_FOR_PLANNING, tidak ada revisi v2
+        Http::fake([
+            'd1.test/api/v1/projects/'.self::UNDER_REVIEW_ID => Http::response([
+                'projectId' => self::UNDER_REVIEW_ID,
+                'projectName' => 'Integrasi Sistem Gudang',
+                'status' => 'UNDER_REVIEW',
+                'active' => false,
+            ], 200),
+        ]);
+
+        $this->postJson('/api/v1/projects/'.self::UNDER_REVIEW_ID.'/baselines/revisions', [], $this->mockHeaders())
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'PROJECT_NOT_READY_FOR_PLANNING')
+            ->assertJsonPath('intakeStatus', 'UNDER_REVIEW')
+            ->assertJsonPath('active', false);
+
+        $this->assertSame($initialCount, Baseline::where('project_id', self::UNDER_REVIEW_ID)->count());
+        $this->assertSame(1, AuditLog::where('project_id', self::UNDER_REVIEW_ID)
+            ->where('action', 'CREATE_BASELINE_REVISION')
+            ->where('result', 'DITOLAK')
+            ->where('reason', 'PROJECT_NOT_READY_FOR_PLANNING')
+            ->count());
+
+        // 2. D-1 tidak terjangkau -> 503 D1_UNREACHABLE, tidak ada revisi v2
+        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::fake(function () {
+            throw new ConnectionException('Connection refused');
+        });
+
+        $this->postJson('/api/v1/projects/'.self::UNDER_REVIEW_ID.'/baselines/revisions', [], $this->mockHeaders())
+            ->assertStatus(503)
+            ->assertJsonPath('code', 'D1_UNREACHABLE');
+
+        $this->assertSame($initialCount, Baseline::where('project_id', self::UNDER_REVIEW_ID)->count());
+        $this->assertSame(1, AuditLog::where('project_id', self::UNDER_REVIEW_ID)
+            ->where('action', 'CREATE_BASELINE_REVISION')
+            ->where('result', 'DITOLAK')
+            ->where('reason', 'D1_UNREACHABLE')
+            ->count());
+
+        // 3. REGISTERED (active: true) -> 201 Created, revisi v2 DRAFT terbuat
+        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::fake([
+            'd1.test/api/v1/projects/'.self::UNDER_REVIEW_ID => Http::response([
+                'projectId' => self::UNDER_REVIEW_ID,
+                'projectName' => 'Proyek Registered',
+                'status' => 'REGISTERED',
+                'active' => true,
+            ], 200),
+        ]);
+
+        $this->postJson('/api/v1/projects/'.self::UNDER_REVIEW_ID.'/baselines/revisions', [], $this->mockHeaders())
+            ->assertStatus(201);
+
+        $this->assertSame($initialCount + 1, Baseline::where('project_id', self::UNDER_REVIEW_ID)->count());
+        $v2 = Baseline::where('project_id', self::UNDER_REVIEW_ID)->orderByDesc('version')->first();
+        $this->assertNotNull($v2);
+        $this->assertSame('DRAFT', $v2->status);
+        $this->assertSame(2, (int) $v2->version);
+    }
+
+    public function test_coo_with_real_f1_jwt_forwards_token_to_d1_and_can_approve_registered_project(): void
+    {
+        config([
+            'services.f1.mode' => 'real',
+            'services.f1.jwt_secret' => self::F1_SECRET,
+            'services.d1.mode' => 'real',
+        ]);
+
+        $cooId = '01929b4a-c111-7a00-8b22-111111111111';
+        $cooJwt = $this->createJwt([
+            'accountId' => $cooId,
+            'roleCode' => 'COO',
+            'name' => 'Yuril Salsabila',
+        ]);
+
+        $baseline = $this->createCompleteBaseline(self::UNDER_REVIEW_ID, 'DRAFT');
+
+        // 1. Proyek REGISTERED aktif -> token COO diteruskan ke D-1, approve berhasil 200
+        Http::fake([
+            'd1.test/api/v1/projects/'.self::UNDER_REVIEW_ID => Http::response([
+                'projectId' => self::UNDER_REVIEW_ID,
+                'projectName' => 'Proyek Registered COO',
+                'status' => 'REGISTERED',
+                'active' => true,
+            ], 200),
+        ]);
+
+        $this->postJson('/api/v1/projects/'.self::UNDER_REVIEW_ID.'/baselines/approve', [], [
+            'Authorization' => "Bearer {$cooJwt}",
+            'X-Correlation-Id' => 'corr-coo-approve-01',
+        ])
+            ->assertOk()
+            ->assertJsonPath('baseline.status', 'APPROVED')
+            ->assertJsonPath('baseline.approvedBy', $cooId);
+
+        Http::assertSent(function ($request) use ($cooJwt) {
+            return $request->url() === 'http://d1.test/api/v1/projects/'.self::UNDER_REVIEW_ID
+                && $request->header('Authorization') === ["Bearer {$cooJwt}"]
+                && $request->header('X-Correlation-Id') === ['corr-coo-approve-01'];
+        });
+
+        // 2. Proyek UNDER_REVIEW (active: false) -> token COO tetap diteruskan, ditolak 422 dan baseline tetap DRAFT
+        $draftBaseline = $this->createCompleteBaseline(self::UNDER_REVIEW_ID, 'DRAFT');
+
+        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::fake([
+            'd1.test/api/v1/projects/'.self::UNDER_REVIEW_ID => Http::response([
+                'projectId' => self::UNDER_REVIEW_ID,
+                'projectName' => 'Proyek Review COO',
+                'status' => 'UNDER_REVIEW',
+                'active' => false,
+            ], 200),
+        ]);
+
+        $this->postJson('/api/v1/projects/'.self::UNDER_REVIEW_ID.'/baselines/approve', [], [
+            'Authorization' => "Bearer {$cooJwt}",
+            'X-Correlation-Id' => 'corr-coo-approve-02',
+        ])
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'PROJECT_NOT_READY_FOR_PLANNING')
+            ->assertJsonPath('intakeStatus', 'UNDER_REVIEW')
+            ->assertJsonPath('active', false);
+
+        $draftBaseline->refresh();
+        $this->assertSame('DRAFT', $draftBaseline->status);
+        $this->assertNull($draftBaseline->approved_at);
+
+        Http::assertSent(function ($request) use ($cooJwt) {
+            return $request->url() === 'http://d1.test/api/v1/projects/'.self::UNDER_REVIEW_ID
+                && $request->header('Authorization') === ["Bearer {$cooJwt}"]
+                && $request->header('X-Correlation-Id') === ['corr-coo-approve-02'];
+        });
+    }
+
+    private function createCompleteBaseline(string $projectId, string $status): Baseline
+    {
+        $isApproved = $status === 'APPROVED';
+        $baseline = Baseline::updateOrCreate(
+            ['project_id' => $projectId, 'version' => 1],
+            [
+                'baseline_date' => Carbon::now('Asia/Jakarta')->format('Y-m-d'),
+                'status' => $status,
+                'approved_by' => $isApproved ? '01929b4a-e567-73bb-8c78-6a7b8c9d0e14' : null,
+                'approved_at' => $isApproved ? Carbon::now('Asia/Jakarta') : null,
+                'is_complete' => true,
+                'created_by' => '01929b4a-e567-73bb-8c78-6a7b8c9d0e14',
+            ]
+        );
+
+        BaselineMatrixRow::where('baseline_id', $baseline->baseline_id)->delete();
+        foreach (['scope', 'deliverable', 'timeline'] as $type) {
+            BaselineMatrixRow::create([
+                'baseline_id' => $baseline->baseline_id,
+                'matrix_type' => $type,
+                'module' => 'Modul '.ucfirst($type),
+                'description' => 'Deskripsi uji '.$type,
+                'start_date' => $type === 'timeline' ? '2026-12-30' : null,
+                'end_date' => $type === 'timeline' ? '2027-01-15' : null,
+                'pic_role' => 'TL',
+            ]);
+        }
+
+        return $baseline;
     }
 
     public function test_d1_unreachable_blocks_by_default_and_allows_with_warning_when_configured(): void
