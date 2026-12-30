@@ -107,7 +107,5 @@ Dokumen ini berisi daftar seluruh bukti pengujian Minggu 13 (`UAT-00`, `DEMO-03A
 | B-86 | `DEMO-03C/server_C4_e4-proyek-4002-read-only.jpeg` | DEMO-03C (server) | Tampilan E-4 proyek `...4002` status `UNDER_REVIEW` dan mode *Read-Only* (`4881f30`, 30 Des 2026) | Alfi |
 | B-87 | `DEMO-03A/DEMO-03A7_d3-ct07-planning-references-4567.jpg` | DEMO-03A (server) | Uji manual D-3 lewat `curl` (bukan dari aplikasi D-3): `CT-07` `planning-references` `...4567` berisi baseline v1, 4 item, 5 target (`D3-CT07-005`, `15f51d5`) | Alfi |
 | B-88 | `DEMO-03A/DEMO-03A8_d3-ct08-proyek-4568-404.jpg` | DEMO-03A (server) | Uji manual D-3 lewat `curl` (bukan dari aplikasi D-3): `CT-08` proyek `...4568` ditolak `404` (`D3-CT08-002`, `15f51d5`) | Alfi |
-
-## Bukti yang menyusul
-
-- `DEMO-03C` tampilan di E-5 (Rafi / Alfi)
+| B-89 | `DEMO-03A/DEMO-03A9_e5-indikator-pm-semua-live.jpeg` | DEMO-03A & DEMO-03C (server) | Indikator E-5 akun `PM`, semua layanan *live* (`e8d2282`); dipakai juga untuk `DEMO-03C` langkah 3 | Alfi |
+| B-90 | `DEMO-03A/DEMO-03A10_e5-tampilan-tl-tanpa-indikator.jpeg` | DEMO-03A (server) | Tampilan E-5 akun `TL`, tanpa indikator (`e8d2282`) | Alfi |

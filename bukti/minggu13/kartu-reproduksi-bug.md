@@ -58,4 +58,42 @@ Setiap temuan dari `DEMO-03A`, `DEMO-03B`, dan `DEMO-03C` dicatat dengan format 
 
 ---
 
-*(Tambahkan `BUG-04` dan seterusnya di bawah ini untuk setiap temuan baru dari `DEMO-03A`, `DEMO-03B`, atau `DEMO-03C`.)*
+## BUG-04 — *(Lengkapi judul bug)*
+
+1. **ID, judul, titik gagal:** `BUG-04` — *(gejala singkat, method dan path)*
+2. **Prasyarat:** *(SHA E-3 & layanan lain, akun, `projectId`, kondisi data awal)*
+3. **Langkah:** *(1, 2, 3...)*
+4. **Harapan:** *(respons atau tampilan sesuai OpenAPI / KB)*
+5. **Aktual dan dampak:** *(respons aktual, perubahan data, dampak ke E-4/E-5/pengguna)*
+6. **Bukti:** *(nama berkas di `bukti/minggu13/` dan `correlationId`)*
+7. **Dugaan akar masalah:** *(dugaan / terkonfirmasi)*
+8. **Perbaikan:** Pemilik: *(nama)* | Issue: *(nomor issue)* | PR: *(nomor PR)*
+9. **Uji ulang:** Tanggal: *(menunggu)* | SHA: *(menunggu)* | Hasil: *(menunggu)* | Bukti: *(menunggu)*
+
+---
+
+## BUG-05 — *(Lengkapi judul bug)*
+
+1. **ID, judul, titik gagal:** `BUG-05` — *(gejala singkat, method dan path)*
+2. **Prasyarat:** *(SHA E-3 & layanan lain, akun, `projectId`, kondisi data awal)*
+3. **Langkah:** *(1, 2, 3...)*
+4. **Harapan:** *(respons atau tampilan sesuai OpenAPI / KB)*
+5. **Aktual dan dampak:** *(respons aktual, perubahan data, dampak ke E-4/E-5/pengguna)*
+6. **Bukti:** *(nama berkas di `bukti/minggu13/` dan `correlationId`)*
+7. **Dugaan akar masalah:** *(dugaan / terkonfirmasi)*
+8. **Perbaikan:** Pemilik: *(nama)* | Issue: *(nomor issue)* | PR: *(nomor PR)*
+9. **Uji ulang:** Tanggal: *(menunggu)* | SHA: *(menunggu)* | Hasil: *(menunggu)* | Bukti: *(menunggu)*
+
+---
+
+## BUG-06 — *(Lengkapi judul bug)*
+
+1. **ID, judul, titik gagal:** `BUG-06` — *(gejala singkat, method dan path)*
+2. **Prasyarat:** *(SHA E-3 & layanan lain, akun, `projectId`, kondisi data awal)*
+3. **Langkah:** *(1, 2, 3...)*
+4. **Harapan:** *(respons atau tampilan sesuai OpenAPI / KB)*
+5. **Aktual dan dampak:** *(respons aktual, perubahan data, dampak ke E-4/E-5/pengguna)*
+6. **Bukti:** *(nama berkas di `bukti/minggu13/` dan `correlationId`)*
+7. **Dugaan akar masalah:** *(dugaan / terkonfirmasi)*
+8. **Perbaikan:** Pemilik: *(nama)* | Issue: *(nomor issue)* | PR: *(nomor PR)*
+9. **Uji ulang:** Tanggal: *(menunggu)* | SHA: *(menunggu)* | Hasil: *(menunggu)* | Bukti: *(menunggu)*
