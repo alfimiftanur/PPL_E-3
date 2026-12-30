@@ -1,0 +1,4 @@
+﻿HTTP 403
+X-Correlation-Id: srv-demo03c-1ae12cd4-a4
+
+{"code":"FORBIDDEN","message":"Peran EMPLOYEE tidak memiliki izin kickoff.write.","permission":"kickoff.write"}

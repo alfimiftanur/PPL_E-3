@@ -56,10 +56,10 @@ Dokumen ini berisi daftar seluruh bukti pengujian Minggu 13 (`UAT-00`, `DEMO-03A
 | B-35 | `ISS-08/ISS-08_step1_cek-tanggal-awal.json` | Uji ulang `ISS-08` | Kondisi awal tanggal rencana proyek (`845e986`, di server) | Aditya |
 | B-36 | `ISS-08/ISS-08_step2_tanggal-kemarin-422.json` | Uji ulang `ISS-08` | Simpan tanggal rencana lewat (kemarin) ditolak `422` (`845e986`, di server) | Aditya |
 | B-37 | `ISS-08/ISS-08_step3_tanggal-tetap.json` | Uji ulang `ISS-08` | Tanggal rencana sesudah percobaan tetap tidak berubah (`845e986`, di server) | Aditya |
-| B-38 | `ISS-09/ISS-09_step1_kickoff-completed.json` | Uji ulang `ISS-09` | Kondisi awal MoM kickoff berstatus `COMPLETED` (`c47cb23`, di lokal) | Aditya |
-| B-39 | `ISS-09/ISS-09_step2_ubah-mom-ditolak-409.json` | Uji ulang `ISS-09` | Percobaan ubah MoM setelah `COMPLETED` ditolak `409` (`c47cb23`, di lokal) | Aditya |
-| B-40 | `ISS-09/ISS-09_step3_mom-tetap.json` | Uji ulang `ISS-09` | Data MoM kickoff sesudah percobaan tetap tidak berubah (`c47cb23`, di lokal) | Aditya |
-| B-41 | `ISS-09/ISS-09_step4_audit-log.json` | Uji ulang `ISS-09` | Jejak audit penolakan perubahan MoM `COMPLETED` (`KICKOFF_ALREADY_COMPLETED`, `4da1ea6`) | Aditya |
+| B-38 | `ISS-09/ISS-09_step1_kickoff-completed.json` | Uji ulang `ISS-09` | Kondisi awal MoM kickoff berstatus `COMPLETED` (`d71f103`, 30 Des 2026, `0.5.5` lokal) | Aditya |
+| B-39 | `ISS-09/ISS-09_step2_ubah-mom-ditolak-409.json` | Uji ulang `ISS-09` | Percobaan ubah MoM setelah `COMPLETED` ditolak `409` (`d71f103`, 30 Des 2026, `0.5.5` lokal) | Aditya |
+| B-40 | `ISS-09/ISS-09_step3_mom-tetap.json` | Uji ulang `ISS-09` | Data MoM kickoff sesudah percobaan tetap tidak berubah (`d71f103`, 30 Des 2026, `0.5.5` lokal) | Aditya |
+| B-41 | `ISS-09/ISS-09_step4_audit-log.json` | Uji ulang `ISS-09` | Jejak audit penolakan perubahan MoM `COMPLETED` (`KICKOFF_ALREADY_COMPLETED`, `d71f103`, 30 Des 2026, `0.5.5` lokal) | Aditya |
 | B-42 | `diagram/Diagram_Integrasi_Alur3_E3_M13.png` | Dokumentasi Alur 3 | Diagram integrasi Alur 3 (`D-1 -> E-3 -> E-4 -> E-5`) Minggu 13 | Aditya |
 | B-43 | [`UAT-00/README.md`](UAT-00/README.md) | UAT-00 | Ringkasan migrasi pemasok E-3 Minggu 13 (`76695c4`, `0.5.5`), versi layanan, dan kronologi | Ananda |
 | B-44 | [`UAT-00/UAT-00a_pramigrasi.md`](UAT-00/UAT-00a_pramigrasi.md) | UAT-00 | Perbandingan D-1 dan hasil autentikasi pramigrasi | Ananda |
@@ -73,6 +73,17 @@ Dokumen ini berisi daftar seluruh bukti pengujian Minggu 13 (`UAT-00`, `DEMO-03A
 | B-52 | [`UAT-00/UAT-00j_project-plan-4567.pdf`](UAT-00/UAT-00j_project-plan-4567.pdf) | UAT-00 | Berkas PDF Project Plan `...4567` (baseline v1.0) | Ananda |
 | B-53 | [`UAT-00/UAT-00k_uji-ulang-4567.png`](UAT-00/UAT-00k_uji-ulang-4567.png) | UAT-00 | Uji ulang tampilan `...4567` pascamigrasi | Ananda |
 | B-54 | [`UAT-00/UAT-00l_invalid-token-401.txt`](UAT-00/UAT-00l_invalid-token-401.txt) | UAT-00 | Uji negatif token tidak valid (`HTTP 401`) | Ananda |
+| B-55 | `DEMO-03C/server_4002-overview-sebelum.json` | DEMO-03C (server) | Snapshot `overview` `...4002` sebelum uji (`v0.5.5`, 30 Des 2026) | Rafi |
+| B-56 | `DEMO-03C/server_4567-overview-sebelum.json` | DEMO-03C (server) | Snapshot `overview` `...4567` sebelum uji (`v0.5.5`, 30 Des 2026) | Rafi |
+| B-57 | `DEMO-03C/server_A1_employee-approve-403.txt` | DEMO-03C (server) | `dwi.saputra` (`EMPLOYEE`) `POST baselines/approve` `...4002` ditolak `403` (`srv-demo03c-1ae12cd4-a1`) | Rafi |
+| B-58 | `DEMO-03C/server_A4_employee-kickoff-403.txt` | DEMO-03C (server) | `dwi.saputra` (`EMPLOYEE`) `POST kickoff-agenda` `...4567` ditolak `403` (`srv-demo03c-1ae12cd4-a4`) | Rafi |
+| B-59 | `DEMO-03C/server_A2_pm-initial-analysis-422.txt` | DEMO-03C (server) | `pm.uji` (`PM`) simpan analisis `...4002` ditolak `422 PROJECT_NOT_READY_FOR_PLANNING` (`srv-demo03c-1ae12cd4-a2`) | Rafi |
+| B-60 | `DEMO-03C/server_C1_planning-references-4002.json` | DEMO-03C (server) | `pm.uji` `GET planning-references` `...4002` (`200 OK`, semua nilai baseline `null`, `srv-demo03c-1ae12cd4-c1`) | Rafi |
+| B-61 | `DEMO-03C/server_C3_execution-readiness-4002.json` | DEMO-03C (server) | `pm.uji` `GET execution-readiness` `...4002` (`200 OK`, `readyForExecution: false`, `completedAt: null`, `srv-demo03c-1ae12cd4-c3`) | Rafi |
+| B-62 | `DEMO-03C/server_4002-overview-sesudah.json` | DEMO-03C (server) | Snapshot `overview` `...4002` sesudah uji (identik dengan sebelum) | Rafi |
+| B-63 | `DEMO-03C/server_4567-overview-sesudah.json` | DEMO-03C (server) | Snapshot `overview` `...4567` sesudah uji (identik dengan sebelum) | Rafi |
+| B-64 | `DEMO-03C/server_4002-audit-logs.json` | DEMO-03C (server) | Jejak audit penolakan pada proyek `...4002` | Rafi |
+| B-65 | `DEMO-03C/server_4567-audit-logs.json` | DEMO-03C (server) | Jejak audit penolakan pada proyek `...4567` | Rafi |
 
 ## Bukti yang menyusul
 

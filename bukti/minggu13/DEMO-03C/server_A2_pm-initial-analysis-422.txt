@@ -1,0 +1,4 @@
+﻿HTTP 422
+X-Correlation-Id: srv-demo03c-1ae12cd4-a2
+
+{"code":"PROJECT_NOT_READY_FOR_PLANNING","message":"Proyek belum dapat direncanakan karena status intake D-1 saat ini UNDER_REVIEW (tidak aktif). Status yang diizinkan: REGISTERED (aktif).","intakeStatus":"UNDER_REVIEW","active":false,"allowedStatuses":["REGISTERED"]}
