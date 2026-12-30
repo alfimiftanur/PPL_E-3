@@ -84,9 +84,11 @@ Dokumen ini berisi daftar seluruh bukti pengujian Minggu 13 (`UAT-00`, `DEMO-03A
 | B-63 | `DEMO-03C/server_4567-overview-sesudah.json` | DEMO-03C (server) | Snapshot `overview` `...4567` sesudah uji (identik dengan sebelum) | Rafi |
 | B-64 | `DEMO-03C/server_4002-audit-logs.json` | DEMO-03C (server) | Jejak audit penolakan pada proyek `...4002` | Rafi |
 | B-65 | `DEMO-03C/server_4567-audit-logs.json` | DEMO-03C (server) | Jejak audit penolakan pada proyek `...4567` | Rafi |
+| B-66 | `DEMO-03A/DEMO-03A1_analisis-awal-4567.png` | DEMO-03A (server) | Langkah 1: Analisis awal proyek `...4567` di server (`099d2cf`) | Alfi |
+| B-67 | `DEMO-03A/DEMO-03A2_e3-execution-readiness-4567.png` | DEMO-03A (server) | Langkah 2: Respons E-3 `execution-readiness` `...4567` untuk E-4 (`ce3ae1c`) | Alfi |
+| B-68 | `DEMO-03A/DEMO-03A3_e3-planning-references-4567.png` | DEMO-03A (server) | Langkah 3: Respons E-3 `planning-references` `...4567` untuk E-5 (`ce3ae1c`) | Alfi |
 
 ## Bukti yang menyusul
 
-- `DEMO-03A` (Alfi)
 - `DEMO-03B` di server (Aufa)
-- `DEMO-03C` hasil eksekusi di server & `C2`/`C3` (Rafi)
+- `DEMO-03C` tampilan di E-4 dan E-5 setelah mereka selesai mengganti F-1 (Rafi)
