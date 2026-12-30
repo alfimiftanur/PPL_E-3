@@ -87,8 +87,20 @@ Dokumen ini berisi daftar seluruh bukti pengujian Minggu 13 (`UAT-00`, `DEMO-03A
 | B-66 | `DEMO-03A/DEMO-03A1_analisis-awal-4567.png` | DEMO-03A (server) | Langkah 1: Analisis awal proyek `...4567` di server (`099d2cf`) | Alfi |
 | B-67 | `DEMO-03A/DEMO-03A2_e3-execution-readiness-4567.png` | DEMO-03A (server) | Langkah 2: Respons E-3 `execution-readiness` `...4567` untuk E-4 (`ce3ae1c`) | Alfi |
 | B-68 | `DEMO-03A/DEMO-03A3_e3-planning-references-4567.png` | DEMO-03A (server) | Langkah 3: Respons E-3 `planning-references` `...4567` untuk E-5 (`ce3ae1c`) | Alfi |
+| B-69 | `DEMO-03B/server/01_pemilih-proyek-d1-server.png` | DEMO-03B (server) | Pemilih proyek `202604` dari D-1 di server (`0ebb811`, 30 Des 2026) | Aufa |
+| B-70 | `DEMO-03B/server/02_analisis-awal-tersimpan.png` | DEMO-03B (server) | Analisis awal `202604` tersimpan di server (`0ebb811`, 30 Des 2026) | Aufa |
+| B-71 | `DEMO-03B/server/03_baseline-v1-lengkap-3-matriks.png` | DEMO-03B (server) | Baseline v1 lengkap 3 matriks `202604` di server (`0ebb811`, 30 Des 2026) | Aufa |
+| B-72 | `DEMO-03B/server/04_coo-approve-baseline.png` | DEMO-03B (server) | COO approve baseline `202604` di server (`0ebb811`, 30 Des 2026) | Aufa |
+| B-73 | `DEMO-03B/server/05_planned-date-project-plan.png` | DEMO-03B (server) | Planned date & project plan `202604` di server (`0ebb811`, 30 Des 2026) | Aufa |
+| B-74 | `DEMO-03B/server/06_kickoff-agenda-10-materi.png` | DEMO-03B (server) | Kickoff agenda 10 materi `202604` di server (`0ebb811`, 30 Des 2026) | Aufa |
+| B-75 | `DEMO-03B/server/07_mom-kickoff-completed.png` | DEMO-03B (server) | MoM kickoff `COMPLETED` `202604` di server (`0ebb811`, 30 Des 2026) | Aufa |
+| B-76 | `DEMO-03B/server/08_audit-register-project.json` | DEMO-03B (server) | Jejak audit `REGISTER_PROJECT` `202604` di server (`0ebb811`, 30 Des 2026) | Aufa |
+| B-77 | `DEMO-03B/server/09_execution-readiness.json` | DEMO-03B (server) | Respons `execution-readiness` `202604` di server (`0ebb811`, 30 Des 2026) | Aufa |
+| B-78 | `DEMO-03B/server/10_planning-references.json` | DEMO-03B (server) | Respons `planning-references` `202604` di server (`0ebb811`, 30 Des 2026) | Aufa |
+| B-79 | `DEMO-03B/server/11_audit-lengkap.json` | DEMO-03B (server) | Jejak audit lengkap `202604` di server (`0ebb811`, 30 Des 2026) | Aufa |
+| B-80 | `DEMO-03B/server/MoM-Kickoff-202604-Portal-Integrasi-Demo-E2E-M13.pdf` | DEMO-03B (server) | PDF MoM Kickoff `202604` (`0ebb811`, 30 Des 2026) | Aufa |
+| B-81 | `DEMO-03B/server/RINGKASAN_DEMO_SERVER.md` | DEMO-03B (server) | Ringkasan eksekusi `DEMO-03B` proyek `202604` di server (`0ebb811`, 30 Des 2026) | Aufa |
 
 ## Bukti yang menyusul
 
-- `DEMO-03B` di server (Aufa)
 - `DEMO-03C` tampilan di E-4 dan E-5 setelah mereka selesai mengganti F-1 (Rafi)
