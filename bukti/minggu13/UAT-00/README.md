@@ -32,7 +32,15 @@ Ketiga layanan menggunakan mode real. SHA pemasok mengacu pada konfirmasi tim ma
 
 - [Perbandingan D-1 dan hasil autentikasi](UAT-00a_pramigrasi.md) · [Uji satu JWT](UAT-00b_satu-jwt.tsv) · [Aktivasi server](UAT-00c_migrasi.md)
 - [Dua sesi UAT](UAT-00d_api.tsv) · [Acuan 23 Desember](../../minggu12/UAT-00/ulang-pasca-PR63/) · [Uji token tidak valid](UAT-00l_invalid-token-401.txt)
-- [Pemilih proyek D-1](UAT-00g_pemilih-proyek-D1.png) menampilkan 202604. Halaman Analisis Awal 202604 sempat terbuka meski instruksi awal hanya memeriksa daftar. Berdasarkan hasil pemeriksaan log audit, proyek `202604` tercatat otomatis di E-3 ketika halaman Analisis Awal dibuka. Audit mencatat aksi `REGISTER_PROJECT` pada 30 Desember 2026 pukul 11.28.41 WIB dengan hasil **BERHASIL**. Status Analisis Awal pada saat pemeriksaan masih menunjukkan “Belum dicatat”.
+- [Pemilih proyek D-1](UAT-00g_pemilih-proyek-D1.png) menampilkan proyek 202604 dengan sumber D-1. Berdasarkan pemeriksaan log audit, tiga proyek tercatat otomatis di E-3 selama pemeriksaan pemilih proyek pada 30 Desember 2026. Pencatatan tersebut merupakan perilaku normal aplikasi. Halaman Analisis Awal proyek 202604 sempat terbuka dan masih menunjukkan status “Belum dicatat”.
+
+  | Kode proyek | Waktu pencatatan (WIB) | Aksi audit | Hasil |
+  |---|---|---|---|
+  | 202602 | 11.27.42 | `REGISTER_PROJECT` | BERHASIL |
+  | 202603 | 11.27.51 | `REGISTER_PROJECT` | BERHASIL |
+  | 202604 | 11.28.41 | `REGISTER_PROJECT` | BERHASIL |
+
+  Hasil perbandingan backup database pukul 11.19 dan 14.54 WIB menunjukkan jumlah baris tabel `projects` bertambah dari 5 menjadi 8, sesuai dengan tiga pencatatan otomatis tersebut.
 - [Analisis Awal 4567](UAT-00h_analisis-awal-4567.png) menunjukkan PT Maju Jaya, Account Manager dan REGISTERED. [Ringkasan Data](UAT-00i_ringkasan-data-4567.png) menunjukkan PM Uji (Project Manager) dan sumber F-2. [Uji ulang tampilan](UAT-00k_uji-ulang-4567.png).
 - [Tampilan cetak](UAT-00j_project-plan-4567.png) dan [PDF asli](UAT-00j_project-plan-4567.pdf) memuat PT Maju Jaya dan baseline v1.0. Kolom “Disahkan Oleh” memuat jabatan Project Manager. Nama PM Uji tidak tercetak. Peran pengesah dan identitas PM proyek perlu dibedakan saat menilai temuan ini.
 
