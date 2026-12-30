@@ -1,6 +1,6 @@
 # Indeks Bukti Pengujian Minggu 13 — E-3
 
-Dokumen ini berisi daftar seluruh bukti pengujian Minggu 13 (`UAT-00`, `DEMO-03A`, `DEMO-03B`, `DEMO-03C`, dan uji ulang bug) dengan ID yang sama seperti tabel **Indeks bukti** pada laporan.
+Dokumen ini berisi daftar seluruh bukti pengujian Minggu 13 (`UAT-00`, `DEMO-03A`, `DEMO-03B`, `DEMO-03C`, dan uji ulang bug) pada direktori `bukti/minggu13/`. (Penomoran ID `B-xx` di indeks ini digunakan untuk penelusuran berkas di repositori dan dapat berbeda dengan penomoran pada tabel laporan.)
 
 > **Aturan bukti:**
 > - Periksa setiap tautan bisa dibuka di GitHub sebelum menulis barisnya.
@@ -59,12 +59,23 @@ Dokumen ini berisi daftar seluruh bukti pengujian Minggu 13 (`UAT-00`, `DEMO-03A
 | B-38 | `ISS-09/ISS-09_step1_kickoff-completed.json` | Uji ulang `ISS-09` | Kondisi awal MoM kickoff berstatus `COMPLETED` (`c47cb23`, di lokal) | Aditya |
 | B-39 | `ISS-09/ISS-09_step2_ubah-mom-ditolak-409.json` | Uji ulang `ISS-09` | Percobaan ubah MoM setelah `COMPLETED` ditolak `409` (`c47cb23`, di lokal) | Aditya |
 | B-40 | `ISS-09/ISS-09_step3_mom-tetap.json` | Uji ulang `ISS-09` | Data MoM kickoff sesudah percobaan tetap tidak berubah (`c47cb23`, di lokal) | Aditya |
-| B-41 | `ISS-09/ISS-09_step4_audit-log.json` | Uji ulang `ISS-09` | *(Menunggu pembaruan audit log yang diperbaiki)* Jejak audit penolakan perubahan MoM `COMPLETED` | Aditya |
+| B-41 | `ISS-09/ISS-09_step4_audit-log.json` | Uji ulang `ISS-09` | Jejak audit penolakan perubahan MoM `COMPLETED` (`KICKOFF_ALREADY_COMPLETED`, `4da1ea6`) | Aditya |
 | B-42 | `diagram/Diagram_Integrasi_Alur3_E3_M13.png` | Dokumentasi Alur 3 | Diagram integrasi Alur 3 (`D-1 -> E-3 -> E-4 -> E-5`) Minggu 13 | Aditya |
+| B-43 | [`UAT-00/README.md`](UAT-00/README.md) | UAT-00 | Ringkasan migrasi pemasok E-3 Minggu 13 (`76695c4`, `0.5.5`), versi layanan, dan kronologi | Ananda |
+| B-44 | [`UAT-00/UAT-00a_pramigrasi.md`](UAT-00/UAT-00a_pramigrasi.md) | UAT-00 | Perbandingan D-1 dan hasil autentikasi pramigrasi | Ananda |
+| B-45 | [`UAT-00/UAT-00b_satu-jwt.tsv`](UAT-00/UAT-00b_satu-jwt.tsv) | UAT-00 | Log uji satu JWT F-1 online ke F-1, D-1, F-2, dan E-3 | Ananda |
+| B-46 | [`UAT-00/UAT-00c_migrasi.md`](UAT-00/UAT-00c_migrasi.md) | UAT-00 | Catatan aktivasi dan migrasi server E-3 ke D-1 Vercel, F-1 SnapDeploy, F-2 Render | Ananda |
+| B-47 | [`UAT-00/UAT-00d_api.tsv`](UAT-00/UAT-00d_api.tsv) | UAT-00 | Log dua sesi UAT API proyek `...4567` pascamigrasi | Ananda |
+| B-48 | [`UAT-00/UAT-00g_pemilih-proyek-D1.png`](UAT-00/UAT-00g_pemilih-proyek-D1.png) | UAT-00 | Pemilih proyek menampilkan data D-1 (`202604`) | Ananda |
+| B-49 | [`UAT-00/UAT-00h_analisis-awal-4567.png`](UAT-00/UAT-00h_analisis-awal-4567.png) | UAT-00 | Halaman Analisis Awal `...4567` (PT Maju Jaya, AM, `REGISTERED`) | Ananda |
+| B-50 | [`UAT-00/UAT-00i_ringkasan-data-4567.png`](UAT-00/UAT-00i_ringkasan-data-4567.png) | UAT-00 | Halaman Ringkasan Data `...4567` (PM Uji & sumber F-2) | Ananda |
+| B-51 | [`UAT-00/UAT-00j_project-plan-4567.png`](UAT-00/UAT-00j_project-plan-4567.png) | UAT-00 | Tampilan cetak Project Plan `...4567` | Ananda |
+| B-52 | [`UAT-00/UAT-00j_project-plan-4567.pdf`](UAT-00/UAT-00j_project-plan-4567.pdf) | UAT-00 | Berkas PDF Project Plan `...4567` (baseline v1.0) | Ananda |
+| B-53 | [`UAT-00/UAT-00k_uji-ulang-4567.png`](UAT-00/UAT-00k_uji-ulang-4567.png) | UAT-00 | Uji ulang tampilan `...4567` pascamigrasi | Ananda |
+| B-54 | [`UAT-00/UAT-00l_invalid-token-401.txt`](UAT-00/UAT-00l_invalid-token-401.txt) | UAT-00 | Uji negatif token tidak valid (`HTTP 401`) | Ananda |
 
 ## Bukti yang menyusul
 
-- Bukti `#52` dan `#53` (Aditya — `ISS-09_step4_audit-log.json` menunggu audit log yang diperbaiki)
 - `DEMO-03A` (Alfi)
 - `DEMO-03B` di server (Aufa)
 - `DEMO-03C` hasil eksekusi di server & `C2`/`C3` (Rafi)
