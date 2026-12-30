@@ -1,4 +1,4 @@
 {
   "code": "KICKOFF_ALREADY_COMPLETED",
-  "message": "Kickoff sudah ditetapkan selesai sehingga progres draf MoM tidak dapat mengubah status selesai."
+  "message": "Kickoff sudah ditetapkan selesai sehingga data MoM tidak dapat diubah lagi."
 }

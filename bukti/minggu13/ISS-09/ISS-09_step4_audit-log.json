@@ -1,7 +1,69 @@
 {
   "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
-  "count": 39,
+  "count": 41,
   "auditLogs": [
+    {
+      "eventId": "01a2c5b3-883a-73e3-886c-ad112887ef8f",
+      "occurredAt": "2026-12-30T13:46:47+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.5",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "SAVE_MOM",
+      "entityType": "kickoff",
+      "entityId": "01a27550-4237-7103-871b-9bde033873c4",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "DITOLAK",
+      "reason": "KICKOFF_ALREADY_COMPLETED",
+      "before": {
+        "status": "COMPLETED",
+        "approvedCount": 4,
+        "momAttachment": "mom-kickoff-sesi-1.pdf",
+        "participantCount": 4,
+        "readyForExecution": true
+      },
+      "after": {
+        "status": "COMPLETED",
+        "approvedCount": 4,
+        "momAttachment": "mom-kickoff-sesi-1.pdf",
+        "participantCount": 4,
+        "readyForExecution": true
+      },
+      "correlationId": "01a2c5b3-8824-7389-9bfb-180c6c266bf8",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/mom-kickoff"
+    },
+    {
+      "eventId": "01a2c5b1-f2d4-71e9-9da7-8fe1738df694",
+      "occurredAt": "2026-12-30T13:45:03+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.5",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "COMPLETE_KICKOFF",
+      "entityType": "kickoff",
+      "entityId": "01a27550-4237-7103-871b-9bde033873c4",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "DITOLAK",
+      "reason": "KICKOFF_ALREADY_COMPLETED",
+      "before": {
+        "status": "COMPLETED",
+        "approvedCount": 4,
+        "momAttachment": "mom-kickoff-sesi-1.pdf",
+        "participantCount": 4,
+        "readyForExecution": true
+      },
+      "after": {
+        "status": "COMPLETED",
+        "approvedCount": 4,
+        "momAttachment": "mom-kickoff-sesi-1.pdf",
+        "participantCount": 4,
+        "readyForExecution": true
+      },
+      "correlationId": "01a2c5b1-f2bf-73e3-a29d-43c56c22a1eb",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/mom-kickoff"
+    },
     {
       "eventId": "01a2c1c2-ccf4-7257-8acc-e4bfce0d4c53",
       "occurredAt": "2026-12-29T19:24:58+07:00",
