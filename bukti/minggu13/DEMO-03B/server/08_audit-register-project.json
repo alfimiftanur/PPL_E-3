@@ -1,0 +1,32 @@
+﻿{
+    "projectId":  "01a2c114-6e16-75b5-aa9f-91065d29de55",
+    "count":  1,
+    "auditLogs":  [
+                      {
+                          "eventId":  "01a2c535-1a03-70e7-88b0-a8678ec84a33",
+                          "occurredAt":  "2026-12-30T11:28:41+07:00",
+                          "service":  "e3-project-baseline",
+                          "serviceVersion":  "0.5.5",
+                          "actorId":  "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+                          "actorRole":  "PM",
+                          "action":  "REGISTER_PROJECT",
+                          "entityType":  "project",
+                          "entityId":  "01a2c114-6e16-75b5-aa9f-91065d29de55",
+                          "projectId":  "01a2c114-6e16-75b5-aa9f-91065d29de55",
+                          "result":  "BERHASIL",
+                          "reason":  null,
+                          "before":  null,
+                          "after":  {
+                                        "active":  true,
+                                        "projectId":  "01a2c114-6e16-75b5-aa9f-91065d29de55",
+                                        "clientName":  "PT Maju Jaya",
+                                        "projectName":  "Implementasi Portal Integrasi Demo E2E M13",
+                                        "intakeStatus":  "REGISTERED",
+                                        "canonicalCode":  "202604"
+                                    },
+                          "correlationId":  "01a2c535-1712-711e-af0f-5b95c83bad84",
+                          "requestMethod":  "GET",
+                          "requestPath":  "/projects/initial-analysis"
+                      }
+                  ]
+}

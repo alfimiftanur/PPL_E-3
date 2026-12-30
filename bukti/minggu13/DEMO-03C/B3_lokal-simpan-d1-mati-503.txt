@@ -1,0 +1,4 @@
+﻿HTTP 503
+X-Correlation-Id: lokal-6188f2f1-b3
+
+{"code":"D1_UNREACHABLE","message":"Status intake proyek tidak dapat diverifikasi karena layanan D-1 tidak dapat dihubungi (D1_UNREACHABLE)."}

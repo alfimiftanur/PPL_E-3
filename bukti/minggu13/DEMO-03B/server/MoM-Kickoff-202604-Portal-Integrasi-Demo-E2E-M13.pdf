@@ -1,0 +1,94 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+6 0 obj
+<< /Length 4809 >>
+stream
+0.11 0.31 0.85 rg 40 742 515 62 re f
+1.00 1.00 1.00 rg BT /F2 15 Tf 56 780 Td (MINUTES OF MEETING \(MoM\) KICKOFF PROYEK) Tj ET
+0.86 0.91 1.00 rg BT /F1 10 Tf 56 761 Td (PT Anaheim Nimbus Universal | Dokumen Fiktif untuk Demo E2E Minggu 13 \(DEMO-03B\)) Tj ET
+0.97 0.98 0.99 rg 0.85 0.89 0.95 RG 0.8 w 40 634 515 92 re B
+0.28 0.33 0.41 rg BT /F2 9.5 Tf 54 708 Td (Kode Proyek) Tj ET
+0.06 0.09 0.16 rg BT /F1 9.5 Tf 145 708 Td (: 202604) Tj ET
+0.28 0.33 0.41 rg BT /F2 9.5 Tf 54 692 Td (Nama Proyek) Tj ET
+0.06 0.09 0.16 rg BT /F1 9.5 Tf 145 692 Td (: Implementasi Portal Integrasi Demo E2E M13) Tj ET
+0.28 0.33 0.41 rg BT /F2 9.5 Tf 54 676 Td (Project ID) Tj ET
+0.06 0.09 0.16 rg BT /F1 9.5 Tf 145 676 Td (: 01a2c114-6e16-75b5-aa9f-91065d29de55) Tj ET
+0.28 0.33 0.41 rg BT /F2 9.5 Tf 54 660 Td (Tanggal Rapat) Tj ET
+0.06 0.09 0.16 rg BT /F1 9.5 Tf 145 660 Td (: Rabu, 30 Desember 2026 | 19.30 WIB \(Daring / Staging Server\)) Tj ET
+0.28 0.33 0.41 rg BT /F2 9.5 Tf 54 644 Td (Baseline Acuan) Tj ET
+0.06 0.09 0.16 rg BT /F1 9.5 Tf 145 644 Td (: Versi 1.0 \(APPROVED oleh COO Yuril Salsabila\)) Tj ET
+0.11 0.31 0.85 rg BT /F2 11.5 Tf 40 608 Td (1. Agenda dan Ringkasan Pembahasan) Tj ET
+0.85 0.89 0.95 RG 0.8 w 40 602 m 555 602 l S
+0.12 0.16 0.23 rg BT /F1 9.3 Tf 48 584 Td (1. Pembukaan dan tujuan proyek \(PM\): Menyelaraskan sasaran integrasi D-1, E-3, E-4, dan E-5.) Tj ET
+0.12 0.16 0.23 rg BT /F1 9.3 Tf 48 568 Td (2. Baseline dan project plan \(PM\): Mengonfirmasi 3 matriks baseline v1.0 dan tenggat H-1 \(14 Jan 2027\).) Tj ET
+0.12 0.16 0.23 rg BT /F1 9.3 Tf 48 552 Td (3. Arsitektur dan teknologi \(TL\): Meninjau E-3 v0.5.5, D-1 Vercel, dan autentikasi JWT HS256 F-1.) Tj ET
+0.12 0.16 0.23 rg BT /F1 9.3 Tf 48 536 Td (4. Resource dan RACI \(PM\): Menetapkan peran PM \(Accountable\), TL \(Responsible\), dan jalur eskalasi.) Tj ET
+0.12 0.16 0.23 rg BT /F1 9.3 Tf 48 520 Td (5. Tanya jawab dan penutup \(PM\): Menutup kickoff dan membuka tahap eksekusi \(readyForExecution\).) Tj ET
+0.11 0.31 0.85 rg BT /F2 11.5 Tf 40 484 Td (2. Keputusan Utama dan Risiko Awal) Tj ET
+0.85 0.89 0.95 RG 0.8 w 40 478 m 555 478 l S
+0.12 0.16 0.23 rg BT /F1 9.3 Tf 48 460 Td (- Baseline v1.0 \(MOD-01, MOD-02, MOD-03; DEL-01..03; TL-01..03\) resmi dijadikan acuan eksekusi.) Tj ET
+0.12 0.16 0.23 rg BT /F1 9.3 Tf 48 444 Td (- Jadwal pelaksanaan disepakati mulai 5 Januari 2027 hingga target serah terima 26 Februari 2027.) Tj ET
+0.12 0.16 0.23 rg BT /F1 9.3 Tf 48 428 Td (- Risiko gangguan API eksternal \(D-1/F-1\) dimitigasi melalui kebijakan fail-closed \(503\) dan audit log.) Tj ET
+0.12 0.16 0.23 rg BT /F1 9.3 Tf 48 412 Td (- Seluruh perubahan ruang lingkup setelah kickoff wajib melalui mekanisme revisi baseline resmi.) Tj ET
+0.11 0.31 0.85 rg BT /F2 11.5 Tf 40 376 Td (3. Persetujuan Stakeholder \(Data Fiktif\)) Tj ET
+0.93 0.96 1.00 rg 40 346 515 22 re f
+0.20 0.25 0.33 rg BT /F2 9 Tf 50 354 Td (NO) Tj ET
+0.20 0.25 0.33 rg BT /F2 9 Tf 86 354 Td (STAKEHOLDER) Tj ET
+0.20 0.25 0.33 rg BT /F2 9 Tf 286 354 Td (PERAN) Tj ET
+0.20 0.25 0.33 rg BT /F2 9 Tf 446 354 Td (STATUS) Tj ET
+0.88 0.91 0.95 RG 0.5 w 40 320 m 555 320 l S
+0.12 0.16 0.23 rg BT /F1 9.2 Tf 52 326 Td (1) Tj ET
+0.12 0.16 0.23 rg BT /F1 9.2 Tf 86 326 Td (Perwakilan Klien \(dummy\)) Tj ET
+0.12 0.16 0.23 rg BT /F1 9.2 Tf 286 326 Td (Client Representative) Tj ET
+0.02 0.47 0.34 rg BT /F2 9.0 Tf 446 326 Td (DISETUJUI) Tj ET
+0.88 0.91 0.95 RG 0.5 w 40 296 m 555 296 l S
+0.12 0.16 0.23 rg BT /F1 9.2 Tf 52 302 Td (2) Tj ET
+0.12 0.16 0.23 rg BT /F1 9.2 Tf 86 302 Td (PM Uji) Tj ET
+0.12 0.16 0.23 rg BT /F1 9.2 Tf 286 302 Td (Project Manager \(PM\)) Tj ET
+0.02 0.47 0.34 rg BT /F2 9.0 Tf 446 302 Td (DISETUJUI) Tj ET
+0.88 0.91 0.95 RG 0.5 w 40 272 m 555 272 l S
+0.12 0.16 0.23 rg BT /F1 9.2 Tf 52 278 Td (3) Tj ET
+0.12 0.16 0.23 rg BT /F1 9.2 Tf 86 278 Td (Technical Lead \(dummy\)) Tj ET
+0.12 0.16 0.23 rg BT /F1 9.2 Tf 286 278 Td (Tech Lead \(TL\)) Tj ET
+0.02 0.47 0.34 rg BT /F2 9.0 Tf 446 278 Td (DISETUJUI) Tj ET
+0.88 0.91 0.95 RG 0.5 w 40 248 m 555 248 l S
+0.12 0.16 0.23 rg BT /F1 9.2 Tf 52 254 Td (4) Tj ET
+0.12 0.16 0.23 rg BT /F1 9.2 Tf 86 254 Td (Perwakilan Divisi Keuangan \(dummy\)) Tj ET
+0.12 0.16 0.23 rg BT /F1 9.2 Tf 286 254 Td (Finance Division) Tj ET
+0.02 0.47 0.34 rg BT /F2 9.0 Tf 446 254 Td (DISETUJUI) Tj ET
+0.97 0.98 0.99 rg 0.85 0.89 0.95 RG 0.8 w 40 202 515 44 re B
+0.20 0.25 0.33 rg BT /F2 8.8 Tf 52 228 Td (Catatan:) Tj ET
+0.12 0.16 0.23 rg BT /F1 8.6 Tf 52 214 Td (Dokumen ini berisi data fiktif khusus pengujian integrasi E2E DEMO-03B \(Minggu 13\). Tidak memuat kredensial maupun token.) Tj ET
+0.85 0.89 0.95 RG 0.6 w 40 62 m 555 62 l S
+0.45 0.50 0.58 rg BT /F1 8 Tf 40 46 Td (Modul E-3 \(Perencanaan Proyek\) | PT Anaheim Nimbus Universal | Proyek 202604) Tj ET
+0.45 0.50 0.58 rg BT /F2 8 Tf 495 46 Td (Halaman 1 / 1) Tj ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000000321 00000 n 
+0000000396 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+5257
+%%EOF

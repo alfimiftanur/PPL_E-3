@@ -1,0 +1,239 @@
+﻿{
+    "projectId":  "01a2c114-6e16-75b5-aa9f-91065d29de55",
+    "count":  8,
+    "auditLogs":  [
+                      {
+                          "eventId":  "01a2c600-58d0-72cf-a4ea-501d7b5dce09",
+                          "occurredAt":  "2026-12-30T15:10:41+07:00",
+                          "service":  "e3-project-baseline",
+                          "serviceVersion":  "0.5.5",
+                          "actorId":  "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+                          "actorRole":  "PM",
+                          "action":  "COMPLETE_KICKOFF",
+                          "entityType":  "kickoff",
+                          "entityId":  "01a2c600-58bb-71cb-9d16-0ddd4459b0cc",
+                          "projectId":  "01a2c114-6e16-75b5-aa9f-91065d29de55",
+                          "result":  "BERHASIL",
+                          "reason":  null,
+                          "before":  {
+                                         "status":  "IN_PROGRESS",
+                                         "approvedCount":  0,
+                                         "momAttachment":  null,
+                                         "participantCount":  0,
+                                         "readyForExecution":  false
+                                     },
+                          "after":  {
+                                        "status":  "COMPLETED",
+                                        "approvedCount":  4,
+                                        "momAttachment":  "mom-attachments/01a2c114-6e16-75b5-aa9f-91065d29de55/mom-kickoff-202604-portal-integrasi-demo-e2e-m13-20261230151041.pdf",
+                                        "participantCount":  4,
+                                        "readyForExecution":  true
+                                    },
+                          "correlationId":  "01a2c600-5875-708b-bf44-d79dddf8c700",
+                          "requestMethod":  "POST",
+                          "requestPath":  "/api/v1/projects/01a2c114-6e16-75b5-aa9f-91065d29de55/mom-kickoff"
+                      },
+                      {
+                          "eventId":  "01a2c5fe-da9c-720f-bb57-786faeed14ff",
+                          "occurredAt":  "2026-12-30T15:09:03+07:00",
+                          "service":  "e3-project-baseline",
+                          "serviceVersion":  "0.5.5",
+                          "actorId":  "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+                          "actorRole":  "PM",
+                          "action":  "SAVE_KICKOFF_AGENDA",
+                          "entityType":  "kickoff",
+                          "entityId":  "01a2c5fe-da99-73fb-a85e-3ff6b1defd57",
+                          "projectId":  "01a2c114-6e16-75b5-aa9f-91065d29de55",
+                          "result":  "BERHASIL",
+                          "reason":  null,
+                          "before":  null,
+                          "after":  {
+                                        "agendaCount":  5,
+                                        "totalMaterialPoints":  10,
+                                        "filledMaterialPoints":  10
+                                    },
+                          "correlationId":  "01a2c5fe-da8f-7076-bff7-7f15e4c835e2",
+                          "requestMethod":  "POST",
+                          "requestPath":  "/api/v1/projects/01a2c114-6e16-75b5-aa9f-91065d29de55/kickoff-agenda"
+                      },
+                      {
+                          "eventId":  "01a2c5fe-8b7d-70a5-9554-3d72f2fca10f",
+                          "occurredAt":  "2026-12-30T15:08:43+07:00",
+                          "service":  "e3-project-baseline",
+                          "serviceVersion":  "0.5.5",
+                          "actorId":  "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+                          "actorRole":  "PM",
+                          "action":  "SAVE_PROJECT_PLAN",
+                          "entityType":  "project_plan",
+                          "entityId":  "01a2c5fe-59b2-71e1-a20e-603665589a88",
+                          "projectId":  "01a2c114-6e16-75b5-aa9f-91065d29de55",
+                          "result":  "BERHASIL",
+                          "reason":  null,
+                          "before":  {
+                                         "filledCount":  0,
+                                         "filledSections":  [
+
+                                                            ]
+                                     },
+                          "after":  {
+                                        "filledCount":  4,
+                                        "filledSections":  [
+                                                               "scope",
+                                                               "deliverable",
+                                                               "timeline",
+                                                               "roadmap"
+                                                           ]
+                                    },
+                          "correlationId":  "01a2c5fe-8b6c-702f-88ea-b2c93033eeeb",
+                          "requestMethod":  "POST",
+                          "requestPath":  "/api/v1/projects/01a2c114-6e16-75b5-aa9f-91065d29de55/project-plan-detail"
+                      },
+                      {
+                          "eventId":  "01a2c5fe-59b6-71cb-8726-bc07f4fc7c4d",
+                          "occurredAt":  "2026-12-30T15:08:30+07:00",
+                          "service":  "e3-project-baseline",
+                          "serviceVersion":  "0.5.5",
+                          "actorId":  "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+                          "actorRole":  "PM",
+                          "action":  "SAVE_PLANNED_DATE",
+                          "entityType":  "project_plan",
+                          "entityId":  "01a2c5fe-59b2-71e1-a20e-603665589a88",
+                          "projectId":  "01a2c114-6e16-75b5-aa9f-91065d29de55",
+                          "result":  "BERHASIL",
+                          "reason":  null,
+                          "before":  null,
+                          "after":  {
+                                        "dueDateH1":  "2027-01-14",
+                                        "plannedDate":  "2027-01-15"
+                                    },
+                          "correlationId":  "01a2c5fe-59a9-7011-9f88-33964aeb464c",
+                          "requestMethod":  "POST",
+                          "requestPath":  "/api/v1/projects/01a2c114-6e16-75b5-aa9f-91065d29de55/planned-date"
+                      },
+                      {
+                          "eventId":  "01a2c5fd-bec8-71a3-bcae-bec902273810",
+                          "occurredAt":  "2026-12-30T15:07:50+07:00",
+                          "service":  "e3-project-baseline",
+                          "serviceVersion":  "0.5.5",
+                          "actorId":  "01929b4a-71f0-7c10-9a3d-5e2b8f1c4d60",
+                          "actorRole":  "COO",
+                          "action":  "APPROVE_BASELINE",
+                          "entityType":  "baseline",
+                          "entityId":  "01a2c5fc-6626-7025-9de6-96a15bbe1f95",
+                          "projectId":  "01a2c114-6e16-75b5-aa9f-91065d29de55",
+                          "result":  "BERHASIL",
+                          "reason":  null,
+                          "before":  {
+                                         "status":  "DRAFT",
+                                         "version":  1,
+                                         "isComplete":  true,
+                                         "matrixCounts":  {
+                                                              "scope":  3,
+                                                              "timeline":  3,
+                                                              "deliverable":  3
+                                                          },
+                                         "complexityCounts":  {
+                                                                  "BELUM_DINILAI":  6
+                                                              }
+                                     },
+                          "after":  {
+                                        "status":  "APPROVED",
+                                        "version":  1,
+                                        "isComplete":  true,
+                                        "matrixCounts":  {
+                                                             "scope":  3,
+                                                             "timeline":  3,
+                                                             "deliverable":  3
+                                                         },
+                                        "approvedByName":  "Yuril Salsabila",
+                                        "complexityCounts":  {
+                                                                 "BELUM_DINILAI":  6
+                                                             }
+                                    },
+                          "correlationId":  "01a2c5fd-bbb7-7234-9a20-14a003ef57d1",
+                          "requestMethod":  "POST",
+                          "requestPath":  "/api/v1/projects/01a2c114-6e16-75b5-aa9f-91065d29de55/baselines/approve"
+                      },
+                      {
+                          "eventId":  "01a2c5fc-6656-7048-bdc3-1cf8797ee6ee",
+                          "occurredAt":  "2026-12-30T15:06:22+07:00",
+                          "service":  "e3-project-baseline",
+                          "serviceVersion":  "0.5.5",
+                          "actorId":  "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+                          "actorRole":  "PM",
+                          "action":  "SAVE_BASELINE",
+                          "entityType":  "baseline",
+                          "entityId":  "01a2c5fc-6626-7025-9de6-96a15bbe1f95",
+                          "projectId":  "01a2c114-6e16-75b5-aa9f-91065d29de55",
+                          "result":  "BERHASIL",
+                          "reason":  null,
+                          "before":  null,
+                          "after":  {
+                                        "status":  "DRAFT",
+                                        "version":  1,
+                                        "isComplete":  true,
+                                        "matrixCounts":  {
+                                                             "scope":  3,
+                                                             "timeline":  3,
+                                                             "deliverable":  3
+                                                         },
+                                        "complexityCounts":  {
+                                                                 "BELUM_DINILAI":  6
+                                                             }
+                                    },
+                          "correlationId":  "01a2c5fc-633e-710a-bc68-e451ab432e82",
+                          "requestMethod":  "POST",
+                          "requestPath":  "/api/v1/projects/01a2c114-6e16-75b5-aa9f-91065d29de55/baselines"
+                      },
+                      {
+                          "eventId":  "01a2c5fb-796b-7371-a2eb-73a73bc7bb13",
+                          "occurredAt":  "2026-12-30T15:05:21+07:00",
+                          "service":  "e3-project-baseline",
+                          "serviceVersion":  "0.5.5",
+                          "actorId":  "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+                          "actorRole":  "PM",
+                          "action":  "SAVE_INITIAL_ANALYSIS",
+                          "entityType":  "initial_analysis",
+                          "entityId":  "01a2c5fb-7967-7097-bd19-ff5eb44b5992",
+                          "projectId":  "01a2c114-6e16-75b5-aa9f-91065d29de55",
+                          "result":  "BERHASIL",
+                          "reason":  null,
+                          "before":  null,
+                          "after":  {
+                                        "status":  "Tersimpan",
+                                        "isSaved":  true,
+                                        "needLength":  311,
+                                        "conditionLength":  297
+                                    },
+                          "correlationId":  "01a2c5fb-76d6-72a1-844f-7bd1d27a3854",
+                          "requestMethod":  "POST",
+                          "requestPath":  "/api/v1/projects/01a2c114-6e16-75b5-aa9f-91065d29de55/initial-analysis"
+                      },
+                      {
+                          "eventId":  "01a2c535-1a03-70e7-88b0-a8678ec84a33",
+                          "occurredAt":  "2026-12-30T11:28:41+07:00",
+                          "service":  "e3-project-baseline",
+                          "serviceVersion":  "0.5.5",
+                          "actorId":  "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+                          "actorRole":  "PM",
+                          "action":  "REGISTER_PROJECT",
+                          "entityType":  "project",
+                          "entityId":  "01a2c114-6e16-75b5-aa9f-91065d29de55",
+                          "projectId":  "01a2c114-6e16-75b5-aa9f-91065d29de55",
+                          "result":  "BERHASIL",
+                          "reason":  null,
+                          "before":  null,
+                          "after":  {
+                                        "active":  true,
+                                        "projectId":  "01a2c114-6e16-75b5-aa9f-91065d29de55",
+                                        "clientName":  "PT Maju Jaya",
+                                        "projectName":  "Implementasi Portal Integrasi Demo E2E M13",
+                                        "intakeStatus":  "REGISTERED",
+                                        "canonicalCode":  "202604"
+                                    },
+                          "correlationId":  "01a2c535-1712-711e-af0f-5b95c83bad84",
+                          "requestMethod":  "GET",
+                          "requestPath":  "/projects/initial-analysis"
+                      }
+                  ]
+}

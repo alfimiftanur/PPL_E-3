@@ -1,0 +1,25 @@
+{
+    "projectId": "01a2c0c3-30e0-7605-af21-c95ac4c5e2a4",
+    "baselineId": "01a2c0c4-666c-7249-ba75-a2da6cbdaa57",
+    "baselineVersion": 1,
+    "approvedAt": "2026-12-29T14:48:13+07:00",
+    "planId": "01a2c0c5-d6ff-7314-b882-8c2c5fb7ec0e",
+    "baselineItems": [
+        {
+            "baselineItemId": "01a2c0c5-6cbd-7377-880a-f098acbed6fc",
+            "name": "MOD-01 Core DEMO-03B",
+            "type": "SCOPE"
+        },
+        {
+            "baselineItemId": "01a2c0c5-6cbd-7377-880a-f098ad1be55d",
+            "name": "DEL-01 Dokumen Baseline",
+            "type": "DELIVERABLE"
+        },
+        {
+            "baselineItemId": "01a2c0c5-6cbe-72d5-9091-f7c2af02cfc3",
+            "name": "TL-01 Implementasi",
+            "type": "TIMELINE"
+        }
+    ],
+    "targetProgress": []
+}

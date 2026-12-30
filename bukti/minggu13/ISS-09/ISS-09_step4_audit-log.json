@@ -1,0 +1,1169 @@
+{
+  "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+  "count": 41,
+  "auditLogs": [
+    {
+      "eventId": "01a2c5b3-883a-73e3-886c-ad112887ef8f",
+      "occurredAt": "2026-12-30T13:46:47+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.5",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "SAVE_MOM",
+      "entityType": "kickoff",
+      "entityId": "01a27550-4237-7103-871b-9bde033873c4",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "DITOLAK",
+      "reason": "KICKOFF_ALREADY_COMPLETED",
+      "before": {
+        "status": "COMPLETED",
+        "approvedCount": 4,
+        "momAttachment": "mom-kickoff-sesi-1.pdf",
+        "participantCount": 4,
+        "readyForExecution": true
+      },
+      "after": {
+        "status": "COMPLETED",
+        "approvedCount": 4,
+        "momAttachment": "mom-kickoff-sesi-1.pdf",
+        "participantCount": 4,
+        "readyForExecution": true
+      },
+      "correlationId": "01a2c5b3-8824-7389-9bfb-180c6c266bf8",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/mom-kickoff"
+    },
+    {
+      "eventId": "01a2c5b1-f2d4-71e9-9da7-8fe1738df694",
+      "occurredAt": "2026-12-30T13:45:03+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.5",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "COMPLETE_KICKOFF",
+      "entityType": "kickoff",
+      "entityId": "01a27550-4237-7103-871b-9bde033873c4",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "DITOLAK",
+      "reason": "KICKOFF_ALREADY_COMPLETED",
+      "before": {
+        "status": "COMPLETED",
+        "approvedCount": 4,
+        "momAttachment": "mom-kickoff-sesi-1.pdf",
+        "participantCount": 4,
+        "readyForExecution": true
+      },
+      "after": {
+        "status": "COMPLETED",
+        "approvedCount": 4,
+        "momAttachment": "mom-kickoff-sesi-1.pdf",
+        "participantCount": 4,
+        "readyForExecution": true
+      },
+      "correlationId": "01a2c5b1-f2bf-73e3-a29d-43c56c22a1eb",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/mom-kickoff"
+    },
+    {
+      "eventId": "01a2c1c2-ccf4-7257-8acc-e4bfce0d4c53",
+      "occurredAt": "2026-12-29T19:24:58+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.3",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "SAVE_MOM",
+      "entityType": "kickoff",
+      "entityId": "01a27550-4237-7103-871b-9bde033873c4",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "DITOLAK",
+      "reason": "KICKOFF_ALREADY_COMPLETED",
+      "before": {
+        "status": "COMPLETED",
+        "approvedCount": 4,
+        "momAttachment": "mom-kickoff-sesi-1.pdf",
+        "participantCount": 4,
+        "readyForExecution": true
+      },
+      "after": {
+        "status": "COMPLETED",
+        "approvedCount": 4,
+        "momAttachment": "mom-kickoff-sesi-1.pdf",
+        "participantCount": 4,
+        "readyForExecution": true
+      },
+      "correlationId": "01a2c1c2-ccee-724d-9545-f2a1ede81263",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/mom-kickoff"
+    },
+    {
+      "eventId": "01a2c1c2-8ab0-729c-b100-87f9c46472b0",
+      "occurredAt": "2026-12-29T19:24:41+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.3",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "COMPLETE_KICKOFF",
+      "entityType": "kickoff",
+      "entityId": "01a27550-4237-7103-871b-9bde033873c4",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "BERHASIL",
+      "reason": null,
+      "before": {
+        "status": "COMPLETED",
+        "approvedCount": 4,
+        "momAttachment": "mom-kickoff-sesi-1.pdf",
+        "participantCount": 4,
+        "readyForExecution": true
+      },
+      "after": {
+        "status": "COMPLETED",
+        "approvedCount": 4,
+        "momAttachment": "mom-kickoff-sesi-1.pdf",
+        "participantCount": 4,
+        "readyForExecution": true
+      },
+      "correlationId": "01a2c1c2-8a74-70eb-90a4-2707d21bdd88",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/mom-kickoff"
+    },
+    {
+      "eventId": "01a2c1be-bda2-71d1-b378-27accaaac179",
+      "occurredAt": "2026-12-29T19:20:32+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.3",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "COMPLETE_KICKOFF",
+      "entityType": "kickoff",
+      "entityId": "01a27550-4237-7103-871b-9bde033873c4",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "BERHASIL",
+      "reason": null,
+      "before": {
+        "status": "COMPLETED",
+        "approvedCount": 4,
+        "momAttachment": "mom-kickoff-sesi-1.pdf",
+        "participantCount": 4,
+        "readyForExecution": true
+      },
+      "after": {
+        "status": "COMPLETED",
+        "approvedCount": 4,
+        "momAttachment": "mom-kickoff-sesi-1.pdf",
+        "participantCount": 4,
+        "readyForExecution": true
+      },
+      "correlationId": "01a2c1be-bd68-738a-a766-811457bacc21",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/mom-kickoff"
+    },
+    {
+      "eventId": "01a2c1b8-f90f-73fd-818c-70c988c8f07d",
+      "occurredAt": "2026-12-29T19:14:14+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.3",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "COMPLETE_KICKOFF",
+      "entityType": "kickoff",
+      "entityId": "01a27550-4237-7103-871b-9bde033873c4",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "BERHASIL",
+      "reason": null,
+      "before": {
+        "status": "COMPLETED",
+        "approvedCount": 4,
+        "momAttachment": "mom-kickoff-sesi-1.pdf",
+        "participantCount": 4,
+        "readyForExecution": true
+      },
+      "after": {
+        "status": "COMPLETED",
+        "approvedCount": 4,
+        "momAttachment": "mom-kickoff-sesi-1.pdf",
+        "participantCount": 4,
+        "readyForExecution": true
+      },
+      "correlationId": "01a2c1b8-f8d5-7262-8e63-b407483f771a",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/mom-kickoff"
+    },
+    {
+      "eventId": "01a2c1b8-c010-72fc-834d-0b9257fb66e8",
+      "occurredAt": "2026-12-29T19:14:00+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.3",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "COMPLETE_KICKOFF",
+      "entityType": "kickoff",
+      "entityId": "01a27550-4237-7103-871b-9bde033873c4",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "BERHASIL",
+      "reason": null,
+      "before": {
+        "status": "COMPLETED",
+        "approvedCount": 4,
+        "momAttachment": "mom-kickoff-sesi-1.pdf",
+        "participantCount": 4,
+        "readyForExecution": true
+      },
+      "after": {
+        "status": "COMPLETED",
+        "approvedCount": 4,
+        "momAttachment": "mom-kickoff-sesi-1.pdf",
+        "participantCount": 4,
+        "readyForExecution": true
+      },
+      "correlationId": "01a2c1b8-bffd-7368-b5cc-de114031b073",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/mom-kickoff"
+    },
+    {
+      "eventId": "01a2c1b8-3054-7388-829e-6ae9e13979bf",
+      "occurredAt": "2026-12-29T19:13:23+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.3",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "COMPLETE_KICKOFF",
+      "entityType": "kickoff",
+      "entityId": "01a27550-4237-7103-871b-9bde033873c4",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "DITOLAK",
+      "reason": "MOM_INCOMPLETE",
+      "before": {
+        "status": "COMPLETED",
+        "approvedCount": 4,
+        "momAttachment": "mom-kickoff-sesi-1.pdf",
+        "participantCount": 4,
+        "readyForExecution": true
+      },
+      "after": {
+        "status": "COMPLETED",
+        "approvedCount": 4,
+        "momAttachment": "mom-kickoff-sesi-1.pdf",
+        "participantCount": 4,
+        "readyForExecution": true
+      },
+      "correlationId": "01a2c1b8-304a-73a9-9a9e-e0c603204299",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/mom-kickoff"
+    },
+    {
+      "eventId": "01a2c1b7-a853-705b-a2a1-acb0f9532078",
+      "occurredAt": "2026-12-29T19:12:48+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.3",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "COMPLETE_KICKOFF",
+      "entityType": "kickoff",
+      "entityId": "01a27550-4237-7103-871b-9bde033873c4",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "DITOLAK",
+      "reason": "MOM_INCOMPLETE",
+      "before": {
+        "status": "COMPLETED",
+        "approvedCount": 4,
+        "momAttachment": "mom-kickoff-sesi-1.pdf",
+        "participantCount": 4,
+        "readyForExecution": true
+      },
+      "after": {
+        "status": "COMPLETED",
+        "approvedCount": 4,
+        "momAttachment": "mom-kickoff-sesi-1.pdf",
+        "participantCount": 4,
+        "readyForExecution": true
+      },
+      "correlationId": "01a2c1b7-a84b-72f3-8c26-dcf1eb025092",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/mom-kickoff"
+    },
+    {
+      "eventId": "01a2c1aa-778e-722f-b539-9205e4097afd",
+      "occurredAt": "2026-12-29T18:58:24+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.3",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "COMPLETE_KICKOFF",
+      "entityType": "kickoff",
+      "entityId": "01a27550-4237-7103-871b-9bde033873c4",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "BERHASIL",
+      "reason": null,
+      "before": {
+        "status": "COMPLETED",
+        "approvedCount": 4,
+        "momAttachment": "mom-kickoff-sesi-1.pdf",
+        "participantCount": 4,
+        "readyForExecution": true
+      },
+      "after": {
+        "status": "COMPLETED",
+        "approvedCount": 4,
+        "momAttachment": "mom-kickoff-sesi-1.pdf",
+        "participantCount": 4,
+        "readyForExecution": true
+      },
+      "correlationId": "01a2c1aa-7723-70d7-a5e8-d919d0ae7638",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/mom-kickoff"
+    },
+    {
+      "eventId": "01a2c1a9-db54-7364-b3ac-9cf0bae9d427",
+      "occurredAt": "2026-12-29T18:57:44+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.3",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "SAVE_KICKOFF_AGENDA",
+      "entityType": "kickoff",
+      "entityId": "01a27550-41f9-72cf-8942-b08f799f4edb",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "BERHASIL",
+      "reason": null,
+      "before": {
+        "agendaCount": 5,
+        "totalMaterialPoints": 10,
+        "filledMaterialPoints": 7
+      },
+      "after": {
+        "agendaCount": 5,
+        "totalMaterialPoints": 10,
+        "filledMaterialPoints": 10
+      },
+      "correlationId": "01a2c1a9-db21-7225-84ad-122f5f16fe20",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/kickoff-agenda"
+    },
+    {
+      "eventId": "01a2c1a6-65aa-70a9-bd0f-4b528d71a647",
+      "occurredAt": "2026-12-29T18:53:57+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.3",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "COMPLETE_KICKOFF",
+      "entityType": "kickoff",
+      "entityId": "01a27550-4237-7103-871b-9bde033873c4",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "BERHASIL",
+      "reason": null,
+      "before": {
+        "status": "COMPLETED",
+        "approvedCount": 4,
+        "momAttachment": "mom-kickoff-sesi-1.pdf",
+        "participantCount": 4,
+        "readyForExecution": true
+      },
+      "after": {
+        "status": "COMPLETED",
+        "approvedCount": 4,
+        "momAttachment": "mom-kickoff-sesi-1.pdf",
+        "participantCount": 4,
+        "readyForExecution": true
+      },
+      "correlationId": "01a2c1a6-655c-71a9-b6b3-e3697c6cfce7",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/mom-kickoff"
+    },
+    {
+      "eventId": "01a2c186-48ed-70ed-beab-2ddb240f239e",
+      "occurredAt": "2026-12-29T18:18:52+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.3",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "COMPLETE_KICKOFF",
+      "entityType": "kickoff",
+      "entityId": "01a27550-4237-7103-871b-9bde033873c4",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "DITOLAK",
+      "reason": "MOM_INCOMPLETE",
+      "before": {
+        "status": "COMPLETED",
+        "approvedCount": 4,
+        "momAttachment": "mom-kickoff-sesi-1.pdf",
+        "participantCount": 4,
+        "readyForExecution": true
+      },
+      "after": {
+        "status": "COMPLETED",
+        "approvedCount": 4,
+        "momAttachment": "mom-kickoff-sesi-1.pdf",
+        "participantCount": 4,
+        "readyForExecution": true
+      },
+      "correlationId": "01a2c186-48de-7103-a4bd-3fd9924d5f58",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/mom-kickoff"
+    },
+    {
+      "eventId": "01a2c184-efcb-70a6-b0d8-314595966853",
+      "occurredAt": "2026-12-29T18:17:24+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.3",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "COMPLETE_KICKOFF",
+      "entityType": "kickoff",
+      "entityId": "01a27550-4237-7103-871b-9bde033873c4",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "DITOLAK",
+      "reason": "MOM_INCOMPLETE",
+      "before": {
+        "status": "COMPLETED",
+        "approvedCount": 4,
+        "momAttachment": "mom-kickoff-sesi-1.pdf",
+        "participantCount": 4,
+        "readyForExecution": true
+      },
+      "after": {
+        "status": "COMPLETED",
+        "approvedCount": 4,
+        "momAttachment": "mom-kickoff-sesi-1.pdf",
+        "participantCount": 4,
+        "readyForExecution": true
+      },
+      "correlationId": "01a2c184-efba-72de-9172-b6cada3a778c",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/mom-kickoff"
+    },
+    {
+      "eventId": "01a2c168-f114-7187-9f05-2a74c60e5ded",
+      "occurredAt": "2026-12-29T17:46:49+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.3",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "SAVE_KICKOFF_AGENDA",
+      "entityType": "kickoff",
+      "entityId": "01a27550-41f9-72cf-8942-b08f799f4edb",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "BERHASIL",
+      "reason": null,
+      "before": {
+        "agendaCount": 5,
+        "totalMaterialPoints": 10,
+        "filledMaterialPoints": 7
+      },
+      "after": {
+        "agendaCount": 5,
+        "totalMaterialPoints": 10,
+        "filledMaterialPoints": 7
+      },
+      "correlationId": "01a2c168-f084-723d-9883-b044f99ac92c",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/kickoff-agenda"
+    },
+    {
+      "eventId": "01a299f8-c733-73e4-94f5-9b053342872c",
+      "occurredAt": "2026-12-22T01:59:07+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.3",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "SAVE_PLANNED_DATE",
+      "entityType": "project_plan",
+      "entityId": "01a27550-41d1-7232-af3a-ffb9453c38e4",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "DITOLAK",
+      "reason": "INVALID_PLANNED_DATE",
+      "before": {
+        "dueDateH1": "2026-10-23",
+        "plannedDate": "2026-10-26"
+      },
+      "after": {
+        "todayWib": "2026-12-22",
+        "plannedDate": "2026-10-20"
+      },
+      "correlationId": "01a299f8-c72d-7045-889f-24f86ae5ba37",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/planned-date"
+    },
+    {
+      "eventId": "01a299f8-7266-70ca-99c9-7ae174dc6524",
+      "occurredAt": "2026-12-22T01:58:45+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.3",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "SAVE_PLANNED_DATE",
+      "entityType": "project_plan",
+      "entityId": "01a27550-41d1-7232-af3a-ffb9453c38e4",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "DITOLAK",
+      "reason": "INVALID_PLANNED_DATE",
+      "before": {
+        "dueDateH1": "2026-10-23",
+        "plannedDate": "2026-10-26"
+      },
+      "after": {
+        "todayWib": "2026-12-22",
+        "plannedDate": "2026-10-26"
+      },
+      "correlationId": "01a299f8-725f-73dd-803c-c4f0134c6ca6",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/planned-date"
+    },
+    {
+      "eventId": "01a27d59-3ac3-7006-a05d-02669f17ff28",
+      "occurredAt": "2026-12-16T12:35:29+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.2",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "ACCESS_DENIED",
+      "entityType": "authorization",
+      "entityId": null,
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "DITOLAK",
+      "reason": "FORBIDDEN",
+      "before": null,
+      "after": {
+        "requiredPermission": "estimate.write"
+      },
+      "correlationId": "01a27d59-3abf-72da-ac33-f2161e090ff6",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/technical-plan"
+    },
+    {
+      "eventId": "01a27d4c-3ced-72d6-ac72-ea712e47a21b",
+      "occurredAt": "2026-12-16T12:21:18+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.2",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "ACCESS_DENIED",
+      "entityType": "authorization",
+      "entityId": null,
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "DITOLAK",
+      "reason": "FORBIDDEN",
+      "before": null,
+      "after": {
+        "requiredPermission": "estimate.write"
+      },
+      "correlationId": "01a27d4c-3ce8-73af-b64a-baef164f2586",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/technical-plan"
+    },
+    {
+      "eventId": "01a27d3d-98a4-734f-8d89-f31c929ca503",
+      "occurredAt": "2026-12-16T12:05:18+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.2",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "ACCESS_DENIED",
+      "entityType": "authorization",
+      "entityId": null,
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "DITOLAK",
+      "reason": "FORBIDDEN",
+      "before": null,
+      "after": {
+        "requiredPermission": "estimate.write"
+      },
+      "correlationId": "01a27d3d-98a4-734f-8d89-f31c92102de8",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/technical-plan"
+    },
+    {
+      "eventId": "01a27d3c-5c8b-72a0-a2b0-ee82e32063a0",
+      "occurredAt": "2026-12-16T12:03:57+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.2",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "ACCESS_DENIED",
+      "entityType": "authorization",
+      "entityId": null,
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "DITOLAK",
+      "reason": "FORBIDDEN",
+      "before": null,
+      "after": {
+        "requiredPermission": "estimate.write"
+      },
+      "correlationId": "01a27d3c-5c8a-72f1-adbd-bf52b28cab13",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/technical-plan"
+    },
+    {
+      "eventId": "01a27d3c-1162-713d-9c90-a50941168e4d",
+      "occurredAt": "2026-12-16T12:03:38+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.2",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "ACCESS_DENIED",
+      "entityType": "authorization",
+      "entityId": null,
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "DITOLAK",
+      "reason": "FORBIDDEN",
+      "before": null,
+      "after": {
+        "requiredPermission": "estimate.write"
+      },
+      "correlationId": "01a27d3c-1148-7045-a27b-c587510faa9a",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/technical-plan"
+    },
+    {
+      "eventId": "01a27d3a-29d6-7183-816f-4a743eee05cf",
+      "occurredAt": "2026-12-16T12:01:33+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.2",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "ACCESS_DENIED",
+      "entityType": "authorization",
+      "entityId": null,
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "DITOLAK",
+      "reason": "FORBIDDEN",
+      "before": null,
+      "after": {
+        "requiredPermission": "estimate.write"
+      },
+      "correlationId": "01a27d3a-29be-7346-a40a-261f770c6935",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/technical-plan"
+    },
+    {
+      "eventId": "01a27d35-b3d2-7059-b96b-bd48a5f9d638",
+      "occurredAt": "2026-12-16T11:56:41+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.2",
+      "actorId": "01929b4a-c345-7199-bf56-4d5e6f708192",
+      "actorRole": "TL",
+      "action": "SAVE_TECHNICAL_PLAN",
+      "entityType": "technical_plan",
+      "entityId": "01a27550-418f-73a4-bbca-a31818e676a6",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "BERHASIL",
+      "reason": null,
+      "before": {
+        "itemCount": 5,
+        "totalHours": 77,
+        "baselineVersion": 1
+      },
+      "after": {
+        "itemCount": 5,
+        "totalHours": 77,
+        "baselineVersion": 1
+      },
+      "correlationId": "01a27d35-b3af-7137-be79-24d38997844c",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/technical-plan"
+    },
+    {
+      "eventId": "01a27d12-c640-734b-bd09-a82ca5b3a4dd",
+      "occurredAt": "2026-12-16T11:18:32+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.2",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "SAVE_PLANNED_DATE",
+      "entityType": "project_plan",
+      "entityId": "01a27550-41d1-7232-af3a-ffb9453c38e4",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "BERHASIL",
+      "reason": null,
+      "before": {
+        "dueDateH1": "2026-12-11",
+        "plannedDate": "2026-12-14"
+      },
+      "after": {
+        "dueDateH1": "2026-10-23",
+        "plannedDate": "2026-10-26"
+      },
+      "correlationId": "01a27d12-c612-71eb-890d-2256dcb0ff00",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/planned-date"
+    },
+    {
+      "eventId": "01a275f9-62e1-71f3-b177-30aabefa8ee0",
+      "occurredAt": "2026-12-15T02:13:27+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.3",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "SAVE_PROJECT_PLAN",
+      "entityType": "project_plan",
+      "entityId": "01a27550-41d1-7232-af3a-ffb9453c38e4",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "BERHASIL",
+      "reason": null,
+      "before": {
+        "filledCount": 4,
+        "filledSections": [
+          "scope",
+          "deliverable",
+          "timeline",
+          "roadmap"
+        ]
+      },
+      "after": {
+        "filledCount": 4,
+        "filledSections": [
+          "scope",
+          "deliverable",
+          "timeline",
+          "roadmap"
+        ]
+      },
+      "correlationId": "01a275f9-62d9-7358-ad3a-08ccb61c099b",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/project-plan-detail"
+    },
+    {
+      "eventId": "01a275f5-da0e-7263-b68b-0e5613899a07",
+      "occurredAt": "2026-12-15T02:09:36+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.3",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "SAVE_PROJECT_PLAN",
+      "entityType": "project_plan",
+      "entityId": "01a27550-41d1-7232-af3a-ffb9453c38e4",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "BERHASIL",
+      "reason": null,
+      "before": {
+        "filledCount": 4,
+        "filledSections": [
+          "scope",
+          "deliverable",
+          "timeline",
+          "roadmap"
+        ]
+      },
+      "after": {
+        "filledCount": 4,
+        "filledSections": [
+          "scope",
+          "deliverable",
+          "timeline",
+          "roadmap"
+        ]
+      },
+      "correlationId": "01a275f5-da09-71b8-88c9-6aa8c1636478",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/project-plan-detail"
+    },
+    {
+      "eventId": "01a275f5-2faf-703f-932f-2b39d456b231",
+      "occurredAt": "2026-12-15T02:08:52+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.3",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "SAVE_PLANNED_DATE",
+      "entityType": "project_plan",
+      "entityId": null,
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "DITOLAK",
+      "reason": "INVALID_PLANNED_DATE",
+      "before": null,
+      "after": null,
+      "correlationId": "01a275f5-2fad-708d-9a6b-116fcd6f43a1",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/planned-date"
+    },
+    {
+      "eventId": "01a275e8-a274-7233-8482-c7b1f590de6c",
+      "occurredAt": "2026-12-15T01:55:09+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.3",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "SAVE_RESOURCE_MATRIX",
+      "entityType": "resource_matrix",
+      "entityId": "01a275e8-a26b-72a3-88a9-e91b6d0e33a3",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "BERHASIL",
+      "reason": null,
+      "before": {
+        "rowCount": 5,
+        "allocationByRole": {
+          "DevOps Lead": 60,
+          "Payment Lead": 100,
+          "Principal Eng": 75,
+          "Lead Architect": 100,
+          "Security Architect": 80
+        }
+      },
+      "after": {
+        "rowCount": 6,
+        "allocationByRole": {
+          "DevOps Lead": 60,
+          "Developer/TA": 60,
+          "Payment Lead": 100,
+          "Principal Eng": 75,
+          "Lead Architect": 100,
+          "Security Architect": 80
+        }
+      },
+      "correlationId": "01a275e8-a264-70ca-b648-92f58114a17e",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/resource-matrix"
+    },
+    {
+      "eventId": "01a275e7-f53e-7073-8104-b61d2b793e5f",
+      "occurredAt": "2026-12-15T01:54:25+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.3",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "SAVE_RESOURCE_MATRIX",
+      "entityType": "resource_matrix",
+      "entityId": null,
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "DITOLAK",
+      "reason": "INVALID_RESOURCE_MATRIX",
+      "before": {
+        "rowCount": 5,
+        "allocationByRole": {
+          "DevOps Lead": 60,
+          "Payment Lead": 100,
+          "Principal Eng": 75,
+          "Lead Architect": 100,
+          "Security Architect": 80
+        }
+      },
+      "after": {
+        "rowCount": 5,
+        "allocationByRole": {
+          "DevOps Lead": 60,
+          "Payment Lead": 100,
+          "Principal Eng": 75,
+          "Lead Architect": 100,
+          "Security Architect": 80
+        }
+      },
+      "correlationId": "01a275e7-f537-73eb-9ed9-732febe1b157",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/resource-matrix"
+    },
+    {
+      "eventId": "01a275e6-1ca8-72ce-b3a4-53feb6a457b3",
+      "occurredAt": "2026-12-15T01:52:24+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.3",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "CREATE_BASELINE_REVISION",
+      "entityType": "baseline",
+      "entityId": "01a275e6-1c8c-73da-94db-2faaf34a95d1",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "BERHASIL",
+      "reason": null,
+      "before": {
+        "status": "APPROVED",
+        "version": 1,
+        "isComplete": true,
+        "matrixCounts": {
+          "scope": 5,
+          "timeline": 5,
+          "deliverable": 5
+        },
+        "complexityCounts": {
+          "LOW": 3,
+          "HIGH": 1,
+          "MEDIUM_HIGH": 1,
+          "BELUM_DINILAI": 5
+        }
+      },
+      "after": {
+        "status": "DRAFT",
+        "version": 2,
+        "isComplete": true,
+        "matrixCounts": {
+          "scope": 5,
+          "timeline": 5,
+          "deliverable": 5
+        },
+        "complexityCounts": {
+          "BELUM_DINILAI": 10
+        }
+      },
+      "correlationId": "01a275e6-1c85-734a-8b63-c4c9d332a971",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/baselines/revisions"
+    },
+    {
+      "eventId": "01a275e2-171a-7312-a83e-8982015466d7",
+      "occurredAt": "2026-12-15T01:48:01+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.3",
+      "actorId": "01929b4a-c345-7199-bf56-4d5e6f708192",
+      "actorRole": "TL",
+      "action": "SAVE_TECHNICAL_PLAN",
+      "entityType": "technical_plan",
+      "entityId": "01a27550-418f-73a4-bbca-a31818e676a6",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "BERHASIL",
+      "reason": null,
+      "before": {
+        "itemCount": 0,
+        "totalHours": 0,
+        "baselineVersion": 1
+      },
+      "after": {
+        "itemCount": 5,
+        "totalHours": 77,
+        "baselineVersion": 1
+      },
+      "correlationId": "01a275e2-16f7-705f-987f-e081423d8363",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/technical-plan"
+    },
+    {
+      "eventId": "01a275e1-e606-7193-a8c3-4cb3d139d6d4",
+      "occurredAt": "2026-12-15T01:47:48+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.3",
+      "actorId": "01929b4a-c345-7199-bf56-4d5e6f708192",
+      "actorRole": "TL",
+      "action": "SAVE_TECHNICAL_PLAN",
+      "entityType": "technical_plan",
+      "entityId": "01a27550-418f-73a4-bbca-a31818e676a6",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "DITOLAK",
+      "reason": "INVALID_ESTIMATE",
+      "before": {
+        "itemCount": 0,
+        "totalHours": 0,
+        "baselineVersion": 1
+      },
+      "after": {
+        "itemCount": 0,
+        "totalHours": 0,
+        "baselineVersion": 1
+      },
+      "correlationId": "01a275e1-e5fe-7376-851c-c354e48c7bfd",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/technical-plan"
+    },
+    {
+      "eventId": "01a27585-e5cb-72e9-95ae-f70ed0e62c57",
+      "occurredAt": "2026-12-15T00:07:19+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.2",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "SAVE_PROJECT_PLAN",
+      "entityType": "project_plan",
+      "entityId": "01a27550-41d1-7232-af3a-ffb9453c38e4",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "BERHASIL",
+      "reason": null,
+      "before": {
+        "filledCount": 4,
+        "filledSections": [
+          "scope",
+          "deliverable",
+          "timeline",
+          "roadmap"
+        ]
+      },
+      "after": {
+        "filledCount": 4,
+        "filledSections": [
+          "scope",
+          "deliverable",
+          "timeline",
+          "roadmap"
+        ]
+      },
+      "correlationId": "01a27585-e5bf-7200-9ab5-f24c8e5f3423",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/project-plan-detail"
+    },
+    {
+      "eventId": "01a27585-ba13-70c4-a331-b7788bba5f17",
+      "occurredAt": "2026-12-15T00:07:07+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.2",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "SAVE_PROJECT_PLAN",
+      "entityType": "project_plan",
+      "entityId": "01a27550-41d1-7232-af3a-ffb9453c38e4",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "BERHASIL",
+      "reason": null,
+      "before": {
+        "filledCount": 4,
+        "filledSections": [
+          "scope",
+          "deliverable",
+          "timeline",
+          "roadmap"
+        ]
+      },
+      "after": {
+        "filledCount": 4,
+        "filledSections": [
+          "scope",
+          "deliverable",
+          "timeline",
+          "roadmap"
+        ]
+      },
+      "correlationId": "01a27585-ba05-7367-8c3c-1bc343abadfb",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/project-plan-detail"
+    },
+    {
+      "eventId": "01a27584-c5ee-726c-97a2-dfc7f2a869b7",
+      "occurredAt": "2026-12-15T00:06:05+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.2",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "SAVE_PLANNED_DATE",
+      "entityType": "project_plan",
+      "entityId": "01a27550-41d1-7232-af3a-ffb9453c38e4",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "BERHASIL",
+      "reason": null,
+      "before": {
+        "dueDateH1": "2026-12-14",
+        "plannedDate": "2026-12-15"
+      },
+      "after": {
+        "dueDateH1": "2026-12-11",
+        "plannedDate": "2026-12-14"
+      },
+      "correlationId": "01a27584-c5be-7013-95c8-80bf8826ea58",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/planned-date"
+    },
+    {
+      "eventId": "01a27581-e6c2-70b3-8828-7275443e42e0",
+      "occurredAt": "2026-12-15T00:02:57+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.2",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "SAVE_PLANNED_DATE",
+      "entityType": "project_plan",
+      "entityId": "01a27550-41d1-7232-af3a-ffb9453c38e4",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "BERHASIL",
+      "reason": null,
+      "before": {
+        "dueDateH1": "2026-12-09",
+        "plannedDate": "2026-12-10"
+      },
+      "after": {
+        "dueDateH1": "2026-12-14",
+        "plannedDate": "2026-12-15"
+      },
+      "correlationId": "01a27581-e6b4-7232-8cd3-6db6dcd4d911",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/planned-date"
+    },
+    {
+      "eventId": "01a27581-85dd-714d-a69c-2db683c5d41f",
+      "occurredAt": "2026-12-15T00:02:32+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.2",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "SAVE_PLANNED_DATE",
+      "entityType": "project_plan",
+      "entityId": null,
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "DITOLAK",
+      "reason": "INVALID_PLANNED_DATE",
+      "before": null,
+      "after": null,
+      "correlationId": "01a27581-85da-71d2-808e-afb5262919f8",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/planned-date"
+    },
+    {
+      "eventId": "01a2757f-4573-7029-9d5f-f68a125441e6",
+      "occurredAt": "2026-12-15T00:00:04+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.2",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "SAVE_PLANNED_DATE",
+      "entityType": "project_plan",
+      "entityId": "01a27550-41d1-7232-af3a-ffb9453c38e4",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "BERHASIL",
+      "reason": null,
+      "before": {
+        "dueDateH1": "2026-12-18",
+        "plannedDate": "2026-12-19"
+      },
+      "after": {
+        "dueDateH1": "2026-12-09",
+        "plannedDate": "2026-12-10"
+      },
+      "correlationId": "01a2757f-453e-718b-98a7-e160cde2e2bf",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/planned-date"
+    },
+    {
+      "eventId": "01a2757e-043e-7351-ace4-75e05af5fd24",
+      "occurredAt": "2026-12-14T23:58:42+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.2",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "SAVE_PLANNED_DATE",
+      "entityType": "project_plan",
+      "entityId": "01a27550-41d1-7232-af3a-ffb9453c38e4",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "BERHASIL",
+      "reason": null,
+      "before": {
+        "dueDateH1": "2026-12-11",
+        "plannedDate": "2026-12-14"
+      },
+      "after": {
+        "dueDateH1": "2026-12-18",
+        "plannedDate": "2026-12-19"
+      },
+      "correlationId": "01a2757e-041d-7340-834e-9173cba9f899",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/planned-date"
+    },
+    {
+      "eventId": "01a2757a-e193-73b3-8d47-c83d53d99f86",
+      "occurredAt": "2026-12-14T23:55:17+07:00",
+      "service": "e3-project-baseline",
+      "serviceVersion": "0.5.2",
+      "actorId": "01929b4a-e567-73bb-8c78-6a7b8c9d0e14",
+      "actorRole": "PM",
+      "action": "SAVE_PLANNED_DATE",
+      "entityType": "project_plan",
+      "entityId": "01a27550-41d1-7232-af3a-ffb9453c38e4",
+      "projectId": "01924b1e-7f32-7a81-9b12-45e8a1234567",
+      "result": "BERHASIL",
+      "reason": null,
+      "before": {
+        "dueDateH1": "2026-10-16",
+        "plannedDate": "2026-10-19"
+      },
+      "after": {
+        "dueDateH1": "2026-12-11",
+        "plannedDate": "2026-12-14"
+      },
+      "correlationId": "01a2757a-e177-709d-99ef-c5f4bd09eff6",
+      "requestMethod": "POST",
+      "requestPath": "/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/planned-date"
+    }
+  ]
+}
