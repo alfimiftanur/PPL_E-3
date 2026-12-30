@@ -105,6 +105,8 @@ Dokumen ini berisi daftar seluruh bukti pengujian Minggu 13 (`UAT-00`, `DEMO-03A
 | B-84 | `DEMO-03B/server/RINGKASAN_DEMO_SERVER.md` | DEMO-03B (server) | Ringkasan eksekusi `DEMO-03B` proyek `202604` di server (`0ebb811`, 30 Des 2026) | Aufa |
 | B-85 | `DEMO-03B/server/14_e4-dasbor-siap-202604.jpeg` | DEMO-03B (server) | Dasbor E-4 siap eksekusi proyek `202604` di server (`3762989`, 30 Des 2026) | Alfi |
 | B-86 | `DEMO-03C/server_C4_e4-proyek-4002-read-only.jpeg` | DEMO-03C (server) | Tampilan E-4 proyek `...4002` status `UNDER_REVIEW` dan mode *Read-Only* (`4881f30`, 30 Des 2026) | Alfi |
+| B-87 | `DEMO-03A/DEMO-03A7_d3-ct07-planning-references-4567.jpg` | DEMO-03A (server) | Uji manual D-3 lewat `curl` (bukan dari aplikasi D-3): `CT-07` `planning-references` `...4567` berisi baseline v1, 4 item, 5 target (`D3-CT07-005`, `15f51d5`) | Alfi |
+| B-88 | `DEMO-03A/DEMO-03A8_d3-ct08-proyek-4568-404.jpg` | DEMO-03A (server) | Uji manual D-3 lewat `curl` (bukan dari aplikasi D-3): `CT-08` proyek `...4568` ditolak `404` (`D3-CT08-002`, `15f51d5`) | Alfi |
 
 ## Bukti yang menyusul
 
