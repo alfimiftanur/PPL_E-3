@@ -104,7 +104,8 @@ Dokumen ini berisi daftar seluruh bukti pengujian Minggu 13 (`UAT-00`, `DEMO-03A
 | B-83 | `DEMO-03B/server/MoM-Kickoff-202604-Portal-Integrasi-Demo-E2E-M13.pdf` | DEMO-03B (server) | PDF MoM Kickoff `202604` (`0ebb811`, 30 Des 2026) | Aufa |
 | B-84 | `DEMO-03B/server/RINGKASAN_DEMO_SERVER.md` | DEMO-03B (server) | Ringkasan eksekusi `DEMO-03B` proyek `202604` di server (`0ebb811`, 30 Des 2026) | Aufa |
 | B-85 | `DEMO-03B/server/14_e4-dasbor-siap-202604.jpeg` | DEMO-03B (server) | Dasbor E-4 siap eksekusi proyek `202604` di server (`3762989`, 30 Des 2026) | Alfi |
+| B-86 | `DEMO-03C/server_C4_e4-proyek-4002-read-only.jpeg` | DEMO-03C (server) | Tampilan E-4 proyek `...4002` status `UNDER_REVIEW` dan mode *Read-Only* (`4881f30`, 30 Des 2026) | Alfi |
 
 ## Bukti yang menyusul
 
-- `DEMO-03C` tampilan proyek `...4002` di E-4 dan bukti di E-5 (Rafi)
+- `DEMO-03C` tampilan di E-5 (Rafi / Alfi)
