@@ -1,0 +1,11 @@
+=== UAT-00 M13 INVALID TOKEN ===
+Waktu: 2026-12-30 11:47:38 +07:00
+Endpoint: https://e3.tubes.my.id/api/v1/projects/01924b1e-7f32-7a81-9b12-45e8a1234567/execution-readiness
+Method: GET
+Token: [DISAMARKAN]
+Expected HTTP: 401
+Actual HTTP: 401
+Correlation ID: e3-m13-invalid-c80341aae0624423a958b7bc6564a36c
+CID balasan: e3-m13-invalid-c80341aae0624423a958b7bc6564a36c
+CID cocok: True
+Hasil: PASS
