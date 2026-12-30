@@ -45,3 +45,86 @@ Ketiga layanan menggunakan mode real. SHA pemasok mengacu pada konfirmasi tim ma
 - [Tampilan cetak](UAT-00j_project-plan-4567.png) dan [PDF asli](UAT-00j_project-plan-4567.pdf) memuat PT Maju Jaya dan baseline v1.0. Kolom “Disahkan Oleh” memuat jabatan Project Manager. Nama PM Uji tidak tercetak. Peran pengesah dan identitas PM proyek perlu dibedakan saat menilai temuan ini.
 
 Rekap teks dan tabel disusun dari keluaran terminal. Gambar dikonversi ke PNG dengan bagian taskbar dipangkas. File cadangan, konfigurasi, kredensial dan skrip operasional tidak disertakan.
+
+## Backup dan verifikasi prademo 30 Desember 2026
+
+### Backup database pukul 19.00 WIB
+
+Backup otomatis dilakukan sebelum pelaksanaan demo untuk menyediakan
+cadangan data E-3 apabila diperlukan pemulihan.
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Waktu | 30 Desember 2026, 19.00.00 WIB |
+| Nama arsip | `ppl_e3_pre-reset_20261230-120000.sql.gz` |
+| Ukuran | 24.120 byte |
+| Jumlah tabel | 15/15 |
+| Integritas gzip | LULUS |
+| Pengujian restore | Belum dilakukan |
+
+SHA-256 arsip:
+
+`4f97424cd9922b41ae8a0e15b3cc266dc9019dddc2efd955a93cf771e9f8d7bd`
+
+Arsip disimpan secara privat pada VM Azure dan tidak disertakan
+dalam repository karena mengandung data sesi pengguna.
+
+### Verifikasi layanan pukul 19.32 WIB
+
+Pemeriksaan konektivitas dilakukan dari VM Azure E-3.
+
+| Layanan | HTTP | Waktu respons | Hasil |
+|---|---:|---:|---|
+| E-3 Azure | 200 | 0,081 detik | LULUS |
+| F-1 SnapDeploy | 401 | 0,520 detik | LULUS |
+| F-2 Render | 401 | 0,129 detik | LULUS |
+| D-1 Vercel | 200 | 3,521 detik | LULUS |
+
+Respons HTTP 401 pada F-1 dan F-2 sesuai dengan hasil yang
+diharapkan untuk akses endpoint terproteksi tanpa autentikasi.
+
+Login akun uji `pm.uji` melalui F-1 SnapDeploy berhasil
+pada pukul 19.32.53 WIB.
+
+| Endpoint E-3 | HTTP | Correlation ID | Hasil |
+|---|---:|---|---|
+| `/api/health` | 200 | `e3-m13-09ecc99f4f697280be5c` | Versi 0.5.5 |
+| `execution-readiness` | 200 | `e3-m13-0cd35603fb2b48770197` | JSON identik |
+| `planning-references` | 200 | `e3-m13-386167e19f0ba8c780ff` | JSON identik |
+
+Seluruh correlation ID permintaan dan balasan E-3 sesuai.
+Kedua respons proyek 202601 (...4567) identik dengan acuan
+23 Desember 2026. Baseline tetap menggunakan versi 1.
+
+### Kondisi server setelah deployment PR #76
+
+PR #76 yang memuat bukti pengujian Minggu 13 telah digabungkan
+ke branch `dev` dan berhasil melalui deployment otomatis.
+
+| Pemeriksaan | Hasil |
+|---|---|
+| Commit sebelumnya | `76695c4` |
+| Commit deployment | `9493aeeda179c4ef25b9a6e8d10e291f891273f5` |
+| Deployment berhasil | 30 Desember 2026, 21.50.29 WIB |
+| Deployment selesai | 30 Desember 2026, 21.50.30 WIB |
+| Perubahan di luar folder bukti | Tidak ada |
+| Image PHP | `ppl-e3-php:9493aee` |
+| Image Web | `ppl-e3-web:9493aee` |
+| Status PHP dan Web | Running, restart 0 |
+| Health | HTTP 200 |
+| Versi aplikasi | 0.5.5 |
+
+Pemeriksaan lanjutan dilakukan pada 31 Desember 2026
+pukul 00.36.35 WIB. Repository server berada pada commit
+yang sama dengan `origin/dev`.
+
+Jurnal deployment mencatat pemeriksaan `php artisan migrate:status`,
+`Deployment successful`, `Deployment check completed`, dan
+`Deactivated successfully`. Tidak ditemukan perintah eksekusi
+migrasi maupun seeding dalam hasil penyaringan jurnal deployment.
+
+Respons health saat pemeriksaan lanjutan:
+
+```json
+{"status":"ok","service":"e3-project-baseline","version":"0.5.5"}
+```
