@@ -19,7 +19,7 @@ Dokumen ini berisi daftar seluruh bukti pengujian Minggu 13 (`UAT-00`, `DEMO-03A
 
 | ID | Berkas | Skenario | Isi | Pengunggah |
 | --- | --- | --- | --- | --- |
-| B-01 | `UAT-00/UAT-00b_uji-token-f1-online.md` | UAT-00 | *(Menunggu unggahan Ananda)* Token F-1 online diterima D-1, F-2, E-3 | Ananda |
+| B-01 | [`UAT-00/UAT-00b_uji-token-f1-online.md`](UAT-00/UAT-00b_uji-token-f1-online.md) | UAT-00 | Satu token F-1 online diterima D-1, F-2 dan verifier lokal E-3. API E-3 lulus setelah migrasi. | Ananda |
 | B-02 | `DEMO-03C/skenario-demo-03c.md` | DEMO-03C | Panduan skenario & daftar data uji Kasus A, B, C | Rafi |
 | B-03 | `kartu-reproduksi-bug.md` | Bug M13 | Kartu reproduksi `BUG-01`, `BUG-02`, `BUG-03` (template 9 poin) | Rafi |
 | B-04 | `BUG-02/BUG-02a_4002-under-review.png` | Uji lokal `BUG-02` | Kondisi awal `...4002` status `UNDER_REVIEW` (`9d1de8e`, `0.5.4`) | Aufa / Alfi |
